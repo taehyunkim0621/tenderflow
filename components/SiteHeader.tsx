@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { AuthNav } from "@/components/AuthNav";
 
 export function SiteHeader() {
   return (
@@ -21,18 +23,9 @@ export function SiteHeader() {
           >
             My Tenders
           </Link>
-          <Link
-            href="/login"
-            className="rounded-md px-4 py-2 text-foreground hover:bg-surface-muted"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover"
-          >
-            Sign up
-          </Link>
+          <Suspense fallback={null}>
+            <AuthNav />
+          </Suspense>
         </nav>
       </div>
     </header>
