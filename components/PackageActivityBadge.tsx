@@ -1,6 +1,6 @@
 import type { PackageTrackingStatus } from "@/types/package-tracking";
 
-const trackingStyles: Record<
+export const trackingStyles: Record<
   PackageTrackingStatus,
   { label: string; className: string }
 > = {

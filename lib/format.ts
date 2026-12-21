@@ -1,3 +1,4 @@
+import type { MyTenderBucket } from "@/lib/my-tenders";
 import type { NotQuotingReason } from "@/types/package-tracking";
 import type { ProjectCategory } from "@/types/project";
 import type { Trade } from "@/types/trade-package";
@@ -23,6 +24,14 @@ export const categoryLabels: Record<ProjectCategory, string> = {
   HEALTH: "Health",
   INDUSTRIAL: "Industrial",
   CIVIL: "Civil",
+};
+
+export const myTenderBucketLabels: Record<MyTenderBucket, string> = {
+  INTERESTED: "Interested",
+  QUOTING: "Quoting",
+  QUOTED: "Quoted",
+  NOT_QUOTING: "Not quoting",
+  CLOSED: "Closed",
 };
 
 export const notQuotingReasonLabels: Record<NotQuotingReason, string> = {

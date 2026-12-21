@@ -2,6 +2,7 @@ import { organisations } from "@/lib/mock/organisations";
 import { projects } from "@/lib/mock/projects";
 import { tenders } from "@/lib/mock/tenders";
 import { tradePackages } from "@/lib/mock/trade-packages";
+import { firstValue, pickAllowed, type RawParams } from "@/lib/search-params";
 import type { Organisation } from "@/types/organisation";
 import {
   AUSTRALIAN_STATES,
@@ -41,22 +42,6 @@ export type TenderFilters = {
   minValue?: (typeof MIN_VALUE_MILLIONS)[number];
   sort?: SortOption; // missing means "newest"
 };
-
-type RawParams = Record<string, string | string[] | undefined>;
-
-// If a param appears twice (?q=a&q=b) Next.js gives an array; take the first.
-function firstValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-// Returns the matching item from `allowed`, or undefined for anything else.
-// Because it returns the item from the list, TypeScript knows its exact type.
-function pickAllowed<T extends string>(
-  allowed: readonly T[],
-  value: string | undefined,
-): T | undefined {
-  return allowed.find((item) => item === value);
-}
 
 // URL values are just text that anyone can type, so check them before use.
 export function parseTenderFilters(params: RawParams): TenderFilters {

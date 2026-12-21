@@ -34,6 +34,14 @@ export const packageTrackings: PackageTracking[] = [
     updatedAt: "2026-12-09T12:10:00+11:00",
   },
 
+  {
+    id: "track-brightspark-riverbend-apex-electrical",
+    subcontractorId: "org-brightspark",
+    tradePackageId: "pkg-riverbend-apex-electrical",
+    status: "INTERESTED", // then the head contractor cancelled this tender
+    updatedAt: "2026-11-15T13:30:00+11:00",
+  },
+
   // Southern Cross Plumbing
   {
     id: "track-southerncross-riverbend-harbourline-plumbing",

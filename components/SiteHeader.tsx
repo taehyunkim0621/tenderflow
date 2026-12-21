@@ -10,6 +10,18 @@ export function SiteHeader() {
 
         <nav className="flex items-center gap-3 text-sm font-medium">
           <Link
+            href="/tenders"
+            className="rounded-md px-4 py-2 text-foreground hover:bg-surface-muted"
+          >
+            Noticeboard
+          </Link>
+          <Link
+            href="/my-tenders"
+            className="rounded-md px-4 py-2 text-foreground hover:bg-surface-muted"
+          >
+            My Tenders
+          </Link>
+          <Link
             href="/login"
             className="rounded-md px-4 py-2 text-foreground hover:bg-surface-muted"
           >
