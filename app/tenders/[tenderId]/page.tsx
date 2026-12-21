@@ -1,14 +1,21 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import {
   categoryLabels,
   formatDateTime,
   formatValueRange,
+  notQuotingReasonLabels,
   tradeLabels,
 } from "@/lib/format";
+import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import {
+  getSubcontractorActivity,
+  isInvitedToAnyPackage,
+} from "@/lib/subcontractor-activity";
 import { getTenderById } from "@/lib/tenders";
 
 export const metadata = {
@@ -22,7 +29,10 @@ export default function TenderDetailPage({
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
-        <Link href="/tenders" className="text-sm text-muted hover:text-foreground">
+        <Link
+          href="/tenders"
+          className="text-sm text-muted hover:text-foreground"
+        >
           ← Back to noticeboard
         </Link>
 
@@ -48,6 +58,12 @@ async function TenderDetail({
 
   const { project, headContractor, tradePackages } = tender;
 
+  const activity = await getSubcontractorActivity(
+    await getCurrentSubcontractorId(),
+  );
+  const saved = activity.savedTenderIds.has(tender.id);
+  const invited = isInvitedToAnyPackage(tradePackages, activity);
+
   return (
     <>
       <div className="mt-6 flex items-start justify-between gap-4">
@@ -55,7 +71,19 @@ async function TenderDetail({
           <h1 className="text-3xl font-bold">{project.name}</h1>
           <p className="mt-1 text-muted">Tendered by {headContractor.name}</p>
         </div>
-        <TenderStatusBadge status={tender.status} />
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {invited && (
+            <span className="rounded-full bg-status-invited-bg px-3 py-1 text-xs font-semibold text-status-invited-fg">
+              Invited by {headContractor.name}
+            </span>
+          )}
+          {saved && (
+            <span className="rounded-full bg-status-saved-bg px-3 py-1 text-xs font-semibold text-status-saved-fg">
+              Saved
+            </span>
+          )}
+          <TenderStatusBadge status={tender.status} />
+        </div>
       </div>
 
       <section className="mt-8 rounded-card border border-border bg-surface p-6">
@@ -76,7 +104,10 @@ async function TenderDetail({
           <div>
             <dt className="text-muted">Estimated value</dt>
             <dd className="font-medium">
-              {formatValueRange(project.estimatedValueMin, project.estimatedValueMax)}
+              {formatValueRange(
+                project.estimatedValueMin,
+                project.estimatedValueMax,
+              )}
             </dd>
           </div>
           <div>
@@ -105,24 +136,43 @@ async function TenderDetail({
           Trade packages ({tradePackages.length})
         </h2>
         <ul className="mt-3 flex flex-col gap-3">
-          {tradePackages.map((pkg) => (
-            <li
-              key={pkg.id}
-              className="rounded-card border border-border bg-surface p-5"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="font-semibold">{pkg.name}</h3>
-                <span className="shrink-0 rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium">
-                  {tradeLabels[pkg.trade]}
-                </span>
-              </div>
-              <p className="mt-2 text-sm text-muted">{pkg.description}</p>
-              <p className="mt-3 text-sm">
-                <span className="text-muted">Quotes due: </span>
-                <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
-              </p>
-            </li>
-          ))}
+          {tradePackages.map((pkg) => {
+            const tracking = activity.trackingByPackageId.get(pkg.id);
+            return (
+              <li
+                key={pkg.id}
+                className="rounded-card border border-border bg-surface p-5"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="font-semibold">{pkg.name}</h3>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <PackageActivityBadge
+                      invited={activity.invitedPackageIds.has(pkg.id)}
+                      status={tracking?.status}
+                    />
+                    <span className="rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium">
+                      {tradeLabels[pkg.trade]}
+                    </span>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+                {tracking?.notQuotingReason && (
+                  <p className="mt-2 text-sm">
+                    <span className="text-muted">Reason for not quoting: </span>
+                    <span className="font-medium">
+                      {notQuotingReasonLabels[tracking.notQuotingReason]}
+                    </span>
+                  </p>
+                )}
+                <p className="mt-3 text-sm">
+                  <span className="text-muted">Quotes due: </span>
+                  <span className="font-medium">
+                    {formatDateTime(pkg.quoteDueAt)}
+                  </span>
+                </p>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </>

@@ -2,6 +2,7 @@ import { packageInvitations } from "@/lib/mock/package-invitations";
 import { packageTrackings } from "@/lib/mock/package-trackings";
 import { watchlistItems } from "@/lib/mock/watchlist-items";
 import type { PackageTracking } from "@/types/package-tracking";
+import type { TradePackage } from "@/types/trade-package";
 
 // Everything one subcontractor organisation has done or been sent,
 // organised so a page can ask quick questions like
@@ -35,4 +36,12 @@ export async function getSubcontractorActivity(
         .map((tracking) => [tracking.tradePackageId, tracking] as const),
     ),
   };
+}
+
+// "Invited to the tender" means invited to at least one of its packages.
+export function isInvitedToAnyPackage(
+  tradePackages: TradePackage[],
+  activity: SubcontractorActivity,
+): boolean {
+  return tradePackages.some((pkg) => activity.invitedPackageIds.has(pkg.id));
 }

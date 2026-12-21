@@ -6,7 +6,10 @@ import {
   isClosingSoon,
   tradeLabels,
 } from "@/lib/format";
-import type { SubcontractorActivity } from "@/lib/subcontractor-activity";
+import {
+  isInvitedToAnyPackage,
+  type SubcontractorActivity,
+} from "@/lib/subcontractor-activity";
 import type { TenderWithDetails } from "@/lib/tenders";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 
@@ -20,8 +23,7 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
   const { project, headContractor, tradePackages } = tender;
   const closingSoon = isClosingSoon(tender.closesAt, now);
   const saved = activity.savedTenderIds.has(tender.id);
-  // Invited to the tender if invited to at least one of its packages.
-  const invited = tradePackages.some((pkg) => activity.invitedPackageIds.has(pkg.id));
+  const invited = isInvitedToAnyPackage(tradePackages, activity);
 
   return (
     <article className="rounded-card border border-border bg-surface p-6">

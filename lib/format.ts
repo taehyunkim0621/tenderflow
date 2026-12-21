@@ -1,3 +1,4 @@
+import type { NotQuotingReason } from "@/types/package-tracking";
 import type { ProjectCategory } from "@/types/project";
 import type { Trade } from "@/types/trade-package";
 
@@ -22,6 +23,15 @@ export const categoryLabels: Record<ProjectCategory, string> = {
   HEALTH: "Health",
   INDUSTRIAL: "Industrial",
   CIVIL: "Civil",
+};
+
+export const notQuotingReasonLabels: Record<NotQuotingReason, string> = {
+  TOO_BUSY: "Too busy",
+  OUTSIDE_SERVICE_AREA: "Outside our service area",
+  NOT_OUR_TRADE: "Not our trade",
+  INSUFFICIENT_TIME: "Insufficient time",
+  PROJECT_NOT_SUITABLE: "Project not suitable",
+  OTHER: "Other",
 };
 
 function formatMillions(dollars: number): string {
