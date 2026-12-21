@@ -1,6 +1,4 @@
-import Form from "next/form";
-import { DebouncedSearchInput } from "@/components/DebouncedSearchInput";
-import Link from "next/link";
+import { AutoSubmitForm, ClearFiltersButton } from "@/components/AutoSubmitForm";
 import { categoryLabels, tradeLabels } from "@/lib/format";
 import {
   CLOSING_WITHIN_DAYS,
@@ -26,17 +24,22 @@ const fieldClass =
 export function TenderFilterBar({ filters }: TenderFilterBarProps) {
   return (
     // On submit, Next.js puts the fields in the URL: /tenders?q=apex&state=VIC
-    <Form
+    <AutoSubmitForm
       action="/tenders"
-      replace
-      scroll={false}
       className="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div className="lg:col-span-2">
         <label htmlFor="q" className="mb-1 block text-sm text-muted">
           Search
         </label>
-        <DebouncedSearchInput defaultValue={filters.q} />
+        <input
+          id="q"
+          name="q"
+          type="search"
+          placeholder="Project or head contractor"
+          defaultValue={filters.q}
+          className={fieldClass}
+        />
       </div>
 
       <div>
@@ -153,16 +156,8 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
       </div>
 
       <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
-        <button
-          type="submit"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
-        >
-          Search
-        </button>
-        <Link href="/tenders" className="text-sm text-muted hover:text-foreground">
-          Clear filters
-        </Link>
+        <ClearFiltersButton />
       </div>
-    </Form>
+    </AutoSubmitForm>
   );
 }
