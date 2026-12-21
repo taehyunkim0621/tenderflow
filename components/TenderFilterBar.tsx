@@ -1,4 +1,5 @@
 import Form from "next/form";
+import { DebouncedSearchInput } from "@/components/DebouncedSearchInput";
 import Link from "next/link";
 import { categoryLabels, tradeLabels } from "@/lib/format";
 import {
@@ -27,20 +28,15 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
     // On submit, Next.js puts the fields in the URL: /tenders?q=apex&state=VIC
     <Form
       action="/tenders"
+      replace
+      scroll={false}
       className="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div className="lg:col-span-2">
         <label htmlFor="q" className="mb-1 block text-sm text-muted">
           Search
         </label>
-        <input
-          id="q"
-          name="q"
-          type="search"
-          placeholder="Project or head contractor"
-          defaultValue={filters.q}
-          className={fieldClass}
-        />
+        <DebouncedSearchInput defaultValue={filters.q} />
       </div>
 
       <div>
