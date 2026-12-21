@@ -57,3 +57,14 @@ export function isClosingSoon(closesAt: string, now: number): boolean {
   const closesInMs = new Date(closesAt).getTime() - now;
   return closesInMs > 0 && closesInMs <= THREE_DAYS_MS;
 }
+
+// "2026-12-23T17:00:00+11:00" -> "23 Dec 2026, 5:00 pm"
+export function formatDateTime(isoDate: string): string {
+  const date = formatDate(isoDate);
+  const time = new Date(isoDate).toLocaleTimeString("en-AU", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Australia/Melbourne",
+  });
+  return `${date}, ${time}`;
+}

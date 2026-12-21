@@ -127,6 +127,24 @@ function compareTenders(a: TenderWithDetails, b: TenderWithDetails, sort: SortOp
   }
 }
 
+// Looks up the records a tender points to and bundles them with it.
+function withDetails(tender: Tender): TenderWithDetails {
+  const project = projects.find((p) => p.id === tender.projectId);
+  const headContractor = organisations.find((o) => o.id === tender.headContractorId);
+
+  // A missing record means the mock data is broken, so fail loudly.
+  if (!project || !headContractor) {
+    throw new Error(`Tender ${tender.id} points at a missing project or organisation`);
+  }
+
+  return {
+    ...tender,
+    project,
+    headContractor,
+    tradePackages: tradePackages.filter((pkg) => pkg.tenderId === tender.id),
+  };
+}
+
 // What the noticeboard shows: tenders that are open for quotes.
 // Drafts, closed, awarded and cancelled tenders are left out on purpose.
 export async function getNoticeboardTenders(
@@ -135,24 +153,18 @@ export async function getNoticeboardTenders(
 ): Promise<TenderWithDetails[]> {
   return tenders
     .filter((tender) => tender.status === "OPEN")
-    .map((tender) => {
-      const project = projects.find((p) => p.id === tender.projectId);
-      const headContractor = organisations.find(
-        (o) => o.id === tender.headContractorId,
-      );
-
-      // A missing record means the mock data is broken, so fail loudly.
-      if (!project || !headContractor) {
-        throw new Error(`Tender ${tender.id} points at a missing project or organisation`);
-      }
-
-      return {
-        ...tender,
-        project,
-        headContractor,
-        tradePackages: tradePackages.filter((pkg) => pkg.tenderId === tender.id),
-      };
-    })
+    .map(withDetails)
     .filter((tender) => matchesFilters(tender, filters, now))
     .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest"));
+}
+
+// One tender for its detail page, or undefined if it doesn't exist.
+// Drafts are treated as "doesn't exist": a head contractor is still preparing
+// them, so subcontractors must not be able to open one by guessing its URL.
+export async function getTenderById(
+  id: string,
+): Promise<TenderWithDetails | undefined> {
+  const tender = tenders.find((t) => t.id === id);
+  if (!tender || tender.status === "DRAFT") return undefined;
+  return withDetails(tender);
 }

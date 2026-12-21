@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   categoryLabels,
   formatDate,
@@ -20,7 +21,11 @@ export function TenderCard({ tender, now }: TenderCardProps) {
     <article className="rounded-card border border-border bg-surface p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold">{project.name}</h2>
+          <h2 className="text-lg font-semibold">
+            <Link href={`/tenders/${tender.id}`} className="hover:underline">
+              {project.name}
+            </Link>
+          </h2>
           <p className="text-sm text-muted">{headContractor.name}</p>
         </div>
         {closingSoon && (
