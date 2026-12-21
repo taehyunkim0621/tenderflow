@@ -4,12 +4,19 @@ import { categoryLabels, tradeLabels } from "@/lib/format";
 import {
   CLOSING_WITHIN_DAYS,
   MIN_VALUE_MILLIONS,
+  type SortOption,
   type TenderFilters,
 } from "@/lib/tenders";
 import { AUSTRALIAN_STATES } from "@/types/project";
 
 type TenderFilterBarProps = {
   filters: TenderFilters; // the values currently in the URL
+};
+
+const sortLabels: Record<SortOption, string> = {
+  newest: "Newest",
+  closing: "Closing soonest",
+  value: "Highest value",
 };
 
 const fieldClass =
@@ -126,6 +133,24 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
           {MIN_VALUE_MILLIONS.map((millions) => (
             <option key={millions} value={millions}>
               ${millions}M or more
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="sort" className="mb-1 block text-sm text-muted">
+          Sort by
+        </label>
+        <select
+          id="sort"
+          name="sort"
+          defaultValue={filters.sort ?? "newest"}
+          className={fieldClass}
+        >
+          {Object.entries(sortLabels).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </select>

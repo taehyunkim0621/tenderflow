@@ -26,6 +26,9 @@ export type TenderWithDetails = Tender & {
 export const CLOSING_WITHIN_DAYS = ["7", "14", "30"] as const;
 export const MIN_VALUE_MILLIONS = ["10", "50", "100"] as const;
 
+export const SORT_OPTIONS = ["newest", "closing", "value"] as const;
+export type SortOption = (typeof SORT_OPTIONS)[number];
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Every filter is optional: a missing one means "don't filter on this".
@@ -36,6 +39,7 @@ export type TenderFilters = {
   trade?: Trade;
   closingWithin?: (typeof CLOSING_WITHIN_DAYS)[number];
   minValue?: (typeof MIN_VALUE_MILLIONS)[number];
+  sort?: SortOption; // missing means "newest"
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -66,6 +70,7 @@ export function parseTenderFilters(params: RawParams): TenderFilters {
       firstValue(params.closingWithin),
     ),
     minValue: pickAllowed(MIN_VALUE_MILLIONS, firstValue(params.minValue)),
+    sort: pickAllowed(SORT_OPTIONS, firstValue(params.sort)),
   };
 }
 
@@ -105,6 +110,23 @@ function matchesFilters(
   return true;
 }
 
+// A sort comparator: given two tenders, a negative result puts `a` first,
+// a positive result puts `b` first.
+function compareTenders(a: TenderWithDetails, b: TenderWithDetails, sort: SortOption) {
+  switch (sort) {
+    case "newest":
+      return new Date(b.opensAt).getTime() - new Date(a.opensAt).getTime();
+    case "closing":
+      return new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime();
+    case "value": {
+      // Highest first. Projects with no published value go last.
+      const valueOf = (t: TenderWithDetails) =>
+        t.project.estimatedValueMax ?? t.project.estimatedValueMin ?? -1;
+      return valueOf(b) - valueOf(a);
+    }
+  }
+}
+
 // What the noticeboard shows: tenders that are open for quotes.
 // Drafts, closed, awarded and cancelled tenders are left out on purpose.
 export async function getNoticeboardTenders(
@@ -131,5 +153,6 @@ export async function getNoticeboardTenders(
         tradePackages: tradePackages.filter((pkg) => pkg.tenderId === tender.id),
       };
     })
-    .filter((tender) => matchesFilters(tender, filters, now));
+    .filter((tender) => matchesFilters(tender, filters, now))
+    .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest"));
 }
