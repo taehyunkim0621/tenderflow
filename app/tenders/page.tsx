@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderCard } from "@/components/TenderCard";
-import { getNoticeboardTenders } from "@/lib/tenders";
+import { TenderFilterBar } from "@/components/TenderFilterBar";
+import { getNoticeboardTenders, parseTenderFilters } from "@/lib/tenders";
 
 export const metadata = {
   title: "Tender Noticeboard | TenderFlow",
 };
 
-export default function TendersPage() {
+export default function TendersPage({ searchParams }: PageProps<"/tenders">) {
   return (
     <>
       <SiteHeader />
@@ -17,7 +18,7 @@ export default function TendersPage() {
         <p className="mt-2 text-muted">Open tenders you can quote on.</p>
 
         <Suspense fallback={<p className="mt-8 text-muted">Loading tenders…</p>}>
-          <TenderList />
+          <TenderList searchParams={searchParams} />
         </Suspense>
       </main>
     </>
@@ -26,21 +27,41 @@ export default function TendersPage() {
 
 // Separate async component so the page's heading can show immediately
 // while this part waits for "now" and the tender data.
-async function TenderList() {
+// `searchParams` is a Promise holding the URL's ?key=value pairs.
+// It's passed down un-awaited so the page itself can still build ahead of time.
+async function TenderList({
+  searchParams,
+}: {
+  searchParams: PageProps<"/tenders">["searchParams"];
+}) {
   await io(); // tells Next.js: what follows is different on every request
+  const filters = parseTenderFilters(await searchParams);
   // Reading the clock is intentional: it runs per request, after io() above.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const tenders = await getNoticeboardTenders();
+  const tenders = await getNoticeboardTenders(filters);
 
   return (
     <>
-      <p className="mt-8 text-sm text-muted">{tenders.length} open tenders</p>
-      <div className="mt-3 flex flex-col gap-4">
-        {tenders.map((tender) => (
-          <TenderCard key={tender.id} tender={tender} now={now} />
-        ))}
+      <div className="mt-6">
+        <TenderFilterBar filters={filters} />
       </div>
+
+      <p className="mt-6 text-sm text-muted">
+        {tenders.length === 1 ? "1 open tender" : `${tenders.length} open tenders`}
+      </p>
+
+      {tenders.length === 0 ? (
+        <p className="mt-3 rounded-card border border-border bg-surface p-6 text-center text-muted">
+          No open tenders match your search. Try removing a filter.
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-col gap-4">
+          {tenders.map((tender) => (
+            <TenderCard key={tender.id} tender={tender} now={now} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

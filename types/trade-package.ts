@@ -1,15 +1,18 @@
 // The fixed list of trades. This is what the "trade" filter will use,
 // so every package must pick one of these exactly.
-export type Trade =
-  | "ELECTRICAL"
-  | "PLUMBING"
-  | "CONCRETE"
-  | "CARPENTRY"
-  | "HVAC"
-  | "PAINTING"
-  | "ROOFING"
-  | "STEELWORK"
-  | "EARTHWORKS";
+export const TRADES = [
+  "ELECTRICAL",
+  "PLUMBING",
+  "CONCRETE",
+  "CARPENTRY",
+  "HVAC",
+  "PAINTING",
+  "ROOFING",
+  "STEELWORK",
+  "EARTHWORKS",
+] as const;
+
+export type Trade = (typeof TRADES)[number];
 
 export type TradePackage = {
   id: string;
