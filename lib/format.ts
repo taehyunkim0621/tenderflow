@@ -1,0 +1,59 @@
+import type { ProjectCategory } from "@/types/project";
+import type { Trade } from "@/types/trade-package";
+
+// Record<Key, Value> is an object with one entry for every Key.
+// TypeScript will complain if we add a new Trade or category and forget its label.
+export const tradeLabels: Record<Trade, string> = {
+  ELECTRICAL: "Electrical",
+  PLUMBING: "Plumbing",
+  CONCRETE: "Concrete",
+  CARPENTRY: "Carpentry",
+  HVAC: "HVAC",
+  PAINTING: "Painting",
+  ROOFING: "Roofing",
+  STEELWORK: "Steelwork",
+  EARTHWORKS: "Earthworks",
+};
+
+export const categoryLabels: Record<ProjectCategory, string> = {
+  COMMERCIAL: "Commercial",
+  APARTMENTS: "Apartments",
+  EDUCATION: "Education",
+  HEALTH: "Health",
+  INDUSTRIAL: "Industrial",
+  CIVIL: "Civil",
+};
+
+function formatMillions(dollars: number): string {
+  return `$${dollars / 1_000_000}M`;
+}
+
+// Handles all three cases in our data: a range, a minimum only, or nothing.
+export function formatValueRange(min?: number, max?: number): string {
+  if (min !== undefined && max !== undefined) {
+    return `${formatMillions(min)} – ${formatMillions(max)}`;
+  }
+  if (min !== undefined) {
+    return `${formatMillions(min)}+`;
+  }
+  return "Value not published";
+}
+
+// "2026-12-23T17:00:00+11:00" -> "23 Dec 2026"
+export function formatDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString("en-AU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Australia/Melbourne",
+  });
+}
+
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+
+// "Closing soon" is calculated, never stored. The caller passes in `now`
+// so this function stays predictable and easy to test.
+export function isClosingSoon(closesAt: string, now: number): boolean {
+  const closesInMs = new Date(closesAt).getTime() - now;
+  return closesInMs > 0 && closesInMs <= THREE_DAYS_MS;
+}
