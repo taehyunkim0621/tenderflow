@@ -1,4 +1,4 @@
-import { tradePackages } from "@/lib/mock/trade-packages";
+import { createClient } from "@/lib/supabase/server";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 import { getTenderById, type TenderWithDetails } from "@/lib/tenders";
 import type { PackageTracking, PackageTrackingStatus } from "@/types/package-tracking";
@@ -39,26 +39,38 @@ function bucketFor(
 // only returns this organisation's own tracking.
 export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow[]> {
   const activity = await getSubcontractorActivity(subcontractorId);
+  const trackings = [...activity.trackingByPackageId.values()];
+  if (trackings.length === 0) return [];
 
-  const rows = await Promise.all(
-    [...activity.trackingByPackageId.values()].map(async (tracking) => {
-      const tradePackage = tradePackages.find((p) => p.id === tracking.tradePackageId);
-      if (!tradePackage) {
-        throw new Error(`Tracking ${tracking.id} points at a missing package`);
-      }
+  // A tracking row only knows its package id, so first find which tender each package is in.
+  const supabase = await createClient();
+  const { data: packageRows, error } = await supabase
+    .from("trade_packages")
+    .select("id, tender_id")
+    .in(
+      "id",
+      trackings.map((t) => t.tradePackageId),
+    )
+    .overrideTypes<{ id: string; tender_id: string }[], { merge: false }>();
+  if (error) throw new Error(`Could not load your tracked packages: ${error.message}`);
+  const tenderIdByPackageId = new Map(packageRows.map((p) => [p.id, p.tender_id]));
 
-      // getTenderById hides drafts, so a draft never shows up here.
-      const tender = await getTenderById(tradePackage.tenderId);
-      if (!tender) return undefined;
-
-      return {
-        tracking,
-        tradePackage,
-        tender,
-        bucket: bucketFor(tracking.status, tender.status),
-      };
-    }),
+  // Load each tender once (several tracked packages can share a tender).
+  const tenderIds = [...new Set(tenderIdByPackageId.values())];
+  const tenders = new Map(
+    (await Promise.all(tenderIds.map((id) => getTenderById(id))))
+      .filter((tender) => tender !== undefined)
+      .map((tender) => [tender.id, tender] as const),
   );
+
+  const rows = trackings.map((tracking) => {
+    const tender = tenders.get(tenderIdByPackageId.get(tracking.tradePackageId) ?? "");
+    // No tender: not visible to us (for example a draft), so it is left out.
+    if (!tender) return undefined;
+    const tradePackage = tender.tradePackages.find((p) => p.id === tracking.tradePackageId);
+    if (!tradePackage) return undefined;
+    return { tracking, tradePackage, tender, bucket: bucketFor(tracking.status, tender.status) };
+  });
 
   const found = rows.filter((row) => row !== undefined);
 
