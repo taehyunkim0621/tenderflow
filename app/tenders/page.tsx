@@ -3,6 +3,8 @@ import { io } from "next/cache";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderCard } from "@/components/TenderCard";
 import { TenderFilterBar } from "@/components/TenderFilterBar";
+import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 import { getNoticeboardTenders, parseTenderFilters } from "@/lib/tenders";
 
 export const metadata = {
@@ -39,7 +41,12 @@ async function TenderList({
   // Reading the clock is intentional: it runs per request, after io() above.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const tenders = await getNoticeboardTenders(filters, now);
+  const subcontractorId = await getCurrentSubcontractorId();
+  // Promise.all starts both lookups at once and waits for both to finish.
+  const [tenders, activity] = await Promise.all([
+    getNoticeboardTenders(filters, now),
+    getSubcontractorActivity(subcontractorId),
+  ]);
 
   return (
     <>
@@ -58,7 +65,7 @@ async function TenderList({
       ) : (
         <div className="mt-3 flex flex-col gap-4">
           {tenders.map((tender) => (
-            <TenderCard key={tender.id} tender={tender} now={now} />
+            <TenderCard key={tender.id} tender={tender} now={now} activity={activity} />
           ))}
         </div>
       )}

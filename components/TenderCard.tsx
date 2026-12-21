@@ -6,16 +6,22 @@ import {
   isClosingSoon,
   tradeLabels,
 } from "@/lib/format";
+import type { SubcontractorActivity } from "@/lib/subcontractor-activity";
 import type { TenderWithDetails } from "@/lib/tenders";
+import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 
 type TenderCardProps = {
   tender: TenderWithDetails;
   now: number; // the current time in milliseconds, passed in by the page
+  activity: SubcontractorActivity; // what the signed-in organisation has done
 };
 
-export function TenderCard({ tender, now }: TenderCardProps) {
+export function TenderCard({ tender, now, activity }: TenderCardProps) {
   const { project, headContractor, tradePackages } = tender;
   const closingSoon = isClosingSoon(tender.closesAt, now);
+  const saved = activity.savedTenderIds.has(tender.id);
+  // Invited to the tender if invited to at least one of its packages.
+  const invited = tradePackages.some((pkg) => activity.invitedPackageIds.has(pkg.id));
 
   return (
     <article className="rounded-card border border-border bg-surface p-6">
@@ -28,11 +34,23 @@ export function TenderCard({ tender, now }: TenderCardProps) {
           </h2>
           <p className="text-sm text-muted">{headContractor.name}</p>
         </div>
-        {closingSoon && (
-          <span className="shrink-0 rounded-full bg-status-closing-bg px-3 py-1 text-xs font-semibold text-status-closing-fg">
-            Closing soon
-          </span>
-        )}
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          {invited && (
+            <span className="rounded-full bg-status-invited-bg px-3 py-1 text-xs font-semibold text-status-invited-fg">
+              Invited by {headContractor.name}
+            </span>
+          )}
+          {saved && (
+            <span className="rounded-full bg-status-saved-bg px-3 py-1 text-xs font-semibold text-status-saved-fg">
+              Saved
+            </span>
+          )}
+          {closingSoon && (
+            <span className="rounded-full bg-status-closing-bg px-3 py-1 text-xs font-semibold text-status-closing-fg">
+              Closing soon
+            </span>
+          )}
+        </div>
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
@@ -65,9 +83,13 @@ export function TenderCard({ tender, now }: TenderCardProps) {
         {tradePackages.map((pkg) => (
           <li
             key={pkg.id}
-            className="rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium"
+            className="flex items-center gap-2 rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium"
           >
             {tradeLabels[pkg.trade]}
+            <PackageActivityBadge
+              invited={activity.invitedPackageIds.has(pkg.id)}
+              status={activity.trackingByPackageId.get(pkg.id)?.status}
+            />
           </li>
         ))}
       </ul>
