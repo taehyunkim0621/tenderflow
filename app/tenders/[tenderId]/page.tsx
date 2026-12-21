@@ -50,7 +50,7 @@ async function TenderDetail({
 }: {
   params: PageProps<"/tenders/[tenderId]">["params"];
 }) {
-  const { tenderId } = await params; // e.g. "tender-docklands-apex"
+  const { tenderId } = await params; // e.g. "30000000-0000-4000-8000-000000000001"
   const tender = await getTenderById(tenderId);
 
   // Unknown id, or a draft: show the 404 page.

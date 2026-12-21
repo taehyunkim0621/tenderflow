@@ -1,7 +1,4 @@
-import { organisations } from "@/lib/mock/organisations";
-import { projects } from "@/lib/mock/projects";
-import { tenders } from "@/lib/mock/tenders";
-import { tradePackages } from "@/lib/mock/trade-packages";
+import { createClient } from "@/lib/supabase/server";
 import { firstValue, pickAllowed, type RawParams } from "@/lib/search-params";
 import type { Organisation } from "@/types/organisation";
 import {
@@ -11,7 +8,7 @@ import {
   type Project,
   type ProjectCategory,
 } from "@/types/project";
-import type { Tender } from "@/types/tender";
+import type { Tender, TenderStatus } from "@/types/tender";
 import { TRADES, type Trade, type TradePackage } from "@/types/trade-package";
 
 // A Tender plus the records it points to, ready for a page to display.
@@ -112,44 +109,121 @@ function compareTenders(a: TenderWithDetails, b: TenderWithDetails, sort: SortOp
   }
 }
 
-// Looks up the records a tender points to and bundles them with it.
-function withDetails(tender: Tender): TenderWithDetails {
-  const project = projects.find((p) => p.id === tender.projectId);
-  const headContractor = organisations.find((o) => o.id === tender.headContractorId);
+// ---------------------------------------------------------------------------
+// Loading from the database (Supabase)
+// ---------------------------------------------------------------------------
 
-  // A missing record means the mock data is broken, so fail loudly.
-  if (!project || !headContractor) {
-    throw new Error(`Tender ${tender.id} points at a missing project or organisation`);
-  }
+// One query returns each tender with its project, head contractor and packages
+// embedded. "project:projects(*)" means: follow the project_id link, and call the
+// result "project". The database uses snake_case names, so we describe that shape here...
+type TenderRow = {
+  id: string;
+  project_id: string;
+  head_contractor_id: string;
+  status: TenderStatus;
+  opens_at: string;
+  closes_at: string;
+  project: {
+    id: string;
+    name: string;
+    description: string;
+    suburb: string;
+    state: AustralianState;
+    category: ProjectCategory;
+    estimated_value_min: number | null;
+    estimated_value_max: number | null;
+  };
+  head_contractor: { id: string; name: string; type: Organisation["type"] };
+  trade_packages: {
+    id: string;
+    tender_id: string;
+    name: string;
+    trade: Trade;
+    description: string;
+    quote_due_at: string;
+  }[];
+};
 
+const TENDER_SELECT =
+  "id, project_id, head_contractor_id, status, opens_at, closes_at, " +
+  "project:projects(*), head_contractor:organisations(id, name, type), " +
+  "trade_packages(*)";
+
+// ...and this function converts it into the camelCase types the rest of the app uses.
+// The database stores "no value" as null; our types leave the field out instead.
+function toTenderWithDetails(row: TenderRow): TenderWithDetails {
+  const { project: p } = row;
   return {
-    ...tender,
-    project,
-    headContractor,
-    tradePackages: tradePackages.filter((pkg) => pkg.tenderId === tender.id),
+    id: row.id,
+    projectId: row.project_id,
+    headContractorId: row.head_contractor_id,
+    status: row.status,
+    opensAt: row.opens_at,
+    closesAt: row.closes_at,
+    project: {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      suburb: p.suburb,
+      state: p.state,
+      category: p.category,
+      estimatedValueMin: p.estimated_value_min ?? undefined,
+      estimatedValueMax: p.estimated_value_max ?? undefined,
+    },
+    headContractor: row.head_contractor,
+    tradePackages: row.trade_packages.map((pkg) => ({
+      id: pkg.id,
+      tenderId: pkg.tender_id,
+      name: pkg.name,
+      trade: pkg.trade,
+      description: pkg.description,
+      quoteDueAt: pkg.quote_due_at,
+    })),
   };
 }
 
 // What the noticeboard shows: tenders that are open for quotes.
 // Drafts, closed, awarded and cancelled tenders are left out on purpose.
+// (The database also hides drafts from every signed-in user, whatever we ask for.)
 export async function getNoticeboardTenders(
   filters: TenderFilters,
   now: number, // current time in ms, used by the "closing within" filter
 ): Promise<TenderWithDetails[]> {
-  return tenders
-    .filter((tender) => tender.status === "OPEN")
-    .map(withDetails)
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tenders")
+    .select(TENDER_SELECT)
+    .eq("status", "OPEN")
+    .overrideTypes<TenderRow[], { merge: false }>();
+  if (error) throw new Error(`Could not load tenders: ${error.message}`);
+
+  // Filtering and sorting still happen here, in TypeScript: with a handful of open
+  // tenders that is simplest. Move them into the query when the list gets long.
+  return data
+    .map(toTenderWithDetails)
     .filter((tender) => matchesFilters(tender, filters, now))
     .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest"));
 }
 
+// A real id looks like 30000000-0000-4000-8000-000000000001. Anything else (a typo in
+// the URL, an old mock id) can't match a row, and Postgres would complain about it.
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 // One tender for its detail page, or undefined if it doesn't exist.
-// Drafts are treated as "doesn't exist": a head contractor is still preparing
-// them, so subcontractors must not be able to open one by guessing its URL.
+// Drafts are invisible to subcontractors: the database's row level security
+// returns no row for them, exactly as if the tender did not exist.
 export async function getTenderById(
   id: string,
 ): Promise<TenderWithDetails | undefined> {
-  const tender = tenders.find((t) => t.id === id);
-  if (!tender || tender.status === "DRAFT") return undefined;
-  return withDetails(tender);
+  if (!UUID_PATTERN.test(id)) return undefined;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tenders")
+    .select(TENDER_SELECT)
+    .eq("id", id)
+    .maybeSingle<TenderRow>();
+  if (error) throw new Error(`Could not load tender: ${error.message}`);
+
+  return data ? toTenderWithDetails(data) : undefined;
 }
