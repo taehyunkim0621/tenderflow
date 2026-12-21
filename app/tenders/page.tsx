@@ -39,7 +39,7 @@ async function TenderList({
   // Reading the clock is intentional: it runs per request, after io() above.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const tenders = await getNoticeboardTenders(filters);
+  const tenders = await getNoticeboardTenders(filters, now);
 
   return (
     <>

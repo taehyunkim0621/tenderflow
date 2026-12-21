@@ -21,12 +21,21 @@ export type TenderWithDetails = Tender & {
   tradePackages: TradePackage[];
 };
 
+// The choices offered in the dropdowns. Kept as text because that is what the
+// URL holds; they are turned into numbers when we filter.
+export const CLOSING_WITHIN_DAYS = ["7", "14", "30"] as const;
+export const MIN_VALUE_MILLIONS = ["10", "50", "100"] as const;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // Every filter is optional: a missing one means "don't filter on this".
 export type TenderFilters = {
   q?: string; // search text
   state?: AustralianState;
   category?: ProjectCategory;
   trade?: Trade;
+  closingWithin?: (typeof CLOSING_WITHIN_DAYS)[number];
+  minValue?: (typeof MIN_VALUE_MILLIONS)[number];
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -52,10 +61,19 @@ export function parseTenderFilters(params: RawParams): TenderFilters {
     state: pickAllowed(AUSTRALIAN_STATES, firstValue(params.state)),
     category: pickAllowed(PROJECT_CATEGORIES, firstValue(params.category)),
     trade: pickAllowed(TRADES, firstValue(params.trade)),
+    closingWithin: pickAllowed(
+      CLOSING_WITHIN_DAYS,
+      firstValue(params.closingWithin),
+    ),
+    minValue: pickAllowed(MIN_VALUE_MILLIONS, firstValue(params.minValue)),
   };
 }
 
-function matchesFilters(tender: TenderWithDetails, filters: TenderFilters) {
+function matchesFilters(
+  tender: TenderWithDetails,
+  filters: TenderFilters,
+  now: number,
+) {
   const { project, headContractor, tradePackages } = tender;
 
   if (filters.q) {
@@ -70,13 +88,28 @@ function matchesFilters(tender: TenderWithDetails, filters: TenderFilters) {
   if (filters.trade && !tradePackages.some((pkg) => pkg.trade === filters.trade)) {
     return false;
   }
+  if (filters.closingWithin) {
+    const closesInMs = new Date(tender.closesAt).getTime() - now;
+    if (closesInMs <= 0 || closesInMs > Number(filters.closingWithin) * DAY_MS) {
+      return false;
+    }
+  }
+  if (filters.minValue) {
+    // Use the upper estimate, or the minimum if that's all that's published.
+    const value = project.estimatedValueMax ?? project.estimatedValueMin;
+    // No published value: we can't say it qualifies, so leave it out.
+    if (value === undefined || value < Number(filters.minValue) * 1_000_000) {
+      return false;
+    }
+  }
   return true;
 }
 
 // What the noticeboard shows: tenders that are open for quotes.
 // Drafts, closed, awarded and cancelled tenders are left out on purpose.
 export async function getNoticeboardTenders(
-  filters: TenderFilters = {},
+  filters: TenderFilters,
+  now: number, // current time in ms, used by the "closing within" filter
 ): Promise<TenderWithDetails[]> {
   return tenders
     .filter((tender) => tender.status === "OPEN")
@@ -98,5 +131,5 @@ export async function getNoticeboardTenders(
         tradePackages: tradePackages.filter((pkg) => pkg.tenderId === tender.id),
       };
     })
-    .filter((tender) => matchesFilters(tender, filters));
+    .filter((tender) => matchesFilters(tender, filters, now));
 }

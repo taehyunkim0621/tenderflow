@@ -1,7 +1,11 @@
 import Form from "next/form";
 import Link from "next/link";
 import { categoryLabels, tradeLabels } from "@/lib/format";
-import type { TenderFilters } from "@/lib/tenders";
+import {
+  CLOSING_WITHIN_DAYS,
+  MIN_VALUE_MILLIONS,
+  type TenderFilters,
+} from "@/lib/tenders";
 import { AUSTRALIAN_STATES } from "@/types/project";
 
 type TenderFilterBarProps = {
@@ -16,7 +20,7 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
     // On submit, Next.js puts the fields in the URL: /tenders?q=apex&state=VIC
     <Form
       action="/tenders"
-      className="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5"
+      className="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div className="lg:col-span-2">
         <label htmlFor="q" className="mb-1 block text-sm text-muted">
@@ -89,7 +93,45 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
         </select>
       </div>
 
-      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-5">
+      <div>
+        <label htmlFor="closingWithin" className="mb-1 block text-sm text-muted">
+          Closing
+        </label>
+        <select
+          id="closingWithin"
+          name="closingWithin"
+          defaultValue={filters.closingWithin ?? ""}
+          className={fieldClass}
+        >
+          <option value="">Any time</option>
+          {CLOSING_WITHIN_DAYS.map((days) => (
+            <option key={days} value={days}>
+              Within {days} days
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label htmlFor="minValue" className="mb-1 block text-sm text-muted">
+          Estimated value
+        </label>
+        <select
+          id="minValue"
+          name="minValue"
+          defaultValue={filters.minValue ?? ""}
+          className={fieldClass}
+        >
+          <option value="">Any value</option>
+          {MIN_VALUE_MILLIONS.map((millions) => (
+            <option key={millions} value={millions}>
+              ${millions}M or more
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">
         <button
           type="submit"
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
