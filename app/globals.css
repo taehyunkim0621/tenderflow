@@ -1,26 +1,138 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  TenderFlow design tokens
+  ------------------------
+  1. The :root block holds the real colour values (light theme).
+  2. The dark-mode block overrides ONLY those values.
+  3. The @theme block tells Tailwind about them, so we can write
+     classes like `bg-surface`, `text-muted`, `border-border`.
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  Components should use these names and never hard-coded colours.
+*/
+
+:root {
+  /* Page and surfaces */
+  --background: #f5f7fa; /* page behind everything */
+  --surface: #ffffff; /* cards, tables, panels */
+  --surface-muted: #eef1f5; /* table headers, subtle fills */
+  --border: #dbe1e8;
+
+  /* Text */
+  --foreground: #14202e;
+  --muted: #566679; /* secondary text, labels */
+
+  /* Brand: navy for main actions, amber as the "construction" accent */
+  --primary: #1b3a5c;
+  --primary-hover: #142d48;
+  --primary-foreground: #ffffff; /* text sitting on top of primary */
+  --accent: #f5a623;
+  --accent-foreground: #1c1300;
+
+  /* Keyboard focus ring */
+  --ring: #2f6fb3;
+
+  /* Tender status badges: each has a background and a text colour */
+  --status-invited-bg: #ede7f9;
+  --status-invited-fg: #4b2e8f;
+  --status-saved-bg: #e3edf8;
+  --status-saved-fg: #1f4f86;
+  --status-interested-bg: #dff3f1;
+  --status-interested-fg: #0f6b63;
+  --status-quoting-bg: #fdf0d3;
+  --status-quoting-fg: #7a4f00;
+  --status-quoted-bg: #dcf3e1;
+  --status-quoted-fg: #1d6a33;
+  --status-not-quoting-bg: #e8ebef;
+  --status-not-quoting-fg: #4a5766;
+  --status-closing-bg: #fde4e1;
+  --status-closing-fg: #a02a1c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0b121a;
+    --surface: #121c27;
+    --surface-muted: #1a2634;
+    --border: #263546;
+
+    --foreground: #e8edf3;
+    --muted: #94a5b8;
+
+    --primary: #7fb2e5;
+    --primary-hover: #9cc4ee;
+    --primary-foreground: #0b121a;
+    --accent: #f5b13d;
+    --accent-foreground: #1c1300;
+
+    --ring: #7fb2e5;
+
+    --status-invited-bg: #2a2142;
+    --status-invited-fg: #c9b8f2;
+    --status-saved-bg: #1a2c42;
+    --status-saved-fg: #a9cbf0;
+    --status-interested-bg: #123532;
+    --status-interested-fg: #8fdcd3;
+    --status-quoting-bg: #3b2c0c;
+    --status-quoting-fg: #f6cf80;
+    --status-quoted-bg: #15341f;
+    --status-quoted-fg: #96dca9;
+    --status-not-quoting-bg: #232d39;
+    --status-not-quoting-fg: #a9b6c5;
+    --status-closing-bg: #3f1b17;
+    --status-closing-fg: #f4aca3;
   }
 }
 
+/*
+  `inline` means Tailwind writes var(--background) into the CSS directly
+  instead of copying the value, so the dark-mode override above still works.
+*/
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+
+  --color-status-invited-bg: var(--status-invited-bg);
+  --color-status-invited-fg: var(--status-invited-fg);
+  --color-status-saved-bg: var(--status-saved-bg);
+  --color-status-saved-fg: var(--status-saved-fg);
+  --color-status-interested-bg: var(--status-interested-bg);
+  --color-status-interested-fg: var(--status-interested-fg);
+  --color-status-quoting-bg: var(--status-quoting-bg);
+  --color-status-quoting-fg: var(--status-quoting-fg);
+  --color-status-quoted-bg: var(--status-quoted-bg);
+  --color-status-quoted-fg: var(--status-quoted-fg);
+  --color-status-not-quoting-bg: var(--status-not-quoting-bg);
+  --color-status-not-quoting-fg: var(--status-not-quoting-fg);
+  --color-status-closing-bg: var(--status-closing-bg);
+  --color-status-closing-fg: var(--status-closing-fg);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-card: 0.75rem;
+}
+
+/* Base styles applied to every page */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* One consistent keyboard-focus outline everywhere */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
