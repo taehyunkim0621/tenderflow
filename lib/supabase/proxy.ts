@@ -2,11 +2,23 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
-// Called by proxy.ts on every page request.
-// Its only job: if the visitor's access token is about to expire, swap it for
-// a fresh one (using the refresh token) and put the new cookies on the response.
+// Pages that need a login. "/tenders" also covers "/tenders/<id>".
+const PROTECTED_PATHS = ["/tenders", "/my-tenders"];
+
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
+}
+
+// Called by proxy.ts on every page request. It does two things:
+//  1. Keeps the session fresh: if the access token is about to expire, swap it for a
+//     new one (using the refresh token) and put the new cookies on the response.
+//  2. Sends visitors who are not logged in away from protected pages (an early,
+//     fast redirect). The data layer checks again; see lib/current-subcontractor.ts.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
+  let cacheHeaders: Record<string, string> = {};
 
   const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
     cookies: {
@@ -22,6 +34,7 @@ export async function updateSession(request: NextRequest) {
           response.cookies.set(name, value, options),
         );
         // 3. Supabase also sends cache headers so no CDN stores a response that has cookies.
+        cacheHeaders = headers;
         Object.entries(headers).forEach(([key, value]) =>
           response.headers.set(key, value),
         );
@@ -29,8 +42,22 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Verifies the token and refreshes it if needed. We don't block anyone yet.
-  await supabase.auth.getClaims();
+  // Verifies the token's signature and refreshes it if needed.
+  const { data } = await supabase.auth.getClaims();
+
+  if (!data && isProtectedPath(request.nextUrl.pathname)) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.search = "";
+
+    const redirect = NextResponse.redirect(loginUrl);
+    // If Supabase just cleared a dead session, the browser must still hear about it.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    Object.entries(cacheHeaders).forEach(([key, value]) =>
+      redirect.headers.set(key, value),
+    );
+    return redirect;
+  }
 
   return response;
 }
