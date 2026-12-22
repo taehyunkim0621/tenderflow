@@ -87,3 +87,10 @@ export function formatDateTime(isoDate: string): string {
   });
   return `${date}, ${time}`;
 }
+
+const dollars = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
+
+// 485000 -> "$485,000.00"
+export function formatCurrency(amount: number): string {
+  return dollars.format(amount);
+}

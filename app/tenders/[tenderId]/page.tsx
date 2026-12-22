@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
+import { QuotePanel } from "@/components/QuotePanel";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
@@ -18,6 +19,7 @@ import {
   getSubcontractorActivity,
   isInvitedToAnyPackage,
 } from "@/lib/subcontractor-activity";
+import { getQuotesByPackage } from "@/lib/quotes/queries";
 import { canRespondToPackage, getTenderById } from "@/lib/tenders";
 
 export const metadata = {
@@ -60,9 +62,17 @@ async function TenderDetail({
 
   const { project, headContractor, tradePackages } = tender;
 
-  const activity = await getSubcontractorActivity(
-    await getCurrentSubcontractorId(),
-  );
+  const subcontractorId = await getCurrentSubcontractorId();
+  const activity = await getSubcontractorActivity(subcontractorId);
+
+  // Quotes can only exist once a package is Quoting or Quoted, so only ask then.
+  const quotingPackageIds = tradePackages
+    .filter((pkg) => {
+      const status = activity.trackingByPackageId.get(pkg.id)?.status;
+      return status === "QUOTING" || status === "QUOTED";
+    })
+    .map((pkg) => pkg.id);
+  const quotesByPackageId = await getQuotesByPackage(subcontractorId, quotingPackageIds);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
@@ -183,6 +193,12 @@ async function TenderDetail({
                     canRespond={canRespondToPackage(tender, pkg)}
                   />
                 </div>
+                <QuotePanel
+                  tradePackageId={pkg.id}
+                  trackingStatus={tracking?.status}
+                  quotes={quotesByPackageId.get(pkg.id) ?? []}
+                  canRespond={canRespondToPackage(tender, pkg)}
+                />
               </li>
             );
           })}

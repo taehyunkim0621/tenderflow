@@ -1,45 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { createClient } from "@/lib/supabase/server";
-import { canRespondToPackage } from "@/lib/tenders";
+import { closedReason, refreshTrackingPages } from "@/lib/tracking/shared";
 import { statusBefore } from "@/lib/tracking/steps";
 import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
 import { NOT_QUOTING_REASONS, type NotQuotingReason } from "@/types/package-tracking";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-const NO_LONGER_OPEN = "This package is no longer open for responses.";
-
-// Returns a message for the user if the package can't take responses, else null.
-// The database only checks that the package exists; this is the business rule.
-async function closedReason(supabase: Supabase, tradePackageId: string): Promise<string | null> {
-  const { data: pkg, error } = await supabase
-    .from("trade_packages")
-    .select("id, quote_due_at, tenders ( status, closes_at )")
-    .eq("id", tradePackageId)
-    .maybeSingle();
-
-  if (error) throw new Error(`Could not load the package: ${error.message}`);
-  if (!pkg) return "Trade package not found.";
-
-  // A linked row can come back as an object or a one-item list.
-  const tender = Array.isArray(pkg.tenders) ? pkg.tenders[0] : pkg.tenders;
-  const open =
-    tender &&
-    canRespondToPackage(
-      { status: tender.status, closesAt: tender.closes_at },
-      { quoteDueAt: pkg.quote_due_at },
-    );
-  return open ? null : NO_LONGER_OPEN;
-}
-
-function refreshPages() {
-  revalidatePath("/tenders/[tenderId]", "page");
-  revalidatePath("/my-tenders");
-}
 
 // Show interest in one trade package, or take that back.
 // The form sends: "tradePackageId" and "interested" ("true" or "false").
@@ -82,12 +49,14 @@ export async function setPackageInterest(
     if (error) throw new Error(`Could not remove your interest: ${error.message}`);
   }
 
-  refreshPages();
+  refreshTrackingPages();
   return { error: null };
 }
 
-// Move a package one step forward: Interested -> Quoting -> Quoted.
-// The form sends: "tradePackageId" and "to" ("QUOTING" or "QUOTED").
+// Move a package from Interested to Quoting.
+// (Quoting -> Quoted is NOT done here: it happens when a quote is submitted, by the
+// submit_quote database function, so "Quoted" always means a submitted quote exists.)
+// The form sends: "tradePackageId" and "to" (must be "QUOTING").
 export async function advancePackage(
   _previousState: ActionState,
   formData: FormData,
@@ -100,7 +69,7 @@ export async function advancePackage(
   // Which status must the package be in right now for this step? An unknown
   // target (or a jump like "QUOTED" from Interested) has no valid answer here.
   const from = statusBefore(to);
-  if (!from || (to !== "QUOTING" && to !== "QUOTED")) throw new Error("Invalid step.");
+  if (!from || to !== "QUOTING") throw new Error("Invalid step.");
 
   const organisationId = await getCurrentSubcontractorId();
   const supabase = await createClient();
@@ -123,7 +92,7 @@ export async function advancePackage(
     return { error: "This package has moved on since the page loaded. Reload to see where it is now." };
   }
 
-  refreshPages();
+  refreshTrackingPages();
   return { error: null };
 }
 
@@ -176,6 +145,6 @@ export async function declinePackage(
     throw new Error(`Could not record your response: ${error.message}`);
   }
 
-  refreshPages();
+  refreshTrackingPages();
   return { error: null };
 }

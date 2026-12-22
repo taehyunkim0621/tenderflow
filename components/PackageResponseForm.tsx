@@ -17,8 +17,8 @@ const buttonClass =
 // What can the organisation do with this package right now?
 //   no response yet      -> Interested (and, if invited, Not quoting + reason)
 //   Interested           -> Start quoting (and Remove interest)
-//   Quoting              -> Mark as quoted
-//   Quoted / Not quoting -> nothing yet
+//   Quoting / Quoted     -> nothing here: quotes are handled by QuotePanel
+//   Not quoting          -> nothing yet
 export function PackageResponseForm({
   tradePackageId,
   invited,
@@ -26,11 +26,11 @@ export function PackageResponseForm({
   canRespond,
 }: PackageResponseFormProps) {
   if (!canRespond) return null;
-  // Quoted and Not quoting are final for now: no buttons.
-  if (status === "QUOTED" || status === "NOT_QUOTING") return null;
+  // From Quoting onwards the quote form takes over; Not quoting is final for now.
+  if (status === "QUOTING" || status === "QUOTED" || status === "NOT_QUOTING") return null;
 
   if (status) {
-    // INTERESTED or QUOTING: offer the one forward step from FORWARD_STEPS.
+    // INTERESTED: offer the one forward step from FORWARD_STEPS.
     const step = FORWARD_STEPS[status];
     return (
       <div className="flex flex-wrap items-center gap-3">
@@ -43,15 +43,13 @@ export function PackageResponseForm({
         </ActionForm>
 
         {/* Taking interest back is only possible before quoting starts. */}
-        {status === "INTERESTED" && (
-          <ActionForm action={setPackageInterest}>
-            <input type="hidden" name="tradePackageId" value={tradePackageId} />
-            <input type="hidden" name="interested" value="false" />
-            <button type="submit" className={buttonClass}>
-              Remove interest
-            </button>
-          </ActionForm>
-        )}
+        <ActionForm action={setPackageInterest}>
+          <input type="hidden" name="tradePackageId" value={tradePackageId} />
+          <input type="hidden" name="interested" value="false" />
+          <button type="submit" className={buttonClass}>
+            Remove interest
+          </button>
+        </ActionForm>
       </div>
     );
   }
