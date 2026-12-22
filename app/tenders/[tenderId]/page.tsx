@@ -67,11 +67,13 @@ async function TenderDetail({
   const subcontractorId = await getCurrentSubcontractorId();
   const activity = await getSubcontractorActivity(subcontractorId);
 
-  // Quotes can only exist once a package is Quoting or Quoted, so only ask then.
+  // Quotes can only exist once a package has been Quoting, so only ask for packages the
+  // organisation is following that way. (Interested is included: after "Stop quoting" a
+  // package can be Interested and still have quote history.)
   const quotingPackageIds = tradePackages
     .filter((pkg) => {
       const status = activity.trackingByPackageId.get(pkg.id)?.status;
-      return status === "QUOTING" || status === "QUOTED";
+      return status === "QUOTING" || status === "QUOTED" || status === "INTERESTED";
     })
     .map((pkg) => pkg.id);
   const quotesByPackageId = await getQuotesByPackage(subcontractorId, quotingPackageIds);
@@ -209,6 +211,7 @@ async function TenderDetail({
                     invited={activity.invitedPackageIds.has(pkg.id)}
                     status={tracking?.status}
                     canRespond={canRespondToPackage(tender, pkg)}
+                    hasQuoteHistory={(quotesByPackageId.get(pkg.id) ?? []).length > 0}
                   />
                 </div>
                 {(documents.byPackageId.get(pkg.id) ?? []).length > 0 && (
