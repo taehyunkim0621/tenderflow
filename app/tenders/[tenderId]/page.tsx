@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
+import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import {
@@ -84,6 +85,9 @@ async function TenderDetail({
           )}
           <TenderStatusBadge status={tender.status} />
         </div>
+      </div>
+      <div className="mt-4">
+        <SaveTenderButton tenderId={tender.id} saved={saved} />
       </div>
 
       <section className="mt-8 rounded-card border border-border bg-surface p-6">
