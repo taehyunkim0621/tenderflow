@@ -1,4 +1,6 @@
-import { declinePackage, setPackageInterest } from "@/lib/tracking/actions";
+import { ActionForm } from "@/components/ActionForm";
+import { advancePackage, declinePackage, setPackageInterest } from "@/lib/tracking/actions";
+import { FORWARD_STEPS } from "@/lib/tracking/steps";
 import { notQuotingReasonLabels } from "@/lib/format";
 import { NOT_QUOTING_REASONS, type PackageTrackingStatus } from "@/types/package-tracking";
 
@@ -14,8 +16,9 @@ const buttonClass =
 
 // What can the organisation do with this package right now?
 //   no response yet      -> Interested (and, if invited, Not quoting + reason)
-//   Interested           -> Remove interest
-//   any later stage      -> nothing yet (Start quoting etc. come next)
+//   Interested           -> Start quoting (and Remove interest)
+//   Quoting              -> Mark as quoted
+//   Quoted / Not quoting -> nothing yet
 export function PackageResponseForm({
   tradePackageId,
   invited,
@@ -23,33 +26,49 @@ export function PackageResponseForm({
   canRespond,
 }: PackageResponseFormProps) {
   if (!canRespond) return null;
-  if (status && status !== "INTERESTED") return null;
+  // Quoted and Not quoting are final for now: no buttons.
+  if (status === "QUOTED" || status === "NOT_QUOTING") return null;
 
-  if (status === "INTERESTED") {
+  if (status) {
+    // INTERESTED or QUOTING: offer the one forward step from FORWARD_STEPS.
+    const step = FORWARD_STEPS[status];
     return (
-      <form action={setPackageInterest}>
-        <input type="hidden" name="tradePackageId" value={tradePackageId} />
-        <input type="hidden" name="interested" value="false" />
-        <button type="submit" className={buttonClass}>
-          Remove interest
-        </button>
-      </form>
+      <div className="flex flex-wrap items-center gap-3">
+        <ActionForm action={advancePackage}>
+          <input type="hidden" name="tradePackageId" value={tradePackageId} />
+          <input type="hidden" name="to" value={step.to} />
+          <button type="submit" className={buttonClass}>
+            {step.label}
+          </button>
+        </ActionForm>
+
+        {/* Taking interest back is only possible before quoting starts. */}
+        {status === "INTERESTED" && (
+          <ActionForm action={setPackageInterest}>
+            <input type="hidden" name="tradePackageId" value={tradePackageId} />
+            <input type="hidden" name="interested" value="false" />
+            <button type="submit" className={buttonClass}>
+              Remove interest
+            </button>
+          </ActionForm>
+        )}
+      </div>
     );
   }
 
   // No response yet. Two separate forms, because each button runs a different action.
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <form action={setPackageInterest}>
+      <ActionForm action={setPackageInterest}>
         <input type="hidden" name="tradePackageId" value={tradePackageId} />
         <input type="hidden" name="interested" value="true" />
         <button type="submit" className={buttonClass}>
           {invited ? "Interested" : "Show interest"}
         </button>
-      </form>
+      </ActionForm>
 
       {invited && (
-        <form action={declinePackage} className="flex items-center gap-2">
+        <ActionForm action={declinePackage} className="flex items-center gap-2">
           <input type="hidden" name="tradePackageId" value={tradePackageId} />
           <select
             name="reason"
@@ -67,7 +86,7 @@ export function PackageResponseForm({
           <button type="submit" className={buttonClass}>
             Not quoting
           </button>
-        </form>
+        </ActionForm>
       )}
     </div>
   );
