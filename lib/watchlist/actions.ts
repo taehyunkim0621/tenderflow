@@ -3,10 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { createClient } from "@/lib/supabase/server";
-
-// A tender id is a UUID like "30000000-0000-4000-8000-000000000001".
-// Checking the shape first means junk never reaches the database.
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { isUuid } from "@/lib/uuid";
 
 // Save a tender to the watchlist, or remove it.
 // The form sends two hidden fields: "tenderId" and "save" ("true" or "false").
@@ -15,7 +12,7 @@ export async function setTenderSaved(formData: FormData): Promise<void> {
   const save = formData.get("save") === "true";
 
   // Form data comes from the browser, so treat it as untrusted.
-  if (typeof tenderId !== "string" || !UUID_PATTERN.test(tenderId)) {
+  if (!isUuid(tenderId)) {
     throw new Error("Invalid tender id.");
   }
 

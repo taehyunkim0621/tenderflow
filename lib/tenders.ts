@@ -227,3 +227,19 @@ export async function getTenderById(
 
   return data ? toTenderWithDetails(data) : undefined;
 }
+
+// Can subcontractors still respond to this trade package (show interest, decline, quote)?
+// All three must hold: the tender is OPEN, the tender has not closed, and the
+// package's own quote due time has not passed (a package can be due before the tender closes).
+// The page uses this to decide which buttons to show; the server actions use it to enforce it.
+export function canRespondToPackage(
+  tender: Pick<Tender, "status" | "closesAt">,
+  pkg: Pick<TradePackage, "quoteDueAt">,
+): boolean {
+  const now = Date.now();
+  return (
+    tender.status === "OPEN" &&
+    new Date(tender.closesAt).getTime() > now &&
+    new Date(pkg.quoteDueAt).getTime() > now
+  );
+}

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
+import { PackageResponseForm } from "@/components/PackageResponseForm";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
@@ -17,7 +18,7 @@ import {
   getSubcontractorActivity,
   isInvitedToAnyPackage,
 } from "@/lib/subcontractor-activity";
-import { getTenderById } from "@/lib/tenders";
+import { canRespondToPackage, getTenderById } from "@/lib/tenders";
 
 export const metadata = {
   title: "Tender | TenderFlow",
@@ -174,6 +175,14 @@ async function TenderDetail({
                     {formatDateTime(pkg.quoteDueAt)}
                   </span>
                 </p>
+                <div className="mt-3">
+                  <PackageResponseForm
+                    tradePackageId={pkg.id}
+                    invited={activity.invitedPackageIds.has(pkg.id)}
+                    status={tracking?.status}
+                    canRespond={canRespondToPackage(tender, pkg)}
+                  />
+                </div>
               </li>
             );
           })}
