@@ -1,4 +1,5 @@
 import type { MyTenderBucket } from "@/lib/my-tenders";
+import type { DocumentCategory } from "@/types/document";
 import type { NotQuotingReason } from "@/types/package-tracking";
 import type { ProjectCategory } from "@/types/project";
 import type { Trade } from "@/types/trade-package";
@@ -93,4 +94,21 @@ const dollars = new Intl.NumberFormat("en-AU", { style: "currency", currency: "A
 // 485000 -> "$485,000.00"
 export function formatCurrency(amount: number): string {
   return dollars.format(amount);
+}
+
+export const documentCategoryLabels: Record<DocumentCategory, string> = {
+  DRAWING: "Drawing",
+  SPECIFICATION: "Specification",
+  SCHEDULE: "Schedule",
+  ADDENDUM: "Addendum",
+  SCOPE_OF_WORKS: "Scope of works",
+  TENDER_FORM: "Tender form",
+  OTHER: "Other",
+};
+
+// 1536 -> "1.5 KB"
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

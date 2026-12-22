@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Pages that need a login. "/tenders" also covers "/tenders/<id>".
-const PROTECTED_PATHS = ["/tenders", "/my-tenders"];
+const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents"];
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some(

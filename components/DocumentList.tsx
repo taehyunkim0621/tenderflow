@@ -1,0 +1,90 @@
+import { documentCategoryLabels, formatDate, formatFileSize } from "@/lib/format";
+import type { DocumentRevision, DocumentWithRevisions } from "@/types/document";
+
+type DocumentListProps = {
+  documents: DocumentWithRevisions[];
+};
+
+const linkClass =
+  "rounded-md border border-border bg-surface px-3 py-1 text-sm font-medium hover:bg-surface-muted";
+
+// Plain links to our download route. A link must be a GET request, so this is not a form.
+// "View" opens a new tab; "Download" saves the file.
+function FileLinks({ revision }: { revision: DocumentRevision }) {
+  return (
+    <div className="flex shrink-0 gap-2">
+      <a
+        href={`/documents/${revision.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={linkClass}
+      >
+        View
+      </a>
+      <a href={`/documents/${revision.id}?download=1`} className={linkClass}>
+        Download
+      </a>
+    </div>
+  );
+}
+
+// A list of documents, each showing its CURRENT revision, with older revisions tucked
+// into a "show earlier revisions" section. A server component: it only displays data.
+export function DocumentList({ documents }: DocumentListProps) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {documents.map((doc) => (
+        <li key={doc.id} className="rounded-md border border-border bg-surface p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="font-medium">{doc.title}</p>
+              <p className="mt-0.5 text-sm text-muted">
+                {documentCategoryLabels[doc.category]}
+                {doc.documentNumber && ` · ${doc.documentNumber}`}
+              </p>
+              <p className="mt-1 text-sm">
+                <span className="text-muted">Revision: </span>
+                <span className="font-medium">{doc.current.label}</span>
+                <span className="text-muted">
+                  {" "}
+                  · Updated {formatDate(doc.current.uploadedAt)} ·{" "}
+                  {formatFileSize(doc.current.sizeBytes)}
+                </span>
+              </p>
+              {doc.current.note && (
+                <p className="mt-1 text-sm text-muted">{doc.current.note}</p>
+              )}
+            </div>
+            <FileLinks revision={doc.current} />
+          </div>
+
+          {doc.earlier.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-muted hover:text-foreground">
+                Earlier revisions ({doc.earlier.length})
+              </summary>
+              <ul className="mt-2 flex flex-col gap-2">
+                {doc.earlier.map((revision) => (
+                  <li
+                    key={revision.id}
+                    className="flex items-center justify-between gap-4 rounded-md bg-surface-muted px-3 py-2"
+                  >
+                    <div>
+                      <span className="font-medium">Revision {revision.label}</span>
+                      <span className="text-muted">
+                        {" "}
+                        · {formatDate(revision.uploadedAt)} · Superseded: revision{" "}
+                        {doc.current.label} is current
+                      </span>
+                    </div>
+                    <FileLinks revision={revision} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

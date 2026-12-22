@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DocumentList } from "@/components/DocumentList";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
 import { QuotePanel } from "@/components/QuotePanel";
@@ -19,6 +20,7 @@ import {
   getSubcontractorActivity,
   isInvitedToAnyPackage,
 } from "@/lib/subcontractor-activity";
+import { getDocumentsForTender } from "@/lib/documents";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
 import { canRespondToPackage, getTenderById } from "@/lib/tenders";
 
@@ -73,6 +75,7 @@ async function TenderDetail({
     })
     .map((pkg) => pkg.id);
   const quotesByPackageId = await getQuotesByPackage(subcontractorId, quotingPackageIds);
+  const documents = await getDocumentsForTender(tender.id);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
@@ -148,6 +151,21 @@ async function TenderDetail({
 
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
+          Tender documents ({documents.tenderWide.length})
+        </h2>
+        <div className="mt-3">
+          {documents.tenderWide.length > 0 ? (
+            <DocumentList documents={documents.tenderWide} />
+          ) : (
+            <p className="text-sm text-muted">
+              No tender-wide documents have been published yet.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <h2 className="text-lg font-semibold">
           Trade packages ({tradePackages.length})
         </h2>
         <ul className="mt-3 flex flex-col gap-3">
@@ -193,6 +211,12 @@ async function TenderDetail({
                     canRespond={canRespondToPackage(tender, pkg)}
                   />
                 </div>
+                {(documents.byPackageId.get(pkg.id) ?? []).length > 0 && (
+                  <div className="mt-4 border-t border-border pt-4">
+                    <h4 className="mb-2 text-sm font-semibold">Package documents</h4>
+                    <DocumentList documents={documents.byPackageId.get(pkg.id) ?? []} />
+                  </div>
+                )}
                 <QuotePanel
                   tradePackageId={pkg.id}
                   trackingStatus={tracking?.status}
