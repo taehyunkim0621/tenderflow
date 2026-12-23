@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { firstValue, pickAllowed, type RawParams } from "@/lib/search-params";
+import type { Contact } from "@/types/contact";
 import type { Organisation } from "@/types/organisation";
 import {
   AUSTRALIAN_STATES,
@@ -16,7 +17,9 @@ import { TRADES, type Trade, type TradePackage } from "@/types/trade-package";
 export type TenderWithDetails = Tender & {
   project: Project;
   headContractor: Organisation;
-  tradePackages: TradePackage[];
+  contact?: Contact; // the tender's main contact
+  // Each package may name its own contact; if not, the tender's applies.
+  tradePackages: (TradePackage & { contact?: Contact })[];
 };
 
 // The choices offered in the dropdowns. Kept as text because that is what the
@@ -113,6 +116,14 @@ function compareTenders(a: TenderWithDetails, b: TenderWithDetails, sort: SortOp
 // Loading from the database (Supabase)
 // ---------------------------------------------------------------------------
 
+type ContactRow = {
+  id: string;
+  name: string;
+  job_title: string | null;
+  email: string;
+  phone: string | null;
+};
+
 // One query returns each tender with its project, head contractor and packages
 // embedded. "project:projects(*)" means: follow the project_id link, and call the
 // result "project". The database uses snake_case names, so we describe that shape here...
@@ -134,6 +145,7 @@ type TenderRow = {
     estimated_value_max: number | null;
   };
   head_contractor: { id: string; name: string; type: Organisation["type"] };
+  contact: ContactRow | null;
   trade_packages: {
     id: string;
     tender_id: string;
@@ -141,16 +153,31 @@ type TenderRow = {
     trade: Trade;
     description: string;
     quote_due_at: string;
+    contact: ContactRow | null;
   }[];
 };
+
+const CONTACT_COLUMNS = "id, name, job_title, email, phone";
 
 const TENDER_SELECT =
   "id, project_id, head_contractor_id, status, opens_at, closes_at, " +
   "project:projects(*), head_contractor:organisations(id, name, type), " +
-  "trade_packages(*)";
+  `contact:contacts(${CONTACT_COLUMNS}), ` +
+  `trade_packages(*, contact:contacts(${CONTACT_COLUMNS}))`;
 
 // ...and this function converts it into the camelCase types the rest of the app uses.
 // The database stores "no value" as null; our types leave the field out instead.
+function toContact(row: ContactRow | null): Contact | undefined {
+  if (!row) return undefined;
+  return {
+    id: row.id,
+    name: row.name,
+    jobTitle: row.job_title ?? undefined,
+    email: row.email,
+    phone: row.phone ?? undefined,
+  };
+}
+
 function toTenderWithDetails(row: TenderRow): TenderWithDetails {
   const { project: p } = row;
   return {
@@ -171,6 +198,7 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
       estimatedValueMax: p.estimated_value_max ?? undefined,
     },
     headContractor: row.head_contractor,
+    contact: toContact(row.contact),
     tradePackages: row.trade_packages.map((pkg) => ({
       id: pkg.id,
       tenderId: pkg.tender_id,
@@ -178,6 +206,7 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
       trade: pkg.trade,
       description: pkg.description,
       quoteDueAt: pkg.quote_due_at,
+      contact: toContact(pkg.contact),
     })),
   };
 }

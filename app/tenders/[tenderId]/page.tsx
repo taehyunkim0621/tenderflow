@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ContactDetails } from "@/components/ContactDetails";
 import { DocumentList } from "@/components/DocumentList";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
@@ -156,6 +157,15 @@ async function TenderDetail({
         </dl>
       </section>
 
+      {tender.contact && (
+        <section className="mt-6 rounded-card border border-border bg-surface p-6">
+          <h2 className="text-lg font-semibold">Contact</h2>
+          <div className="mt-3">
+            <ContactDetails contact={tender.contact} />
+          </div>
+        </section>
+      )}
+
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
           Tender documents ({documents.tenderWide.length})
@@ -214,6 +224,13 @@ async function TenderDetail({
                   <p className="mt-1 text-sm text-muted">
                     This package is no longer taking responses.
                   </p>
+                )}
+                {/* Only shown when it is someone other than the tender's contact. */}
+                {pkg.contact && pkg.contact.id !== tender.contact?.id && (
+                  <div className="mt-3">
+                    <p className="mb-1 text-sm text-muted">Contact for this package</p>
+                    <ContactDetails contact={pkg.contact} />
+                  </div>
                 )}
                 <div className="mt-3">
                   <PackageResponseForm

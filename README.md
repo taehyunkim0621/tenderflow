@@ -95,6 +95,12 @@ SUPABASE_SECRET_KEY=<secret key> \
 node supabase/dev-seed/documents.mjs
 ```
 
+**Contacts** (fictional people at the head contractors):
+
+```bash
+npx supabase db query -f supabase/dev-seed/contacts.sql
+```
+
 **Saved tenders, invitations and quotes** for one account. First sign up in the app,
 then put that account's email in `dev_email` near the top of
 `supabase/dev-seed/personal_activity.sql`, and run:
@@ -115,7 +121,7 @@ npm run build      # production build
 running, and they undo their own changes. A passing row shows `t`; look for any `f`.
 
 ```bash
-for test in closing_times quotes documents; do
+for test in closing_times contacts quotes documents; do
   docker exec -i supabase_db_tenderflow psql -U postgres -d postgres \
     -v ON_ERROR_STOP=1 -P pager=off < supabase/dev-tests/$test.sql
 done
