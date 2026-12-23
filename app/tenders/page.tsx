@@ -17,7 +17,7 @@ export default function TendersPage({ searchParams }: PageProps<"/tenders">) {
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">Tender Noticeboard</h1>
-        <p className="mt-2 text-muted">Open tenders you can quote on.</p>
+        <p className="mt-2 text-muted">Find tenders to quote on.</p>
 
         <Suspense fallback={<p className="mt-8 text-muted">Loading tenders…</p>}>
           <TenderList searchParams={searchParams} />
@@ -55,12 +55,12 @@ async function TenderList({
       </div>
 
       <p className="mt-6 text-sm text-muted">
-        {tenders.length === 1 ? "1 open tender" : `${tenders.length} open tenders`}
+        {tenders.length === 1 ? "1 tender" : `${tenders.length} tenders`}
       </p>
 
       {tenders.length === 0 ? (
         <p className="mt-3 rounded-card border border-border bg-surface p-6 text-center text-muted">
-          No open tenders match your search. Try removing a filter.
+          No tenders match your search. Try removing a filter.
         </p>
       ) : (
         <div className="mt-3 flex flex-col gap-4">

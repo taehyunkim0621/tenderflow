@@ -27,6 +27,9 @@ export type TenderWithDetails = Tender & {
 export const CLOSING_WITHIN_DAYS = ["7", "14", "30"] as const;
 export const MIN_VALUE_MILLIONS = ["10", "50", "100"] as const;
 
+// The noticeboard's Status dropdown. Missing means "open".
+export const STATUS_FILTERS = ["open", "closed", "all"] as const;
+
 export const SORT_OPTIONS = ["newest", "closing", "value"] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
 
@@ -35,6 +38,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Every filter is optional: a missing one means "don't filter on this".
 export type TenderFilters = {
   q?: string; // search text
+  status?: (typeof STATUS_FILTERS)[number];
   state?: AustralianState;
   category?: ProjectCategory;
   trade?: Trade;
@@ -47,6 +51,7 @@ export type TenderFilters = {
 export function parseTenderFilters(params: RawParams): TenderFilters {
   return {
     q: firstValue(params.q)?.trim() || undefined,
+    status: pickAllowed(STATUS_FILTERS, firstValue(params.status)),
     state: pickAllowed(AUSTRALIAN_STATES, firstValue(params.state)),
     category: pickAllowed(PROJECT_CATEGORIES, firstValue(params.category)),
     trade: pickAllowed(TRADES, firstValue(params.trade)),
@@ -65,6 +70,10 @@ function matchesFilters(
   now: number,
 ) {
   const { project, headContractor, tradePackages } = tender;
+
+  const status = filters.status ?? "open";
+  // "all" keeps everything. Otherwise the tender must be open, or not, as asked.
+  if (status !== "all" && isTenderOpen(tender, now) !== (status === "open")) return false;
 
   if (filters.q) {
     const needle = filters.q.toLowerCase();
@@ -97,12 +106,22 @@ function matchesFilters(
 
 // A sort comparator: given two tenders, a negative result puts `a` first,
 // a positive result puts `b` first.
-function compareTenders(a: TenderWithDetails, b: TenderWithDetails, sort: SortOption) {
+function compareTenders(
+  a: TenderWithDetails,
+  b: TenderWithDetails,
+  sort: SortOption,
+  now: number,
+) {
   switch (sort) {
     case "newest":
       return new Date(b.opensAt).getTime() - new Date(a.opensAt).getTime();
-    case "closing":
-      return new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime();
+    case "closing": {
+      // Open tenders first, soonest at the top; then finished ones, most recent first.
+      const aOpen = isTenderOpen(a, now);
+      if (aOpen !== isTenderOpen(b, now)) return aOpen ? -1 : 1;
+      const difference = new Date(a.closesAt).getTime() - new Date(b.closesAt).getTime();
+      return aOpen ? difference : -difference;
+    }
     case "value": {
       // Highest first. Projects with no published value go last.
       const valueOf = (t: TenderWithDetails) =>
@@ -211,9 +230,9 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
   };
 }
 
-// What the noticeboard shows: tenders that are open for quotes.
-// Drafts, closed, awarded and cancelled tenders are left out on purpose.
-// (The database also hides drafts from every signed-in user, whatever we ask for.)
+// What the noticeboard shows: published tenders that match the filters (open ones unless
+// the Status filter says otherwise). Drafts are never listed, and the database also hides
+// them from every signed-in user, whatever we ask for.
 export async function getNoticeboardTenders(
   filters: TenderFilters,
   now: number, // current time in ms, used by the "closing within" filter
@@ -222,17 +241,16 @@ export async function getNoticeboardTenders(
   const { data, error } = await supabase
     .from("tenders")
     .select(TENDER_SELECT)
-    .eq("status", "OPEN")
+    .neq("status", "DRAFT")
     .overrideTypes<TenderRow[], { merge: false }>();
   if (error) throw new Error(`Could not load tenders: ${error.message}`);
 
-  // Filtering and sorting still happen here, in TypeScript: with a handful of open
+  // Filtering and sorting still happen here, in TypeScript: with a handful of
   // tenders that is simplest. Move them into the query when the list gets long.
   return data
     .map(toTenderWithDetails)
-    .filter((tender) => isTenderOpen(tender, now))
     .filter((tender) => matchesFilters(tender, filters, now))
-    .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest"));
+    .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest", now));
 }
 
 // A real id looks like 30000000-0000-4000-8000-000000000001. Anything else (a typo in
@@ -256,6 +274,14 @@ export async function getTenderById(
   if (error) throw new Error(`Could not load tender: ${error.message}`);
 
   return data ? toTenderWithDetails(data) : undefined;
+}
+
+// The status to SHOW: a tender past its closing time reads as closed.
+export function shownTenderStatus(
+  tender: Pick<Tender, "status" | "closesAt">,
+  now: number,
+): TenderStatus {
+  return tender.status === "OPEN" && !isTenderOpen(tender, now) ? "CLOSED" : tender.status;
 }
 
 // Is the tender still taking quotes? Its status stays "OPEN" after the closing time until

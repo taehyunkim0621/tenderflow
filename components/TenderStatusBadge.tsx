@@ -1,3 +1,4 @@
+import { Badge } from "@/components/Badge";
 import type { TenderStatus } from "@/types/tender";
 
 // Each status gets a label and a colour pair from the design tokens.
@@ -28,9 +29,5 @@ const statusStyles: Record<TenderStatus, { label: string; className: string }> =
 
 export function TenderStatusBadge({ status }: { status: TenderStatus }) {
   const { label, className } = statusStyles[status];
-  return (
-    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${className}`}>
-      {label}
-    </span>
-  );
+  return <Badge className={className}>{label}</Badge>;
 }

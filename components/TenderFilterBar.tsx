@@ -25,6 +25,7 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
   // What each field should show for this URL; "" is the "All ..." option.
   const values = {
     q: filters.q ?? "",
+    status: filters.status ?? "open",
     state: filters.state ?? "",
     category: filters.category ?? "",
     trade: filters.trade ?? "",
@@ -52,6 +53,22 @@ export function TenderFilterBar({ filters }: TenderFilterBarProps) {
           defaultValue={filters.q}
           className={fieldClass}
         />
+      </div>
+
+      <div>
+        <label htmlFor="status" className="mb-1 block text-sm text-muted">
+          Status
+        </label>
+        <select
+          id="status"
+          name="status"
+          defaultValue={filters.status ?? "open"}
+          className={fieldClass}
+        >
+          <option value="open">Open</option>
+          <option value="closed">Closed</option>
+          <option value="all">All</option>
+        </select>
       </div>
 
       <div>

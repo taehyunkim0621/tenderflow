@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/Badge";
 import { ContactDetails } from "@/components/ContactDetails";
 import { DocumentList } from "@/components/DocumentList";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
@@ -23,7 +24,7 @@ import {
 } from "@/lib/subcontractor-activity";
 import { getDocumentsForTender } from "@/lib/documents";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
-import { canRespondToPackage, getTenderById, isTenderOpen } from "@/lib/tenders";
+import { canRespondToPackage, getTenderById, shownTenderStatus } from "@/lib/tenders";
 
 export const metadata = {
   title: "Tender | TenderFlow",
@@ -82,10 +83,9 @@ async function TenderDetail({
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
-  // Past its closing time, a tender still marked OPEN is shown as closed.
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
-  const pastClosing = tender.status === "OPEN" && !isTenderOpen(tender, Date.now());
+  const shownStatus = shownTenderStatus(tender, Date.now());
 
   return (
     <>
@@ -96,16 +96,12 @@ async function TenderDetail({
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
           {invited && (
-            <span className="rounded-full bg-status-invited-bg px-3 py-1 text-xs font-semibold text-status-invited-fg">
+            <Badge className="bg-status-invited-bg text-status-invited-fg">
               Invited by {headContractor.name}
-            </span>
+            </Badge>
           )}
-          {saved && (
-            <span className="rounded-full bg-status-saved-bg px-3 py-1 text-xs font-semibold text-status-saved-fg">
-              Saved
-            </span>
-          )}
-          <TenderStatusBadge status={pastClosing ? "CLOSED" : tender.status} />
+          {saved && <Badge className="bg-status-saved-bg text-status-saved-fg">Saved</Badge>}
+          <TenderStatusBadge status={shownStatus} />
         </div>
       </div>
       <div className="mt-4">

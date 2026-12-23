@@ -10,9 +10,10 @@ import {
   isInvitedToAnyPackage,
   type SubcontractorActivity,
 } from "@/lib/subcontractor-activity";
+import { Badge } from "@/components/Badge";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
-import { isTenderOpen, type TenderWithDetails } from "@/lib/tenders";
+import { shownTenderStatus, type TenderWithDetails } from "@/lib/tenders";
 
 type TenderCardProps = {
   tender: TenderWithDetails;
@@ -22,7 +23,8 @@ type TenderCardProps = {
 
 export function TenderCard({ tender, now, activity }: TenderCardProps) {
   const { project, headContractor, tradePackages } = tender;
-  const closingSoon = isClosingSoon(tender.closesAt, now);
+  // A cancelled or awarded tender is never "closing soon", whatever its date says.
+  const closingSoon = tender.status === "OPEN" && isClosingSoon(tender.closesAt, now);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
@@ -39,24 +41,15 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-2">
           {invited && (
-            <span className="rounded-full bg-status-invited-bg px-3 py-1 text-xs font-semibold text-status-invited-fg">
+            <Badge className="bg-status-invited-bg text-status-invited-fg">
               Invited by {headContractor.name}
-            </span>
+            </Badge>
           )}
-          {saved && (
-            <span className="rounded-full bg-status-saved-bg px-3 py-1 text-xs font-semibold text-status-saved-fg">
-              Saved
-            </span>
-          )}
-          {/* The noticeboard only lists open tenders; a saved one may have finished. */}
-          {!isTenderOpen(tender, now) && (
-            <TenderStatusBadge status={tender.status === "OPEN" ? "CLOSED" : tender.status} />
-          )}
+          {saved && <Badge className="bg-status-saved-bg text-status-saved-fg">Saved</Badge>}
           {closingSoon && (
-            <span className="rounded-full bg-status-closing-bg px-3 py-1 text-xs font-semibold text-status-closing-fg">
-              Closing soon
-            </span>
+            <Badge className="bg-status-closing-bg text-status-closing-fg">Closing soon</Badge>
           )}
+          <TenderStatusBadge status={shownTenderStatus(tender, now)} />
         </div>
       </div>
 
