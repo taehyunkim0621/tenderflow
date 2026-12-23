@@ -54,6 +54,25 @@ export async function joinCompany(
   redirect("/tenders");
 }
 
+// Also for a person with no company: start a new one, with them as its admin.
+export async function createCompany(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const name = formData.get("companyName");
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data) redirect("/login");
+
+  const { error } = await supabase.rpc("create_own_organisation", {
+    p_name: typeof name === "string" ? name : "",
+  });
+  if (error) return { error: functionError(error) };
+
+  redirect("/tenders");
+}
+
 export async function revokeInvitation(
   _previousState: ActionState,
   formData: FormData,

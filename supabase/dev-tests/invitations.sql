@@ -63,6 +63,7 @@ declare
   make text := 'select public.create_organisation_invitation(%L)';
   seen text := 'select count(*)::text from public.package_trackings';
   accept text := 'select public.accept_organisation_invitation(%L)';
+  own text := 'select public.create_own_organisation(%L)';
 begin
   perform pg_temp.signup(alice, 'alice@test.local', '{"company_name":"Alice Co"}');
   perform pg_temp.signup(carol, 'carol@test.local', '{"company_name":"Carol Co"}');
@@ -149,7 +150,19 @@ begin
   delete from public.users where id = bob;
   perform pg_temp.as_user(bob);
   perform pg_temp.rec(6, 'a used link cannot be accepted again', 'This invite link is not valid.', pg_temp.try(format(accept, tok)));
+
+  -- 7. Starting a new company instead (Bob has no company again here)
+  perform pg_temp.as_anon();
+  perform pg_temp.rec(7, 'visitor cannot create a company', 'permission denied%', pg_temp.try(format(own, 'X')));
+  perform pg_temp.as_user(carol);
+  perform pg_temp.rec(7, 'someone with a company cannot create another', 'You already belong to a company.', pg_temp.try(format(own, 'Second Co')));
+  perform pg_temp.as_user(bob);
+  perform pg_temp.rec(7, 'a blank name is refused', 'Enter a company name%', pg_temp.try(format(own, '   ')));
+  perform pg_temp.rec(7, 'removed member creates a company', 'OK', pg_temp.try(format(own, ' Bob Co ')));
+  perform pg_temp.rec(7, 'sees none of the old company''s tracking', '0', pg_temp.val(seen));
+  perform pg_temp.rec(7, 'only once', 'You already belong to a company.', pg_temp.try(format(own, 'Again')));
   perform pg_temp.as_admin();
+  perform pg_temp.rec(7, 'is the ADMIN of a SUBCONTRACTOR company', 'Bob Co|SUBCONTRACTOR|ADMIN', (select o.name || '|' || o.type::text || '|' || u.role::text from public.users u join public.organisations o on o.id = u.organisation_id where u.id = bob));
 end $$;
 
 select n, test, pass, case when pass then '' else 'expected: ' || expected || '  got: ' || actual end as problem from res order by n, ctid;
