@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, type ReactNode } from "react";
 import type { ActionState } from "@/types/action-state";
 
 type ActionFormProps = {
@@ -20,7 +20,19 @@ export function ActionForm({ action, className, children }: ActionFormProps) {
   const [state, formAction, isPending] = useActionState(action, initialState);
 
   return (
-    <form action={formAction}>
+    <form
+      action={formAction}
+      // React empties a form after its action runs, even when the action returns an
+      // error, which would throw away what the user typed. So we send the form
+      // ourselves. (`action` above still works before JavaScript has loaded.)
+      onSubmit={(event) => {
+        event.preventDefault();
+        // The second argument includes the clicked button's name and value ("intent").
+        const { submitter } = event.nativeEvent as SubmitEvent;
+        const formData = new FormData(event.currentTarget, submitter);
+        startTransition(() => formAction(formData));
+      }}
+    >
       {/* A disabled <fieldset> disables every button and select inside it,
           which also stops accidental double clicks. */}
       <fieldset disabled={isPending} className={className}>

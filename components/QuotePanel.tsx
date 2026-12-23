@@ -50,8 +50,9 @@ export function QuotePanel({
             {hasSubmitted ? "Revised quote" : "Your quote"}
           </h4>
 
-          {/* key: a new form (with fresh fields) when the draft appears or goes away */}
-          <ActionForm key={draft?.id ?? "new"} action={saveQuote} className="mt-2 flex flex-col gap-3">
+          {/* key: a new form (with fresh fields) when the draft appears or goes away, or a
+              quote is submitted */}
+          <ActionForm key={draft?.id ?? `new-${history.length}`} action={saveQuote} className="mt-2 flex flex-col gap-3">
             <input type="hidden" name="tradePackageId" value={tradePackageId} />
             <div>
               <label htmlFor={`amount-${tradePackageId}`} className="mb-1 block text-xs text-muted">
