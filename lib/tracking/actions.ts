@@ -2,7 +2,7 @@
 
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { createClient } from "@/lib/supabase/server";
-import { closedReason, refreshTrackingPages } from "@/lib/tracking/shared";
+import { closedReason, NO_LONGER_OPEN, refreshTrackingPages } from "@/lib/tracking/shared";
 import { statusBefore } from "@/lib/tracking/steps";
 import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
@@ -25,15 +25,18 @@ export async function setPackageInterest(
   const organisationId = await getCurrentSubcontractorId();
   const supabase = await createClient();
 
-  if (interested) {
-    const closed = await closedReason(supabase, tradePackageId);
-    if (closed) return { error: closed };
+  const closed = await closedReason(supabase, tradePackageId);
+  if (closed) return { error: closed };
 
+  if (interested) {
     const { error } = await supabase.from("package_trackings").insert({
       organisation_id: organisationId,
       trade_package_id: tradePackageId,
       status: "INTERESTED",
     });
+
+    // 42501 = the database refused it: the package closed a moment ago.
+    if (error?.code === "42501") return { error: NO_LONGER_OPEN };
 
     // 23505 = already tracked (double click, or already further along). Leave it alone.
     if (error && error.code !== "23505") {
@@ -177,6 +180,8 @@ export async function declinePackage(
       status: "NOT_QUOTING",
       not_quoting_reason: reason,
     });
+
+    if (error?.code === "42501") return { error: NO_LONGER_OPEN };
 
     // 23505 = a response already exists (double click). Don't overwrite it.
     if (error && error.code !== "23505") {
