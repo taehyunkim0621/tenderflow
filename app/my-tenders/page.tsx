@@ -18,7 +18,7 @@ export default function MyTendersPage({ searchParams }: PageProps<"/my-tenders">
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">My Tenders</h1>
-        <p className="mt-2 text-muted">The tenders you have saved and the trade packages you are following.</p>
+        <p className="mt-2 text-muted">The tenders you have saved and the trade packages you are following or invited to.</p>
 
         <Suspense fallback={<p className="mt-8 text-muted">Loading your tenders…</p>}>
           <MyTendersContent searchParams={searchParams} />
@@ -59,7 +59,7 @@ async function MyTendersContent({
       {/* Summary tiles: each one is a link that sets ?status= in the URL */}
       <nav
         aria-label="Filter by status"
-        className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+        className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7"
       >
         <SummaryTile href="/my-tenders" label="All" count={rows.length} active={!status} />
         {MY_TENDER_BUCKETS.map((bucket) => (
@@ -75,7 +75,7 @@ async function MyTendersContent({
 
       {rows.length === 0 ? (
         <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
-          You aren&apos;t tracking any tenders yet.{" "}
+          You aren&apos;t tracking or invited to any packages yet.{" "}
           <Link href="/tenders" className="font-medium text-primary underline">
             Browse the noticeboard
           </Link>
@@ -99,7 +99,7 @@ async function MyTendersContent({
             </thead>
             <tbody>
               {visibleRows.map((row) => (
-                <tr key={row.tracking.id} className="border-t border-border">
+                <tr key={row.tradePackage.id} className="border-t border-border">
                   <td className="px-4 py-3 font-medium">
                     <Link href={`/tenders/${row.tender.id}`} className="hover:underline">
                       {row.tender.project.name}

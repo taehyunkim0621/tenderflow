@@ -2,12 +2,18 @@ import { trackingStyles } from "@/components/PackageActivityBadge";
 import { myTenderBucketLabels } from "@/lib/format";
 import type { MyTenderBucket } from "@/lib/my-tenders";
 
-// Colour pairs: the four tracking statuses are reused; "Closed" is neutral grey.
-const closedClassName = "bg-status-not-quoting-bg text-status-not-quoting-fg";
+// Colour pairs: the four tracking statuses are reused; "Invited" and "Closed" are not
+// tracking statuses, so they are listed here.
+const otherClassNames = {
+  INVITED: "bg-status-invited-bg text-status-invited-fg",
+  CLOSED: "bg-status-not-quoting-bg text-status-not-quoting-fg",
+};
 
 export function MyTenderStatusBadge({ bucket }: { bucket: MyTenderBucket }) {
   const className =
-    bucket === "CLOSED" ? closedClassName : trackingStyles[bucket].className;
+    bucket === "INVITED" || bucket === "CLOSED"
+      ? otherClassNames[bucket]
+      : trackingStyles[bucket].className;
 
   return (
     <span

@@ -6,11 +6,12 @@ import {
   isTenderOpen,
   type TenderWithDetails,
 } from "@/lib/tenders";
-import type { PackageTracking, PackageTrackingStatus } from "@/types/package-tracking";
+import type { PackageTrackingStatus } from "@/types/package-tracking";
 import type { TradePackage } from "@/types/trade-package";
 
-// What "My Tenders" groups rows by: the tracking statuses, plus "CLOSED".
+// What "My Tenders" groups rows by: the tracking statuses, plus "INVITED" and "CLOSED".
 export const MY_TENDER_BUCKETS = [
+  "INVITED",
   "INTERESTED",
   "QUOTING",
   "QUOTED",
@@ -20,49 +21,50 @@ export const MY_TENDER_BUCKETS = [
 
 export type MyTenderBucket = (typeof MY_TENDER_BUCKETS)[number];
 
-// One row of the My Tenders table: one tracked package.
+// One row of the My Tenders table: one package we are tracking or were invited to.
 export type MyTenderRow = {
-  tracking: PackageTracking;
   tradePackage: TradePackage;
   tender: TenderWithDetails;
   bucket: MyTenderBucket;
 };
 
-// "Closed" is worked out, never stored. If you were still only interested in
+// "Invited" and "Closed" are worked out, never stored. No status means we were invited
+// and have not responded. If you had not responded, or were still only interested in
 // (or preparing) a package and it can no longer take responses (tender not open, or the
 // tender or quote due time has passed), you missed it.
 // Quoted and Not quoting are results you reached, so they stay as they are.
 function bucketFor(
-  status: PackageTrackingStatus,
+  status: PackageTrackingStatus | undefined,
   tender: TenderWithDetails,
   tradePackage: TradePackage,
 ): MyTenderBucket {
-  const stillInProgress = status === "INTERESTED" || status === "QUOTING";
-  return stillInProgress && !canRespondToPackage(tender, tradePackage) ? "CLOSED" : status;
+  const finished = status === "QUOTED" || status === "NOT_QUOTING";
+  if (!finished && !canRespondToPackage(tender, tradePackage)) return "CLOSED";
+  return status ?? "INVITED"; // "??" means: if there is no status, use this instead
 }
 
-// Every package this organisation tracks, with its tender and project.
+// Every package this organisation tracks or was invited to, with its tender and project.
 // SECURITY: rows come from getSubcontractorActivity(subcontractorId), which
-// only returns this organisation's own tracking.
+// only returns this organisation's own tracking and invitations.
 export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow[]> {
   const activity = await getSubcontractorActivity(subcontractorId);
-  const trackings = [...activity.trackingByPackageId.values()];
-  if (trackings.length === 0) return [];
+  // A Set drops duplicates: a package can be both invited and tracked.
+  const packageIds = [
+    ...new Set([...activity.invitedPackageIds, ...activity.trackingByPackageId.keys()]),
+  ];
+  if (packageIds.length === 0) return [];
 
-  // A tracking row only knows its package id, so first find which tender each package is in.
+  // We only have package ids, so first find which tender each package is in.
   const supabase = await createClient();
   const { data: packageRows, error } = await supabase
     .from("trade_packages")
     .select("id, tender_id")
-    .in(
-      "id",
-      trackings.map((t) => t.tradePackageId),
-    )
+    .in("id", packageIds)
     .overrideTypes<{ id: string; tender_id: string }[], { merge: false }>();
-  if (error) throw new Error(`Could not load your tracked packages: ${error.message}`);
+  if (error) throw new Error(`Could not load your packages: ${error.message}`);
   const tenderIdByPackageId = new Map(packageRows.map((p) => [p.id, p.tender_id]));
 
-  // Load each tender once (several tracked packages can share a tender).
+  // Load each tender once (several packages can share a tender).
   const tenderIds = [...new Set(tenderIdByPackageId.values())];
   const tenders = new Map(
     (await Promise.all(tenderIds.map((id) => getTenderById(id))))
@@ -70,13 +72,14 @@ export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow
       .map((tender) => [tender.id, tender] as const),
   );
 
-  const rows = trackings.map((tracking) => {
-    const tender = tenders.get(tenderIdByPackageId.get(tracking.tradePackageId) ?? "");
+  const rows = packageIds.map((packageId) => {
+    const tender = tenders.get(tenderIdByPackageId.get(packageId) ?? "");
     // No tender: not visible to us (for example a draft), so it is left out.
     if (!tender) return undefined;
-    const tradePackage = tender.tradePackages.find((p) => p.id === tracking.tradePackageId);
+    const tradePackage = tender.tradePackages.find((p) => p.id === packageId);
     if (!tradePackage) return undefined;
-    return { tracking, tradePackage, tender, bucket: bucketFor(tracking.status, tender, tradePackage) };
+    const status = activity.trackingByPackageId.get(packageId)?.status;
+    return { tradePackage, tender, bucket: bucketFor(status, tender, tradePackage) };
   });
 
   const found = rows.filter((row) => row !== undefined);
@@ -111,6 +114,7 @@ export async function getSavedTenders(
 // How many rows fall in each bucket, for the summary tiles.
 export function countByBucket(rows: MyTenderRow[]): Record<MyTenderBucket, number> {
   const counts: Record<MyTenderBucket, number> = {
+    INVITED: 0,
     INTERESTED: 0,
     QUOTING: 0,
     QUOTED: 0,

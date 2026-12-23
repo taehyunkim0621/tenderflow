@@ -28,6 +28,7 @@ export const categoryLabels: Record<ProjectCategory, string> = {
 };
 
 export const myTenderBucketLabels: Record<MyTenderBucket, string> = {
+  INVITED: "Invited",
   INTERESTED: "Interested",
   QUOTING: "Quoting",
   QUOTED: "Quoted",
