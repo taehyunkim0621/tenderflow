@@ -22,10 +22,22 @@ const fieldClass =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
 export function TenderFilterBar({ filters }: TenderFilterBarProps) {
+  // What each field should show for this URL; "" is the "All ..." option.
+  const values = {
+    q: filters.q ?? "",
+    state: filters.state ?? "",
+    category: filters.category ?? "",
+    trade: filters.trade ?? "",
+    closingWithin: filters.closingWithin ?? "",
+    minValue: filters.minValue ?? "",
+    sort: filters.sort ?? "newest",
+  };
+
   return (
     // On submit, Next.js puts the fields in the URL: /tenders?q=apex&state=VIC
     <AutoSubmitForm
       action="/tenders"
+      values={values}
       className="grid gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <div className="lg:col-span-2">

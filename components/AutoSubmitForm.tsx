@@ -1,22 +1,40 @@
 "use client";
 
 import Form from "next/form";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 type AutoSubmitFormProps = {
   action: string; // where the form sends its values, e.g. "/tenders"
   className?: string;
+  values: Record<string, string>; // field name -> the value the URL currently says
   children: ReactNode; // the fields; these can be server components
 };
 
 const SEARCH_DEBOUNCE_MS = 400;
 
 // A form that submits itself whenever one of its fields changes.
-export function AutoSubmitForm({ action, className, children }: AutoSubmitFormProps) {
+export function AutoSubmitForm({ action, className, values, children }: AutoSubmitFormProps) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // defaultValue only fills a field when it is first created. Following a link to
+  // /tenders (or pressing Back) keeps the same fields, so copy the URL's values into
+  // them. An effect, because this changes the page's elements after React renders.
+  useEffect(() => {
+    for (const [name, value] of Object.entries(values)) {
+      const field = formRef.current?.elements.namedItem(name);
+      const isField = field instanceof HTMLInputElement || field instanceof HTMLSelectElement;
+      // Never overwrite the box the user is typing in.
+      if (isField && !(field.type === "search" && field === document.activeElement)) {
+        field.value = value;
+      }
+    }
+  }, [values]);
 
   return (
     <Form
+      ref={formRef}
       action={action}
       className={className}
       replace
