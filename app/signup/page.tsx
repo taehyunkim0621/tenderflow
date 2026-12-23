@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ActionForm } from "@/components/ActionForm";
 import { AuthForm } from "@/components/AuthForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import { createClient } from "@/lib/supabase/server";
 import { firstValue } from "@/lib/search-params";
+import { joinCompany } from "@/lib/team/actions";
 import { getInvitationPreview } from "@/lib/team/queries";
 
 export const metadata = {
@@ -31,7 +33,7 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   );
 }
 
-// Three cases: a normal signup, a working invite link, or a broken one.
+// A normal signup, or an invite link: broken, for a new person, or for someone signed in.
 async function SignupContent({
   searchParams,
 }: {
@@ -50,21 +52,56 @@ async function SignupContent({
     );
   }
 
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data) {
-    return (
-      <SignupCard title="You're already logged in" intro="Invite links are for new accounts.">
-        <p className="text-sm">Log out, then open the invite link again.</p>
-      </SignupCard>
-    );
-  }
-
   const invitation = await getInvitationPreview(token);
   if (!invitation) {
     return (
       <SignupCard title="This invite link doesn't work" intro="It may have been used or expired.">
         <p className="text-sm">Ask your company&apos;s admin for a new one.</p>
+      </SignupCard>
+    );
+  }
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (data) {
+    // Can this signed-in person accept? Only with no company, and only their own invite.
+    const { data: profile, error } = await supabase
+      .from("users")
+      .select("id")
+      .eq("id", data.claims.sub)
+      .maybeSingle();
+    if (error) throw new Error(`Could not load your account: ${error.message}`);
+
+    if (profile) {
+      return (
+        <SignupCard title="You're already in a company" intro="An account can only belong to one.">
+          <p className="text-sm">
+            If this invite is for someone else, log out and open the link again.
+          </p>
+        </SignupCard>
+      );
+    }
+    if (String(data.claims.email).toLowerCase() !== invitation.email) {
+      return (
+        <SignupCard title="This invite is for another email" intro={`It was sent to ${invitation.email}.`}>
+          <p className="text-sm">Log out, then open the link again.</p>
+        </SignupCard>
+      );
+    }
+    return (
+      <SignupCard
+        title={`Join ${invitation.organisationName}`}
+        intro="You'll share this company's tenders and quotes."
+      >
+        <ActionForm action={joinCompany}>
+          <input type="hidden" name="inviteToken" value={token} />
+          <button
+            type="submit"
+            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+          >
+            Join company
+          </button>
+        </ActionForm>
       </SignupCard>
     );
   }

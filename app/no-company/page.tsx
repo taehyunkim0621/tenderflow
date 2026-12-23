@@ -12,7 +12,7 @@ export default function NoCompanyPage() {
       <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
         <h1 className="text-3xl font-bold">You&apos;re no longer part of a company</h1>
         <p className="mt-3 text-muted">
-          An admin removed your access. Contact them if you think this is a mistake.
+          An admin removed your access. If they send you a new invite link, open it to join again.
         </p>
       </main>
     </>

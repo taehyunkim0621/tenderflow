@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -32,6 +33,25 @@ export async function createInvitation(
 
   revalidatePath("/team");
   return { error: null, email, invitePath: `/signup?invite=${token}` };
+}
+
+// For a signed-in person with no company. Deliberately does not call
+// getCurrentSubcontractorId(), which would send them away for having no company.
+export async function joinCompany(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const token = formData.get("inviteToken");
+  if (typeof token !== "string" || token === "") throw new Error("Missing invite.");
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data) redirect("/login");
+
+  const { error } = await supabase.rpc("accept_organisation_invitation", { p_token: token });
+  if (error) return { error: functionError(error) };
+
+  redirect("/tenders");
 }
 
 export async function revokeInvitation(

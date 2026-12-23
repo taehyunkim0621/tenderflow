@@ -58,7 +58,11 @@ export async function signup(
 
   if (error) {
     if (error.code === "user_already_exists" || error.code === "email_exists") {
-      return fail("An account with this email already exists. Try logging in.");
+      return fail(
+        inviteToken
+          ? "You already have an account. Log in, then open this invite link again."
+          : "An account with this email already exists. Try logging in.",
+      );
     }
     if (error.code === "weak_password") return fail(error.message);
     if (error.code === "over_request_rate_limit") {

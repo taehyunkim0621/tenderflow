@@ -62,6 +62,7 @@ declare
   org_a uuid; tok text; old text; inv uuid; orgs int;
   make text := 'select public.create_organisation_invitation(%L)';
   seen text := 'select count(*)::text from public.package_trackings';
+  accept text := 'select public.accept_organisation_invitation(%L)';
 begin
   perform pg_temp.signup(alice, 'alice@test.local', '{"company_name":"Alice Co"}');
   perform pg_temp.signup(carol, 'carol@test.local', '{"company_name":"Carol Co"}');
@@ -130,6 +131,24 @@ begin
   perform pg_temp.rec(5, 'removed member sees no tracking', '0', pg_temp.val(seen));
   perform pg_temp.rec(5, 'removed member sees no team', '0', pg_temp.val('select count(*)::text from public.list_team_members()'));
   perform pg_temp.rec(5, 'removed member cannot add tracking', 'organisation_id must be a SUBCONTRACTOR%', pg_temp.try(format('insert into public.package_trackings (organisation_id, trade_package_id, status) values (%L, %L, ''INTERESTED'')', org_a, '40000000-0000-4000-8000-000000000002')));
+
+  -- 6. Coming back: a login with no company accepts a new invite
+  perform pg_temp.as_user(alice);
+  tok := pg_temp.val(format(make, 'bob@test.local'));
+  old := pg_temp.val(format(make, 'mallory@test.local'));
+  perform pg_temp.as_anon();
+  perform pg_temp.rec(6, 'visitor cannot accept', 'permission denied%', pg_temp.try(format(accept, tok)));
+  perform pg_temp.as_user(carol);
+  perform pg_temp.rec(6, 'someone with a company cannot be moved', 'You already belong to a company.', pg_temp.try(format(accept, tok)));
+  perform pg_temp.as_user(bob);
+  perform pg_temp.rec(6, 'another person''s invite is refused', 'This invite link is not valid.', pg_temp.try(format(accept, old)));
+  perform pg_temp.rec(6, 'removed member accepts a new invite', 'OK', pg_temp.try(format(accept, tok)));
+  perform pg_temp.rec(6, 'sees the company''s tracking again', '1', pg_temp.val(seen));
+  perform pg_temp.as_admin();
+  perform pg_temp.rec(6, 'is a MEMBER', org_a::text || '|MEMBER', (select organisation_id::text || '|' || role::text from public.users where id = bob));
+  delete from public.users where id = bob;
+  perform pg_temp.as_user(bob);
+  perform pg_temp.rec(6, 'a used link cannot be accepted again', 'This invite link is not valid.', pg_temp.try(format(accept, tok)));
   perform pg_temp.as_admin();
 end $$;
 
