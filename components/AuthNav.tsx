@@ -2,7 +2,7 @@ import Link from "next/link";
 import { logout } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 
-const linkClass = "rounded-md px-4 py-2 text-foreground hover:bg-surface-muted";
+const linkClass = "rounded-md px-2 py-2 sm:px-4 text-foreground hover:bg-surface-muted";
 
 // The right-hand side of the header: depends on who is looking at the page,
 // so it can only be worked out per request (SiteHeader wraps it in <Suspense>).
