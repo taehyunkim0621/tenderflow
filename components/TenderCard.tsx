@@ -10,8 +10,9 @@ import {
   isInvitedToAnyPackage,
   type SubcontractorActivity,
 } from "@/lib/subcontractor-activity";
-import type { TenderWithDetails } from "@/lib/tenders";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
+import { TenderStatusBadge } from "@/components/TenderStatusBadge";
+import { isTenderOpen, type TenderWithDetails } from "@/lib/tenders";
 
 type TenderCardProps = {
   tender: TenderWithDetails;
@@ -46,6 +47,10 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
             <span className="rounded-full bg-status-saved-bg px-3 py-1 text-xs font-semibold text-status-saved-fg">
               Saved
             </span>
+          )}
+          {/* The noticeboard only lists open tenders; a saved one may have finished. */}
+          {!isTenderOpen(tender, now) && (
+            <TenderStatusBadge status={tender.status === "OPEN" ? "CLOSED" : tender.status} />
           )}
           {closingSoon && (
             <span className="rounded-full bg-status-closing-bg px-3 py-1 text-xs font-semibold text-status-closing-fg">

@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
-import { canRespondToPackage, getTenderById, type TenderWithDetails } from "@/lib/tenders";
+import {
+  canRespondToPackage,
+  getTenderById,
+  isTenderOpen,
+  type TenderWithDetails,
+} from "@/lib/tenders";
 import type { PackageTracking, PackageTrackingStatus } from "@/types/package-tracking";
 import type { TradePackage } from "@/types/trade-package";
 
@@ -82,6 +87,24 @@ export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow
   return found.sort((a, b) => {
     if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1;
     return isOpen(a) ? due(a) - due(b) : due(b) - due(a);
+  });
+}
+
+// The tenders on the watchlist: still open ones first, closing soonest at the top;
+// then finished ones, most recently closed first.
+export async function getSavedTenders(
+  savedTenderIds: Set<string>,
+  now: number,
+): Promise<TenderWithDetails[]> {
+  const loaded = await Promise.all([...savedTenderIds].map((id) => getTenderById(id)));
+  // undefined = not visible to us any more (for example moved back to draft).
+  const tenders = loaded.filter((tender) => tender !== undefined);
+
+  const closes = (tender: TenderWithDetails) => new Date(tender.closesAt).getTime();
+  return tenders.sort((a, b) => {
+    const aOpen = isTenderOpen(a, now);
+    if (aOpen !== isTenderOpen(b, now)) return aOpen ? -1 : 1;
+    return aOpen ? closes(a) - closes(b) : closes(b) - closes(a);
   });
 }
 

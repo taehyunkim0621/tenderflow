@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { MyTenderStatusBadge } from "@/components/MyTenderStatusBadge";
+import { SavedTenderList } from "@/components/SavedTenderList";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { formatDate, myTenderBucketLabels, tradeLabels } from "@/lib/format";
@@ -17,7 +18,7 @@ export default function MyTendersPage({ searchParams }: PageProps<"/my-tenders">
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">My Tenders</h1>
-        <p className="mt-2 text-muted">The trade packages you are following.</p>
+        <p className="mt-2 text-muted">The tenders you have saved and the trade packages you are following.</p>
 
         <Suspense fallback={<p className="mt-8 text-muted">Loading your tenders…</p>}>
           <MyTendersContent searchParams={searchParams} />
@@ -32,11 +33,20 @@ async function MyTendersContent({
 }: {
   searchParams: PageProps<"/my-tenders">["searchParams"];
 }) {
+  const params = await searchParams;
+
+  // ?view=saved shows the watchlist. Anything else shows the tracked packages.
+  if (firstValue(params.view) === "saved") {
+    return (
+      <>
+        <ViewTabs saved />
+        <SavedTenderList />
+      </>
+    );
+  }
+
   // ?status=QUOTING -> "QUOTING". Anything unrecognised is ignored (shows all).
-  const status = pickAllowed(
-    MY_TENDER_BUCKETS,
-    firstValue((await searchParams).status),
-  );
+  const status = pickAllowed(MY_TENDER_BUCKETS, firstValue(params.status));
 
   const rows = await getMyTenders(await getCurrentSubcontractorId());
   const counts = countByBucket(rows);
@@ -44,6 +54,8 @@ async function MyTendersContent({
 
   return (
     <>
+      <ViewTabs saved={false} />
+
       {/* Summary tiles: each one is a link that sets ?status= in the URL */}
       <nav
         aria-label="Filter by status"
@@ -111,6 +123,30 @@ async function MyTendersContent({
         </div>
       )}
     </>
+  );
+}
+
+// Two links that switch between the two lists. The URL remembers which one is open,
+// so no React state (and no "use client") is needed.
+function ViewTabs({ saved }: { saved: boolean }) {
+  const tabClass = (active: boolean) =>
+    `border-b-2 px-4 py-2 text-sm font-medium ${
+      active ? "border-primary" : "border-transparent text-muted hover:text-foreground"
+    }`;
+
+  return (
+    <nav aria-label="My Tenders views" className="mt-6 flex gap-2 border-b border-border">
+      <Link href="/my-tenders" aria-current={saved ? undefined : "page"} className={tabClass(!saved)}>
+        Tracked packages
+      </Link>
+      <Link
+        href="/my-tenders?view=saved"
+        aria-current={saved ? "page" : undefined}
+        className={tabClass(saved)}
+      >
+        Saved tenders
+      </Link>
+    </nav>
   );
 }
 
