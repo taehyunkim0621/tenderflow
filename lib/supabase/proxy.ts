@@ -5,6 +5,9 @@ import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 // Pages that need a login. "/tenders" also covers "/tenders/<id>".
 const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents"];
 
+// Pages that only make sense when you are NOT logged in.
+const SIGNED_OUT_PATHS = ["/login", "/signup"];
+
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
@@ -14,8 +17,9 @@ function isProtectedPath(pathname: string): boolean {
 // Called by proxy.ts on every page request. It does two things:
 //  1. Keeps the session fresh: if the access token is about to expire, swap it for a
 //     new one (using the refresh token) and put the new cookies on the response.
-//  2. Sends visitors who are not logged in away from protected pages (an early,
-//     fast redirect). The data layer checks again; see lib/current-subcontractor.ts.
+//  2. Sends visitors who are not logged in away from protected pages, and logged-in
+//     visitors away from the login and signup pages (an early, fast redirect).
+//     The data layer checks again; see lib/current-subcontractor.ts.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   let cacheHeaders: Record<string, string> = {};
@@ -45,18 +49,29 @@ export async function updateSession(request: NextRequest) {
   // Verifies the token's signature and refreshes it if needed.
   const { data } = await supabase.auth.getClaims();
 
-  if (!data && isProtectedPath(request.nextUrl.pathname)) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.search = "";
+  const { pathname } = request.nextUrl;
 
-    const redirect = NextResponse.redirect(loginUrl);
-    // If Supabase just cleared a dead session, the browser must still hear about it.
+  // Sends the visitor to another page, keeping anything Supabase set on the way.
+  function redirectTo(path: string) {
+    const url = request.nextUrl.clone();
+    url.pathname = path;
+    url.search = "";
+
+    const redirect = NextResponse.redirect(url);
+    // If Supabase just refreshed or cleared a session, the browser must still hear about it.
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     Object.entries(cacheHeaders).forEach(([key, value]) =>
       redirect.headers.set(key, value),
     );
     return redirect;
+  }
+
+  if (!data && isProtectedPath(pathname)) return redirectTo("/login");
+
+  // GET only (opening a page). The login and signup forms POST to these same
+  // addresses, and redirecting that would interrupt the Server Action.
+  if (data && request.method === "GET" && SIGNED_OUT_PATHS.includes(pathname)) {
+    return redirectTo("/tenders");
   }
 
   return response;

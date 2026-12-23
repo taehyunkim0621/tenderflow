@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { HeroActions } from "@/components/HeroActions";
 import { SiteHeader } from "@/components/SiteHeader";
 
 // Plain data kept above the component. The page below turns it into HTML with .map()
@@ -37,19 +38,12 @@ export default function Home() {
             review trade packages and documents, and keep track of what they
             are quoting, all in one place.
           </p>
-          <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/signup"
-              className="rounded-md bg-accent px-6 py-3 font-semibold text-accent-foreground hover:opacity-90"
-            >
-              Get started
-            </Link>
-            <Link
-              href="/login"
-              className="rounded-md border border-border bg-surface px-6 py-3 font-semibold hover:bg-surface-muted"
-            >
-              Log in
-            </Link>
+          {/* Which buttons to show depends on who is looking, so they load per request.
+              The min-height keeps the page from jumping when they appear. */}
+          <div className="mt-10 min-h-12">
+            <Suspense fallback={null}>
+              <HeroActions />
+            </Suspense>
           </div>
         </section>
 
