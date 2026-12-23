@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
-import { getTenderById, type TenderWithDetails } from "@/lib/tenders";
+import { canRespondToPackage, getTenderById, type TenderWithDetails } from "@/lib/tenders";
 import type { PackageTracking, PackageTrackingStatus } from "@/types/package-tracking";
 import type { TradePackage } from "@/types/trade-package";
 
@@ -24,14 +24,16 @@ export type MyTenderRow = {
 };
 
 // "Closed" is worked out, never stored. If you were still only interested in
-// (or preparing) a package and its tender is no longer open, you missed it.
+// (or preparing) a package and it can no longer take responses (tender not open, or the
+// tender or quote due time has passed), you missed it.
 // Quoted and Not quoting are results you reached, so they stay as they are.
 function bucketFor(
   status: PackageTrackingStatus,
-  tenderStatus: TenderWithDetails["status"],
+  tender: TenderWithDetails,
+  tradePackage: TradePackage,
 ): MyTenderBucket {
   const stillInProgress = status === "INTERESTED" || status === "QUOTING";
-  return stillInProgress && tenderStatus !== "OPEN" ? "CLOSED" : status;
+  return stillInProgress && !canRespondToPackage(tender, tradePackage) ? "CLOSED" : status;
 }
 
 // Every package this organisation tracks, with its tender and project.
@@ -69,14 +71,14 @@ export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow
     if (!tender) return undefined;
     const tradePackage = tender.tradePackages.find((p) => p.id === tracking.tradePackageId);
     if (!tradePackage) return undefined;
-    return { tracking, tradePackage, tender, bucket: bucketFor(tracking.status, tender.status) };
+    return { tracking, tradePackage, tender, bucket: bucketFor(tracking.status, tender, tradePackage) };
   });
 
   const found = rows.filter((row) => row !== undefined);
 
-  // Open tenders first, soonest quote due at the top; finished ones after, newest first.
+  // Packages still taking responses first, soonest quote due at the top; finished ones after, newest first.
   const due = (row: MyTenderRow) => new Date(row.tradePackage.quoteDueAt).getTime();
-  const isOpen = (row: MyTenderRow) => row.tender.status === "OPEN";
+  const isOpen = (row: MyTenderRow) => canRespondToPackage(row.tender, row.tradePackage);
   return found.sort((a, b) => {
     if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1;
     return isOpen(a) ? due(a) - due(b) : due(b) - due(a);

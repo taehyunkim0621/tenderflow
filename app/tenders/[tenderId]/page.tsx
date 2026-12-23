@@ -22,7 +22,7 @@ import {
 } from "@/lib/subcontractor-activity";
 import { getDocumentsForTender } from "@/lib/documents";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
-import { canRespondToPackage, getTenderById } from "@/lib/tenders";
+import { canRespondToPackage, getTenderById, isTenderOpen } from "@/lib/tenders";
 
 export const metadata = {
   title: "Tender | TenderFlow",
@@ -81,6 +81,11 @@ async function TenderDetail({
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
+  // Past its closing time, a tender still marked OPEN is shown as closed.
+  // Reading the clock is fine here: this renders per request.
+  // eslint-disable-next-line react-hooks/purity
+  const pastClosing = tender.status === "OPEN" && !isTenderOpen(tender, Date.now());
+
   return (
     <>
       <div className="mt-6 flex items-start justify-between gap-4">
@@ -99,7 +104,7 @@ async function TenderDetail({
               Saved
             </span>
           )}
-          <TenderStatusBadge status={tender.status} />
+          <TenderStatusBadge status={pastClosing ? "CLOSED" : tender.status} />
         </div>
       </div>
       <div className="mt-4">
@@ -205,6 +210,11 @@ async function TenderDetail({
                     {formatDateTime(pkg.quoteDueAt)}
                   </span>
                 </p>
+                {!canRespondToPackage(tender, pkg) && (
+                  <p className="mt-1 text-sm text-muted">
+                    This package is no longer taking responses.
+                  </p>
+                )}
                 <div className="mt-3">
                   <PackageResponseForm
                     tradePackageId={pkg.id}

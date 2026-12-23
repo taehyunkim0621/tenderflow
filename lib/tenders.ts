@@ -201,6 +201,7 @@ export async function getNoticeboardTenders(
   // tenders that is simplest. Move them into the query when the list gets long.
   return data
     .map(toTenderWithDetails)
+    .filter((tender) => isTenderOpen(tender, now))
     .filter((tender) => matchesFilters(tender, filters, now))
     .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest"));
 }
@@ -228,6 +229,15 @@ export async function getTenderById(
   return data ? toTenderWithDetails(data) : undefined;
 }
 
+// Is the tender still taking quotes? Its status stays "OPEN" after the closing time until
+// someone changes it (nothing does that automatically), so the time must be checked too.
+export function isTenderOpen(
+  tender: Pick<Tender, "status" | "closesAt">,
+  now: number,
+): boolean {
+  return tender.status === "OPEN" && new Date(tender.closesAt).getTime() > now;
+}
+
 // Can subcontractors still respond to this trade package (show interest, decline, quote)?
 // All three must hold: the tender is OPEN, the tender has not closed, and the
 // package's own quote due time has not passed (a package can be due before the tender closes).
@@ -237,9 +247,5 @@ export function canRespondToPackage(
   pkg: Pick<TradePackage, "quoteDueAt">,
 ): boolean {
   const now = Date.now();
-  return (
-    tender.status === "OPEN" &&
-    new Date(tender.closesAt).getTime() > now &&
-    new Date(pkg.quoteDueAt).getTime() > now
-  );
+  return isTenderOpen(tender, now) && new Date(pkg.quoteDueAt).getTime() > now;
 }
