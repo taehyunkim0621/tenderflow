@@ -24,7 +24,8 @@ If Supabase is stopped, pages become very slow or fail, and the terminal shows
 - Node.js 20.9 or newer
 - Docker or Podman (local Supabase runs in containers)
 
-The Supabase CLI is run with `npx supabase`. The first time, `npx` asks to download it.
+The Supabase CLI is a development dependency, so `npm install` provides it. Run it with
+`npx supabase` from the project folder.
 
 **Podman only:** run these in each new terminal before any `supabase` command.
 
