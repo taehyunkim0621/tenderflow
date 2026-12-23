@@ -6,6 +6,7 @@ import type { AuthFormState } from "@/types/auth";
 
 type AuthFormProps = {
   mode: "login" | "signup";
+  invite?: { token: string; email: string }; // set when joining through an invite link
 };
 
 const initialState: AuthFormState = { error: null, email: "", companyName: "" };
@@ -13,7 +14,7 @@ const initialState: AuthFormState = { error: null, email: "", companyName: "" };
 const fieldClass =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, invite }: AuthFormProps) {
   const isSignup = mode === "signup";
 
   // useActionState connects a form to a Server Action:
@@ -36,7 +37,9 @@ export function AuthForm({ mode }: AuthFormProps) {
         </p>
       )}
 
-      {isSignup && (
+      {invite && <input type="hidden" name="inviteToken" value={invite.token} />}
+
+      {isSignup && !invite && (
         <div>
           <label htmlFor="companyName" className="mb-1 block text-sm text-muted">
             Company name
@@ -64,7 +67,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           type="email"
           required
           autoComplete="email"
-          defaultValue={state.email}
+          // The invite only works for this address, so it cannot be edited.
+          defaultValue={invite?.email ?? state.email}
+          readOnly={Boolean(invite)}
           className={fieldClass}
         />
       </div>

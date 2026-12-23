@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Pages that need a login. "/tenders" also covers "/tenders/<id>".
-const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents"];
+const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents", "/team"];
 
 // Pages that only make sense when you are NOT logged in.
 const SIGNED_OUT_PATHS = ["/login", "/signup"];
@@ -70,7 +70,9 @@ export async function updateSession(request: NextRequest) {
 
   // GET only (opening a page). The login and signup forms POST to these same
   // addresses, and redirecting that would interrupt the Server Action.
-  if (data && request.method === "GET" && SIGNED_OUT_PATHS.includes(pathname)) {
+  // An invite link is let through, so the signup page can say "log out first".
+  const isInviteLink = pathname === "/signup" && request.nextUrl.searchParams.has("invite");
+  if (data && request.method === "GET" && SIGNED_OUT_PATHS.includes(pathname) && !isInviteLink) {
     return redirectTo("/tenders");
   }
 

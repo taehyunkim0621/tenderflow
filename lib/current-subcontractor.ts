@@ -30,10 +30,8 @@ export async function getCurrentSubcontractorId(): Promise<string> {
   if (error) {
     throw new Error(`Could not load your account: ${error.message}`);
   }
-  if (!profile || typeof profile.organisation_id !== "string") {
-    // The signup trigger creates this row, so a missing one means something is broken.
-    throw new Error("Your login has no TenderFlow account attached to it.");
-  }
+  // The signup trigger creates this row, so a missing one means an admin removed them.
+  if (!profile || typeof profile.organisation_id !== "string") redirect("/no-company");
 
   // 3. These pages are for subcontractors. (A linked row can come back as an
   //    object or a one-item list, so accept both.)

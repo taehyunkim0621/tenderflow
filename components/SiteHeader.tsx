@@ -23,6 +23,12 @@ export function SiteHeader() {
           >
             My Tenders
           </Link>
+          <Link
+            href="/team"
+            className="rounded-md px-4 py-2 text-foreground hover:bg-surface-muted"
+          >
+            Team
+          </Link>
           <Suspense fallback={null}>
             <AuthNav />
           </Suspense>

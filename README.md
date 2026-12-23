@@ -121,7 +121,7 @@ npm run build      # production build
 running, and they undo their own changes. A passing row shows `t`; look for any `f`.
 
 ```bash
-for test in closing_times contacts quotes documents; do
+for test in closing_times contacts invitations quotes documents; do
   docker exec -i supabase_db_tenderflow psql -U postgres -d postgres \
     -v ON_ERROR_STOP=1 -P pager=off < supabase/dev-tests/$test.sql
 done

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getInvitationPreview } from "@/lib/team/queries";
 import type { AuthFormState } from "@/types/auth";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -20,12 +21,14 @@ export async function signup(
   const email = readText(formData, "email").trim();
   const password = readText(formData, "password"); // never trimmed: spaces are allowed
   const companyName = readText(formData, "companyName").trim();
+  const inviteToken = readText(formData, "inviteToken"); // empty for a normal signup
 
   const fail = (error: string): AuthFormState => ({ error, email, companyName });
 
   // Never trust the browser: check everything again here on the server.
   if (!email.includes("@")) return fail("Enter a valid email address.");
-  if (companyName.length === 0) return fail("Enter your company name.");
+  // Joining by invite: the company already exists, so no name is asked for.
+  if (!inviteToken && companyName.length === 0) return fail("Enter your company name.");
   if (companyName.length > MAX_COMPANY_NAME_LENGTH) {
     return fail(`Company name must be ${MAX_COMPANY_NAME_LENGTH} characters or fewer.`);
   }
@@ -33,12 +36,24 @@ export async function signup(
     return fail(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
   }
 
+  // Checked here for a clear message; the signup trigger is what enforces it.
+  if (inviteToken) {
+    const invitation = await getInvitationPreview(inviteToken);
+    if (!invitation) return fail("This invite link no longer works. Ask for a new one.");
+    if (invitation.email !== email.toLowerCase()) {
+      return fail("Use the email address the invite was sent to.");
+    }
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    // The database trigger reads company_name to create the organisation.
-    options: { data: { company_name: companyName } },
+    // The database trigger reads these: an invite token joins that company,
+    // otherwise company_name creates a new one.
+    options: {
+      data: inviteToken ? { invite_token: inviteToken } : { company_name: companyName },
+    },
   });
 
   if (error) {
