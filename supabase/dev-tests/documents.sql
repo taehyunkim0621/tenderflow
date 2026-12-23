@@ -78,7 +78,7 @@ begin
 
   -- 1. Reading, as a signed-in user ----------------------------------------------------------
   perform pg_temp.as_user(a);
-  perform pg_temp.rec(1, 'sees the 2 documents of the open tender', '2', pg_temp.val(format('select count(*)::text from public.documents where tender_id = %L', t1)));
+  perform pg_temp.rec(1, 'sees the 2 documents of the open tender', '2', pg_temp.val(format('select count(*)::text from public.documents where id in (%L, %L)', d1, d2)));  -- only this test's rows: the dev seed adds others
   perform pg_temp.rec(1, 'does NOT see a document of a draft tender', '0', pg_temp.val(format('select count(*)::text from public.documents where id = %L', d3)));
   perform pg_temp.rec(1, 'sees all 3 revisions of a document', '3', pg_temp.val(format('select count(*)::text from public.document_revisions where document_id = %L', d1)));
   perform pg_temp.rec(1, 'does NOT see revisions of a draft tender document', '0', pg_temp.val(format('select count(*)::text from public.document_revisions where document_id = %L', d3)));
