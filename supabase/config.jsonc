@@ -75,11 +75,12 @@
     },
 
     "seed": {
-      // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      // Off: there is no seed file. The sample tenders come from a migration, and the
+      // optional scripts in dev-seed/ are run by hand.
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      "sql_paths": []
     },
 
     "network_restrictions": {
