@@ -2,19 +2,26 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
+import { ContactForm } from "@/components/builder/ContactForm";
+import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import {
   buttonClass,
+  Field,
   PackageFields,
   primaryClass,
   ProjectFields,
   TenderTimeFields,
 } from "@/components/builder/fields";
+import { ContactDetails } from "@/components/ContactDetails";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import {
   deletePackage,
   deleteTender,
+  editPublishedPackage,
+  publishTender,
   savePackage,
+  updateBudget,
   updateProject,
   updateTender,
 } from "@/lib/builder/actions";
@@ -56,12 +63,24 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const own = await getOwnTender(company.id, tenderId);
   if (!own) notFound(); // unknown, or another builder's
 
-  const { tender, estimatedBudget, canEditProject, createdBy, versions } = own;
+  const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
+  // Published and not yet closed: some things can still change.
+  const isLive = tender.status === "OPEN" && Date.parse(tender.closesAt) > now;
+  const canEdit = isDraft || isLive; // the database applies the same rule
+
+  // What still stops publishing. The database checks the same things; this is to explain.
+  const missing = [
+    !tender.contact && "choose a contact person",
+    tradePackages.length === 0 && "add a trade package",
+    Date.parse(tender.closesAt) <= now && "move the closing time into the future",
+    tradePackages.some((pkg) => Date.parse(pkg.quoteDueAt) <= now) &&
+      "move every quote due time into the future",
+  ].filter(Boolean);
 
   return (
     <>
@@ -107,10 +126,41 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
             <div><button type="submit" className={buttonClass}>Save changes</button></div>
           </ActionForm>
         ) : (
-          <p className="mt-3 text-sm">
-            Opened {formatDateTime(tender.opensAt)}. Closes {formatDateTime(tender.closesAt)}.
-            {estimatedBudget !== undefined && ` Your budget: $${estimatedBudget.toLocaleString("en-AU")}.`}
-          </p>
+          <>
+            <p className="mt-3 text-sm">
+              {Date.parse(tender.opensAt) > now ? "Opens" : "Opened"} {formatDateTime(tender.opensAt)}.{" "}
+              {tender.status === "CANCELLED"
+                ? "This tender was cancelled."
+                : isLive
+                  ? `Closes ${formatDateTime(tender.closesAt)}.`
+                  : Date.parse(tender.closesAt) > now
+                    ? "Closed early by your company."
+                    : `Closed ${formatDateTime(tender.closesAt)}.`}
+              {!isLive && estimatedBudget !== undefined && ` Your budget: $${estimatedBudget.toLocaleString("en-AU")}.`}
+            </p>
+            {isLive && (
+              <ActionForm key={versions.tender} action={updateBudget} className="mt-3 flex flex-col gap-3">
+                <input type="hidden" name="updatedAt" value={versions.tender} />
+                <input type="hidden" name="tenderId" value={tender.id} />
+                <Field label="Your budget, $ (private, optional)" name="budget" inputMode="numeric" defaultValue={estimatedBudget} />
+                <div><button type="submit" className={buttonClass}>Save budget</button></div>
+              </ActionForm>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Contact</h2>
+        {tender.contact && <div className="mt-3"><ContactDetails contact={tender.contact} /></div>}
+        {canEdit && (
+          <ContactForm
+            key={versions.tender}
+            tenderId={tender.id}
+            version={versions.tender}
+            contacts={contacts}
+            currentId={tender.contact?.id}
+          />
         )}
       </section>
 
@@ -130,6 +180,24 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <span className="text-muted">Quotes due: </span>
                 <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
               </p>
+              {pkg.contentUpdatedAt && (
+                <p className="mt-1 text-xs text-muted">Updated {formatDateTime(pkg.contentUpdatedAt)}</p>
+              )}
+              {isLive && Date.parse(pkg.quoteDueAt) > now && (
+                <details className="mt-3">
+                  <summary className={summaryClass}>Edit name and scope</summary>
+                  <p className="mt-2 text-sm text-muted">
+                    Subcontractors may already be pricing this. They will see it marked as updated.
+                  </p>
+                  <ActionForm key={versions.packages.get(pkg.id)} action={editPublishedPackage} className="mt-3 flex flex-col gap-3">
+                    <input type="hidden" name="updatedAt" value={versions.packages.get(pkg.id)} />
+                    <input type="hidden" name="tenderId" value={tender.id} />
+                    <input type="hidden" name="packageId" value={pkg.id} />
+                    <PackageFields pkg={pkg} wordingOnly />
+                    <div><button type="submit" className={buttonClass}>Save wording</button></div>
+                  </ActionForm>
+                </details>
+              )}
               {isDraft && (
                 <div className="mt-3 flex flex-col gap-2">
                   <details>
@@ -156,7 +224,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           ))}
         </ul>
 
-        {isDraft && (
+        {canEdit && (
           <div className={cardClass}>
             <h3 className="font-semibold">Add a package</h3>
             {/* key: a new, empty form after a package has been added. */}
@@ -168,6 +236,39 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           </div>
         )}
       </section>
+
+      {isDraft && (
+        <section className={cardClass}>
+          <h2 className="text-lg font-semibold">Publish</h2>
+          {missing.length > 0 ? (
+            <p className="mt-2 text-sm text-muted">Before publishing: {missing.join(", ")}.</p>
+          ) : company.role !== "ADMIN" ? (
+            <p className="mt-2 text-sm text-muted">Ready. An admin in your company can publish it.</p>
+          ) : (
+            <details className="mt-2">
+              <summary className={summaryClass}>Publish this tender</summary>
+              <p className="mt-2 text-sm text-muted">
+                Subcontractors will see the project, dates, contact and trade packages. Your budget
+                stays private. A published tender cannot be unpublished or deleted: you can add
+                packages, change wording and the contact, and move times later, but not change trades.
+              </p>
+              <ActionForm action={publishTender} className="mt-3">
+                <input type="hidden" name="tenderId" value={tender.id} />
+                <input type="hidden" name="tenderVersion" value={versions.tender} />
+                <input type="hidden" name="projectVersion" value={versions.project} />
+                {[...versions.packages].map(([id, version]) => (
+                  <input key={id} type="hidden" name="packageVersion" value={version} />
+                ))}
+                <button type="submit" className={primaryClass}>Confirm publish</button>
+              </ActionForm>
+            </details>
+          )}
+        </section>
+      )}
+
+      {(tender.status === "OPEN" || tender.status === "CLOSED") && company.role === "ADMIN" && (
+        <LifecycleSection tender={tender} versions={versions} isLive={isLive} />
+      )}
 
       {/* Hidden from members; the database refuses them whatever the page shows. */}
       {isDraft && company.role === "ADMIN" && (

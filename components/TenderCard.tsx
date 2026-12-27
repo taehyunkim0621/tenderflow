@@ -13,7 +13,7 @@ import {
 import { Badge } from "@/components/Badge";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
-import { shownTenderStatus, type TenderWithDetails } from "@/lib/tenders";
+import { closingText, shownTenderStatus, type TenderWithDetails } from "@/lib/tenders";
 
 type TenderCardProps = {
   tender: TenderWithDetails;
@@ -75,7 +75,12 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
         </div>
         <div>
           <dt className="text-muted">Closes</dt>
-          <dd className="font-medium">{formatDate(tender.closesAt)}</dd>
+          <dd className="font-medium">{closingText(tender, now, formatDate)}</dd>
+          {tender.extendedAt && tender.status !== "CANCELLED" && (
+            <dd className="text-xs font-medium text-status-closing-fg">
+              Extended {formatDate(tender.extendedAt)}
+            </dd>
+          )}
         </div>
       </dl>
 

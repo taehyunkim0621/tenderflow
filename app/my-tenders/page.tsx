@@ -115,6 +115,12 @@ async function MyTendersContent({
                   <td className="px-4 py-3">{formatDate(row.tradePackage.quoteDueAt)}</td>
                   <td className="px-4 py-3">
                     <MyTenderStatusBadge bucket={row.bucket} />
+                    {/* The status records how far you got; this says what became of the tender. */}
+                    {row.tender.status === "CANCELLED" && (
+                      <span className="mt-1 block text-xs font-medium text-status-closing-fg">
+                        Tender cancelled
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}

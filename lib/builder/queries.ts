@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTeamMembers } from "@/lib/team/queries";
 import { getTenderById, type TenderWithDetails } from "@/lib/tenders";
 import { isUuid } from "@/lib/uuid";
+import type { Contact } from "@/types/contact";
 import type { TenderStatus } from "@/types/tender";
 
 // What the head contractor pages load. Row level security lets a head contractor see their
@@ -54,6 +55,7 @@ export type OwnTenderDetails = {
   estimatedBudget?: number; // private to the head contractor
   canEditProject: boolean;
   createdBy?: string; // a colleague's email; missing if not recorded or they have left
+  contacts: Pick<Contact, "id" | "name" | "email">[]; // the company's own
   // When each record last changed. Edit forms send it back so a stale save is refused.
   versions: { tender: string; project: string; packages: Map<string, string> };
 };
@@ -68,7 +70,7 @@ export async function getOwnTender(
   if (!tender || tender.headContractorId !== organisationId) return undefined;
 
   const supabase = await createClient();
-  const [details, project, published, own, packages, team] = await Promise.all([
+  const [details, project, published, own, packages, contacts, team] = await Promise.all([
     supabase
       .from("tender_private_details")
       .select("estimated_budget, created_by_user_id")
@@ -87,10 +89,20 @@ export async function getOwnTender(
     // Read here, not in getTenderById: only head contractor pages need the versions.
     supabase.from("tenders").select("updated_at").eq("id", tenderId).single(),
     supabase.from("trade_packages").select("id, updated_at").eq("tender_id", tenderId),
+    supabase
+      .from("contacts")
+      .select("id, name, email")
+      .eq("organisation_id", organisationId)
+      .order("name"),
     getTeamMembers(),
   ]);
   const failed =
-    details.error ?? project.error ?? published.error ?? own.error ?? packages.error;
+    details.error ??
+    project.error ??
+    published.error ??
+    own.error ??
+    packages.error ??
+    contacts.error;
   if (failed) throw new Error(`Could not load the tender: ${failed.message}`);
 
   return {
@@ -100,6 +112,7 @@ export async function getOwnTender(
     canEditProject:
       project.data?.created_by_organisation_id === organisationId && published.count === 0,
     createdBy: team.find((member) => member.userId === details.data?.created_by_user_id)?.email,
+    contacts: contacts.data!,
     versions: {
       tender: own.data!.updated_at,
       project: project.data!.updated_at,

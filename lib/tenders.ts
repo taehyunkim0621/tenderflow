@@ -155,6 +155,7 @@ type TenderRow = {
   status: TenderStatus;
   opens_at: string;
   closes_at: string;
+  extended_at: string | null;
   project: {
     id: string;
     name: string;
@@ -174,6 +175,7 @@ type TenderRow = {
     trade: Trade;
     description: string;
     quote_due_at: string;
+    content_updated_at?: string | null;
     contact: ContactRow | null;
   }[];
 };
@@ -181,7 +183,7 @@ type TenderRow = {
 const CONTACT_COLUMNS = "id, name, job_title, email, phone";
 
 const TENDER_SELECT =
-  "id, project_id, head_contractor_id, status, opens_at, closes_at, " +
+  "id, project_id, head_contractor_id, status, opens_at, closes_at, extended_at, " +
   "project:projects(*), head_contractor:organisations(id, name, type), " +
   `contact:contacts(${CONTACT_COLUMNS}), ` +
   `trade_packages(*, contact:contacts(${CONTACT_COLUMNS}))`;
@@ -208,6 +210,7 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
     status: row.status,
     opensAt: row.opens_at,
     closesAt: row.closes_at,
+    extendedAt: row.extended_at ?? undefined,
     project: {
       id: p.id,
       name: p.name,
@@ -227,6 +230,7 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
       trade: pkg.trade,
       description: pkg.description,
       quoteDueAt: pkg.quote_due_at,
+      contentUpdatedAt: pkg.content_updated_at ?? undefined,
       contact: toContact(pkg.contact),
     })),
   };
@@ -296,6 +300,18 @@ export function shownTenderStatus(
 ): ShownTenderStatus {
   if (isNotYetOpen(tender, now)) return "UPCOMING";
   return tender.status === "OPEN" && !isTenderOpen(tender, now) ? "CLOSED" : tender.status;
+}
+
+// What to show where the closing date goes. A cancelled or early-closed tender still has its
+// original date, which would read as if it were still coming.
+export function closingText(
+  tender: Pick<Tender, "status" | "closesAt">,
+  now: number,
+  format: (isoDate: string) => string, // short or long date, chosen by the page
+): string {
+  if (tender.status === "CANCELLED") return "Cancelled";
+  if (tender.status === "CLOSED" && Date.parse(tender.closesAt) > now) return "Closed early";
+  return format(tender.closesAt);
 }
 
 // Is the tender still taking quotes? Its status stays "OPEN" after the closing time until

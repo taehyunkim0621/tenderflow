@@ -17,4 +17,5 @@ export type Tender = {
   // Dates are ISO 8601 strings, e.g. "2027-01-22T17:00:00+11:00".
   opensAt: string;
   closesAt: string;
+  extendedAt?: string; // a closing or quote due time was last moved later
 };

@@ -665,6 +665,7 @@ Each step is small, usable on its own, and tested before the next one starts.
 2. Draft tenders: projects, tenders, trade packages and the dashboard.
    Detail: `docs/iteration-2/02-draft-tenders.md`.
 3. Tender lifecycle: publish, edit after publishing, close, cancel.
+   Detail: `docs/iteration-2/03-tender-lifecycle.md`.
 4. Documents: upload, revisions, assignment to packages.
 5. Subcontractor profiles, directory and invitations.
 6. Responses and quote coverage.

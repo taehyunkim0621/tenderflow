@@ -82,14 +82,19 @@ export function TenderTimeFields({ opens, closes, budget }: { opens?: string; cl
   );
 }
 
-export function PackageFields({ pkg = {} }: {
+export function PackageFields({ pkg = {}, wordingOnly = false }: {
   pkg?: { name?: string; trade?: string; description?: string; quoteDue?: string };
+  wordingOnly?: boolean; // a published package: trade and due time are locked
 }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Package name" name="name" required maxLength={200} defaultValue={pkg.name} />
-      <Select label="Trade" name="trade" value={pkg.trade} options={Object.entries(tradeLabels)} />
-      <Field label="Quotes due (Melbourne time)" name="quoteDue" type="datetime-local" required defaultValue={pkg.quoteDue} />
+      {!wordingOnly && (
+        <>
+          <Select label="Trade" name="trade" value={pkg.trade} options={Object.entries(tradeLabels)} />
+          <Field label="Quotes due (Melbourne time)" name="quoteDue" type="datetime-local" required defaultValue={pkg.quoteDue} />
+        </>
+      )}
       <Description label="Scope of works (optional)" value={pkg.description} />
     </div>
   );

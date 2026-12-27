@@ -24,7 +24,12 @@ import {
 } from "@/lib/subcontractor-activity";
 import { getDocumentsForTender } from "@/lib/documents";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
-import { canRespondToPackage, getTenderById, shownTenderStatus } from "@/lib/tenders";
+import {
+  canRespondToPackage,
+  closingText,
+  getTenderById,
+  shownTenderStatus,
+} from "@/lib/tenders";
 
 export const metadata = {
   title: "Tender | TenderFlow",
@@ -81,7 +86,8 @@ async function TenderDetail({
 
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
-  const shownStatus = shownTenderStatus(tender, Date.now());
+  const now = Date.now();
+  const shownStatus = shownTenderStatus(tender, now);
 
   return (
     <>
@@ -103,6 +109,13 @@ async function TenderDetail({
       <div className="mt-4">
         <SaveTenderButton tenderId={tender.id} saved={saved} />
       </div>
+
+      {tender.status === "CANCELLED" && (
+        <p className="mt-6 rounded-card border border-border bg-status-closing-bg p-4 text-sm font-medium text-status-closing-fg">
+          {headContractor.name} cancelled this tender. It will not go ahead. Any quotes you sent
+          are kept here as a record.
+        </p>
+      )}
 
       <section className="mt-8 rounded-card border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">About the project</h2>
@@ -146,7 +159,12 @@ async function TenderDetail({
           </div>
           <div>
             <dt className="text-muted">Tender closes</dt>
-            <dd className="font-medium">{formatDateTime(tender.closesAt)}</dd>
+            <dd className="font-medium">{closingText(tender, now, formatDateTime)}</dd>
+            {tender.extendedAt && tender.status !== "CANCELLED" && (
+              <dd className="text-xs font-medium text-status-closing-fg">
+                Extended {formatDateTime(tender.extendedAt)}
+              </dd>
+            )}
           </div>
         </dl>
       </section>
@@ -200,6 +218,11 @@ async function TenderDetail({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+                {pkg.contentUpdatedAt && (
+                  <p className="mt-1 text-xs font-medium text-status-closing-fg">
+                    Updated {formatDateTime(pkg.contentUpdatedAt)}
+                  </p>
+                )}
                 {tracking?.notQuotingReason && (
                   <p className="mt-2 text-sm">
                     <span className="text-muted">Reason for not quoting: </span>

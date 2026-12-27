@@ -71,11 +71,40 @@ export function projectFields(formData: FormData) {
   };
 }
 
+// The only parts of a package that can change once it is published.
+export function wordingFields(formData: FormData) {
+  return {
+    p_name: requiredText(formData, "name", "package name", 200),
+    p_description: optionalText(formData, "description"),
+  };
+}
+
 export function packageFields(formData: FormData) {
   return {
     p_name: requiredText(formData, "name", "package name", 200),
     p_trade: choice(formData, "trade", TRADES, "trade"),
     p_description: optionalText(formData, "description"),
     p_quote_due: dateTime(formData, "quoteDue", "quote due time"),
+  };
+}
+
+// An existing contact, or the details of a new one. The same rules as the contacts table,
+// checked here so the message can say which box is wrong.
+export function contactFields(formData: FormData) {
+  if (formData.get("contactId") !== "new") return { p_contact_id: id(formData, "contactId") };
+
+  const email = requiredText(formData, "contactEmail", "contact's email", 320);
+  if (!/^[^@\s?&]+@[^@\s?&]+$/.test(email)) throw new FormError("Enter a valid email address.");
+  const phone = optionalText(formData, "contactPhone");
+  if (phone && !/^\+?[0-9 ()-]{6,30}$/.test(phone)) {
+    throw new FormError("Enter the phone number using digits, spaces, brackets or dashes.");
+  }
+  const jobTitle = optionalText(formData, "contactJobTitle");
+  if (jobTitle.length > 100) throw new FormError("The job title must be 100 characters or fewer.");
+  return {
+    p_name: requiredText(formData, "contactName", "contact's name", 200),
+    p_email: email,
+    p_job_title: jobTitle,
+    p_phone: phone,
   };
 }

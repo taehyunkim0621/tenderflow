@@ -126,7 +126,7 @@ begin
   perform pg_temp.rec(4, 'but cannot edit the project', 'Only the company that created%', pg_temp.try(format(rename, proj)));
   perform pg_temp.as_user(hana);
   perform pg_temp.rec(4, 'the creator cannot either, once published', 'This project has a published tender%', pg_temp.try(format(rename, proj)));
-  perform pg_temp.rec(4, 'a published tender is read-only', 'Only a draft%', pg_temp.try(format(pack, t, pkg, 'x', d0 + interval '10 days')));
+  perform pg_temp.rec(4, 'a published package cannot be saved like a draft', 'This tender is published%', pg_temp.try(format(pack, t, pkg, 'x', d0 + interval '10 days')));
   perform pg_temp.as_admin();
   update public.tenders set status = 'CANCELLED' where id = t;
   perform pg_temp.as_user(hana);

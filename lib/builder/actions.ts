@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  contactFields,
   dateTime,
   FormError,
   id,
   optionalDollars,
   packageFields,
   projectFields,
+  wordingFields,
 } from "@/lib/builder/form";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
@@ -102,10 +104,82 @@ export async function savePackage(_previous: ActionState, formData: FormData): P
   return { error };
 }
 
+// The same, after publishing: only the wording.
+export async function editPublishedPackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("edit_published_package", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_package_id: id(formData, "packageId"),
+    ...wordingFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function updateBudget(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("set_tender_budget", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_budget: optionalDollars(formData, "budget", "budget"),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
 export async function deletePackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const { error } = await call("delete_package", () => ({
     p_tender_id: id(formData, "tenderId"),
     p_package_id: id(formData, "packageId"),
+  }));
+  return { error };
+}
+
+export async function saveContact(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("set_tender_contact", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_seen_updated_at: seen(formData),
+    ...contactFields(formData),
+  }));
+  return { error };
+}
+
+export async function publishTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("publish_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    // What the page was showing, so nothing unseen gets published.
+    p_seen_tender: formData.get("tenderVersion"),
+    p_seen_project: formData.get("projectVersion"),
+    p_seen_packages: formData.getAll("packageVersion"),
+  }));
+  return { error };
+}
+
+export async function closeTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("close_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function extendTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("extend_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_closes: dateTime(formData, "closes", "closing time"),
+    // One field per package, named "due-<package id>": turned into { id: time }.
+    p_dues: Object.fromEntries(
+      [...formData.keys()]
+        .filter((key) => key.startsWith("due-"))
+        .map((key) => [key.slice("due-".length), dateTime(formData, key, "quote due times")]),
+    ),
+    p_seen_tender: formData.get("tenderVersion"),
+    p_seen_packages: formData.getAll("packageVersion"),
+  }));
+  return { error };
+}
+
+export async function cancelTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("cancel_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_seen_updated_at: seen(formData),
   }));
   return { error };
 }
