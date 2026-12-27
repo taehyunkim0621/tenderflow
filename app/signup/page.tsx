@@ -91,7 +91,7 @@ async function SignupContent({
     return (
       <SignupCard
         title={`Join ${invitation.organisationName}`}
-        intro="You'll share this company's tenders and quotes."
+        intro="You'll share this company's work in TenderFlow."
       >
         <ActionForm action={joinCompany}>
           <input type="hidden" name="inviteToken" value={token} />
@@ -109,7 +109,7 @@ async function SignupContent({
   return (
     <SignupCard
       title={`Join ${invitation.organisationName}`}
-      intro="Create your account to share this company's tenders and quotes."
+      intro="Create your account to share this company's work in TenderFlow."
     >
       <AuthForm mode="signup" invite={{ token, email: invitation.email }} />
     </SignupCard>

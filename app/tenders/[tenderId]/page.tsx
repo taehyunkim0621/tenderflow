@@ -17,7 +17,7 @@ import {
   notQuotingReasonLabels,
   tradeLabels,
 } from "@/lib/format";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import {
   getSubcontractorActivity,
   isInvitedToAnyPackage,

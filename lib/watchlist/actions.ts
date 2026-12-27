@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
 

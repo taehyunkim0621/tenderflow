@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderCard } from "@/components/TenderCard";
 import { TenderFilterBar } from "@/components/TenderFilterBar";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 import { getNoticeboardTenders, parseTenderFilters } from "@/lib/tenders";
 

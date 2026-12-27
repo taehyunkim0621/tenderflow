@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { getInvitationPreview } from "@/lib/team/queries";
 import type { AuthFormState } from "@/types/auth";
@@ -79,7 +80,8 @@ export async function signup(
     return fail("Account created. Check your email to confirm it, then log in.");
   }
 
-  redirect("/tenders");
+  // Someone joining by invite may be at a head contractor, so ask before choosing a page.
+  redirect(homePathFor((await getCurrentOrganisation()).type));
 }
 
 export async function login(
@@ -107,7 +109,7 @@ export async function login(
     return fail("Incorrect email or password.");
   }
 
-  redirect("/tenders");
+  redirect(homePathFor((await getCurrentOrganisation()).type));
 }
 
 export async function logout(): Promise<void> {

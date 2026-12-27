@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
 

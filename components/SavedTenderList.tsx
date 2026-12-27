@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { TenderCard } from "@/components/TenderCard";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { getSavedTenders } from "@/lib/my-tenders";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 

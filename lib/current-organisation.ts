@@ -1,46 +1,72 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { Organisation, OrganisationType } from "@/types/organisation";
 
-// Who is using the app? Returns the id of the signed-in user's organisation.
+// Who is using the app, and which kind of company do they work for?
 //
-//   session cookie -> user id -> the user's row in public.users -> organisation_id
+//   session cookie -> user id -> the user's row in public.users -> their organisation
 //
-// This is the real security check for subcontractor pages. proxy.ts also redirects
-// visitors who aren't logged in, but that is only a fast early exit: every page that
-// needs the organisation goes through THIS function, so it fails closed on its own.
+// These are the real access checks. proxy.ts also redirects visitors who aren't logged in,
+// but that is only a fast early exit: every page, route and Server Action that needs a
+// company goes through one of these functions, so it fails closed on its own.
+
+// The first page for each kind of company.
+const HOME_PATHS = {
+  SUBCONTRACTOR: "/tenders",
+  HEAD_CONTRACTOR: "/builder",
+} as const satisfies Record<OrganisationType, string>;
+
+export function homePathFor(type: OrganisationType) {
+  return HOME_PATHS[type];
+}
+
+// The signed-in user's company, or why there isn't one. Never redirects, so the header can
+// use it. cache() = however many parts of one page ask, the database is queried once.
+export const findCurrentOrganisation = cache(
+  async (): Promise<Organisation | "signed-out" | "no-company"> => {
+    const supabase = await createClient();
+
+    // getClaims() checks the token's signature (it does not just trust the cookie).
+    const { data } = await supabase.auth.getClaims();
+    if (!data) return "signed-out";
+
+    // This query runs WITH the visitor's token, so row level security also limits it to
+    // their own row. "organisations ( ... )" fetches the linked company in the same request.
+    const { data: profile, error } = await supabase
+      .from("users")
+      .select("organisations ( id, name, type )")
+      .eq("id", data.claims.sub)
+      .maybeSingle();
+    if (error) throw new Error(`Could not load your account: ${error.message}`);
+
+    // A linked row can come back as an object or a one-item list, so accept both.
+    const linked = profile?.organisations;
+    const organisation = Array.isArray(linked) ? linked[0] : linked;
+    // The signup trigger creates the users row, so a missing one means an admin removed them.
+    return (organisation as Organisation | undefined) ?? "no-company";
+  },
+);
+
+// Any signed-in member of a company.
+export async function getCurrentOrganisation(): Promise<Organisation> {
+  const organisation = await findCurrentOrganisation();
+  // redirect() throws, so nothing after it runs.
+  if (organisation === "signed-out") redirect("/login");
+  if (organisation === "no-company") redirect("/no-company");
+  return organisation;
+}
+
+// For subcontractor pages and actions. Anyone else is sent to their own first page.
 export async function getCurrentSubcontractorId(): Promise<string> {
-  const supabase = await createClient();
+  const organisation = await getCurrentOrganisation();
+  if (organisation.type !== "SUBCONTRACTOR") redirect(homePathFor(organisation.type));
+  return organisation.id;
+}
 
-  // 1. Who is logged in? getClaims() checks the token's signature (it does not just
-  //    trust the cookie). No valid login -> send them to the login page.
-  const { data } = await supabase.auth.getClaims();
-  if (!data) redirect("/login"); // redirect() throws, so nothing below runs
-
-  const userId = data.claims.sub;
-
-  // 2. Which organisation does that user belong to? This query runs WITH the visitor's
-  //    token, so the database's row level security also limits it to their own row.
-  //    "organisations ( type )" fetches the linked organisation in the same request.
-  const { data: profile, error } = await supabase
-    .from("users")
-    .select("organisation_id, organisations ( type )")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(`Could not load your account: ${error.message}`);
-  }
-  // The signup trigger creates this row, so a missing one means an admin removed them.
-  if (!profile || typeof profile.organisation_id !== "string") redirect("/no-company");
-
-  // 3. These pages are for subcontractors. (A linked row can come back as an
-  //    object or a one-item list, so accept both.)
-  const organisation = Array.isArray(profile.organisations)
-    ? profile.organisations[0]
-    : profile.organisations;
-  if (organisation?.type !== "SUBCONTRACTOR") {
-    throw new Error("This area is for subcontractor accounts.");
-  }
-
-  return profile.organisation_id;
+// The same, for head contractor pages.
+export async function getCurrentHeadContractor(): Promise<Organisation> {
+  const organisation = await getCurrentOrganisation();
+  if (organisation.type !== "HEAD_CONTRACTOR") redirect(homePathFor(organisation.type));
+  return organisation;
 }

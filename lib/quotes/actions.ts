@@ -1,6 +1,6 @@
 "use server";
 
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { refreshTrackingPages } from "@/lib/tracking/shared";
 import { isUuid } from "@/lib/uuid";
@@ -105,6 +105,7 @@ export async function withdrawQuote(
   const quoteId = formData.get("quoteId");
   if (!isUuid(quoteId)) throw new Error("Invalid quote id.");
 
+  await getCurrentSubcontractorId(); // subcontractors only
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_quote", { p_quote_id: quoteId });
   if (error) return functionError(error);

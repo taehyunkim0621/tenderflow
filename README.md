@@ -121,7 +121,7 @@ npm run build      # production build
 running, and they undo their own changes. A passing row shows `t`; look for any `f`.
 
 ```bash
-for test in closing_times contacts invitations quotes documents rules; do
+for test in closing_times contacts invitations quotes documents rules head_contractors; do
   docker exec -i supabase_db_tenderflow psql -U postgres -d postgres \
     -v ON_ERROR_STOP=1 -P pager=off < supabase/dev-tests/$test.sql
 done
@@ -136,6 +136,18 @@ status. It needs two database connections, so it is a script (it cleans up after
 bash supabase/dev-tests/races.sh          # Podman
 DB_CLI=docker bash supabase/dev-tests/races.sh
 ```
+
+## Approving a head contractor
+
+Head contractors are approved by hand. Check the business first, have the person sign up with a
+new email, then run this against the database (as its owner, for example in the Supabase SQL
+editor):
+
+```sql
+select public.make_head_contractor('jo@builder.example', p_company_name => 'Jo Builders');
+```
+
+To hand them one of the sample builders instead, pass `p_existing_company => '<its id>'`.
 
 ## Changing the database
 

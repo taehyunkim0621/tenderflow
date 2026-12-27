@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Badge } from "@/components/Badge";
 import { InviteForm } from "@/components/InviteForm";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { formatDate } from "@/lib/format";
 import { removeMember, revokeInvitation } from "@/lib/team/actions";
 import { getPendingInvitations, getTeamMembers } from "@/lib/team/queries";
@@ -22,9 +22,6 @@ export default function TeamPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">Team</h1>
-        <p className="mt-2 text-muted">
-          Everyone here shares saved tenders, tracking and quotes.
-        </p>
         <Suspense fallback={<p className="mt-8 text-muted">Loading your team…</p>}>
           <TeamContent />
         </Suspense>
@@ -34,7 +31,7 @@ export default function TeamPage() {
 }
 
 async function TeamContent() {
-  await getCurrentSubcontractorId(); // signed in, and still part of a company
+  const company = await getCurrentOrganisation(); // signed in, and still part of a company
   const members = await getTeamMembers();
   // Decides what to SHOW. The database refuses a non-admin whatever the page shows.
   const isAdmin = members.some((member) => member.isYou && member.role === "ADMIN");
@@ -42,6 +39,12 @@ async function TeamContent() {
 
   return (
     <>
+      <p className="mt-2 text-muted">
+        {company.type === "HEAD_CONTRACTOR"
+          ? "Everyone here works on your company's tenders."
+          : "Everyone here shares saved tenders, tracking and quotes."}
+      </p>
+
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Members ({members.length})</h2>
         <ul className="mt-3 divide-y divide-border">

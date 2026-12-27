@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MyTenderStatusBadge } from "@/components/MyTenderStatusBadge";
 import { SavedTenderList } from "@/components/SavedTenderList";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { formatDate, myTenderBucketLabels, tradeLabels } from "@/lib/format";
 import { countByBucket, getMyTenders, MY_TENDER_BUCKETS } from "@/lib/my-tenders";
 import { firstValue, pickAllowed } from "@/lib/search-params";

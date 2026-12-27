@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Pages that need a login. "/tenders" also covers "/tenders/<id>".
-const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents", "/team"];
+const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents", "/team", "/builder", "/home"];
 
 // Pages that only make sense when you are NOT logged in.
 const SIGNED_OUT_PATHS = ["/login", "/signup"];
@@ -19,7 +19,7 @@ function isProtectedPath(pathname: string): boolean {
 //     new one (using the refresh token) and put the new cookies on the response.
 //  2. Sends visitors who are not logged in away from protected pages, and logged-in
 //     visitors away from the login and signup pages (an early, fast redirect).
-//     The data layer checks again; see lib/current-subcontractor.ts.
+//     The data layer checks again; see lib/current-organisation.ts.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   let cacheHeaders: Record<string, string> = {};
@@ -73,7 +73,7 @@ export async function updateSession(request: NextRequest) {
   // An invite link is let through, so the signup page can say "log out first".
   const isInviteLink = pathname === "/signup" && request.nextUrl.searchParams.has("invite");
   if (data && request.method === "GET" && SIGNED_OUT_PATHS.includes(pathname) && !isInviteLink) {
-    return redirectTo("/tenders");
+    return redirectTo("/home");
   }
 
   return response;

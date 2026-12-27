@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
+import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
@@ -24,7 +24,7 @@ export async function createInvitation(
   const value = formData.get("email");
   const email = typeof value === "string" ? value.trim() : "";
 
-  await getCurrentSubcontractorId(); // signed-out visitors are sent to /login
+  await getCurrentOrganisation(); // signed-out visitors are sent to /login
   const supabase = await createClient();
   const { data: token, error } = await supabase.rpc("create_organisation_invitation", {
     p_email: email,
@@ -36,7 +36,7 @@ export async function createInvitation(
 }
 
 // For a signed-in person with no company. Deliberately does not call
-// getCurrentSubcontractorId(), which would send them away for having no company.
+// getCurrentOrganisation(), which would send them away for having no company.
 export async function joinCompany(
   _previousState: ActionState,
   formData: FormData,
@@ -51,7 +51,7 @@ export async function joinCompany(
   const { error } = await supabase.rpc("accept_organisation_invitation", { p_token: token });
   if (error) return { error: functionError(error) };
 
-  redirect("/tenders");
+  redirect(homePathFor((await getCurrentOrganisation()).type));
 }
 
 // Also for a person with no company: start a new one, with them as its admin.
@@ -80,7 +80,7 @@ export async function revokeInvitation(
   const id = formData.get("invitationId");
   if (!isUuid(id)) throw new Error("Invalid invitation id.");
 
-  await getCurrentSubcontractorId();
+  await getCurrentOrganisation();
   const supabase = await createClient();
   const { error } = await supabase.rpc("revoke_organisation_invitation", { p_invitation_id: id });
   if (error) return { error: functionError(error) };
@@ -96,7 +96,7 @@ export async function removeMember(
   const userId = formData.get("userId");
   if (!isUuid(userId)) throw new Error("Invalid user id.");
 
-  await getCurrentSubcontractorId();
+  await getCurrentOrganisation();
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_team_member", { p_user_id: userId });
   if (error) return { error: functionError(error) };
