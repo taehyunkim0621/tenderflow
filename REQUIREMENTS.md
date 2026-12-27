@@ -663,6 +663,7 @@ Each step is small, usable on its own, and tested before the next one starts.
 1. Head contractor accounts: manual approval, role-based navigation and guards, team page.
    Detail: `docs/iteration-2/01-head-contractor-accounts.md`.
 2. Draft tenders: projects, tenders, trade packages and the dashboard.
+   Detail: `docs/iteration-2/02-draft-tenders.md`.
 3. Tender lifecycle: publish, edit after publishing, close, cancel.
 4. Documents: upload, revisions, assignment to packages.
 5. Subcontractor profiles, directory and invitations.

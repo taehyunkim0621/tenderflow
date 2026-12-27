@@ -117,3 +117,12 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// An exact time -> the "2027-02-01T17:00" that <input type="datetime-local"> wants, as
+// Melbourne clock time. The "sv-SE" (Swedish) locale happens to write dates in that order.
+export function toMelbourneInput(isoDate: string): string {
+  return new Date(isoDate)
+    .toLocaleString("sv-SE", { timeZone: "Australia/Melbourne" })
+    .slice(0, 16)
+    .replace(" ", "T");
+}

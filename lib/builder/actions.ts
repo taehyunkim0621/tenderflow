@@ -1,0 +1,120 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  dateTime,
+  FormError,
+  id,
+  optionalDollars,
+  packageFields,
+  projectFields,
+} from "@/lib/builder/form";
+import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { createClient } from "@/lib/supabase/server";
+import type { ActionState } from "@/types/action-state";
+
+// The version of the record the form was showing (its updated_at), passed on untouched.
+function seen(formData: FormData) {
+  return formData.get("updatedAt") || null;
+}
+
+// These actions check the input's shape. WHO may do what, and the business rules, are
+// enforced by the database functions they call.
+
+type DatabaseError = { code?: string; message: string };
+
+// Runs one database function and turns expected failures into a message for the form.
+// makeArgs is a function so that a FormError thrown while reading the form is caught here.
+async function call(
+  name: string,
+  makeArgs: () => Record<string, unknown>,
+): Promise<{ error: string } | { error: null; data: unknown }> {
+  await getCurrentHeadContractor(); // anyone else is sent away
+  let args: Record<string, unknown>;
+  try {
+    args = makeArgs();
+  } catch (error) {
+    if (error instanceof FormError) return { error: error.message };
+    throw error;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) return { error: message(error) };
+
+  // The dashboard and tender pages must be rebuilt with the new data.
+  revalidatePath("/builder", "layout");
+  return { error: null, data };
+}
+
+function message(error: DatabaseError): string {
+  if (error.code === "P0001") return error.message; // raised by our own functions
+  if (error.code === "23514") return "One of the values is not allowed. Check the form.";
+  throw new Error(`Tender action failed: ${error.message}`);
+}
+
+export async function createTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await call("create_tender", () => {
+    const tender = {
+      p_opens: dateTime(formData, "opens", "opening time"),
+      p_closes: dateTime(formData, "closes", "closing time"),
+      p_budget: optionalDollars(formData, "budget", "budget"),
+    };
+    // "new" = make the project too; the database saves both or neither.
+    return formData.get("projectId") === "new"
+      ? { ...tender, ...projectFields(formData) }
+      : { ...tender, p_project_id: id(formData, "projectId") };
+  });
+  if (result.error !== null) return { error: result.error };
+
+  redirect(`/builder/tenders/${result.data}`);
+}
+
+export async function updateTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("update_draft_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_opens: dateTime(formData, "opens", "opening time"),
+    p_closes: dateTime(formData, "closes", "closing time"),
+    p_budget: optionalDollars(formData, "budget", "budget"),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function updateProject(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("update_project", () => ({
+    p_project_id: id(formData, "projectId"),
+    ...projectFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+// Add a package (no "packageId") or change one.
+export async function savePackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_package", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_package_id: formData.has("packageId") ? id(formData, "packageId") : null,
+    ...packageFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function deletePackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_package", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_package_id: id(formData, "packageId"),
+  }));
+  return { error };
+}
+
+export async function deleteTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_draft_tender", () => ({
+    p_tender_id: id(formData, "tenderId"),
+  }));
+  if (error !== null) return { error };
+
+  redirect("/builder");
+}

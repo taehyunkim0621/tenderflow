@@ -1,6 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { primaryClass } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
+import { TenderStatusBadge } from "@/components/TenderStatusBadge";
+import { getOwnTenders } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { formatDateTime } from "@/lib/format";
+import { shownTenderStatus } from "@/lib/tenders";
 
 export const metadata = {
   title: "Dashboard | TenderFlow",
@@ -22,13 +28,54 @@ export default function BuilderPage() {
 
 async function BuilderContent() {
   const company = await getCurrentHeadContractor(); // subcontractors are sent away
+  const tenders = await getOwnTenders(company.id);
+  // Reading the clock is fine here: this renders per request.
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
 
   return (
     <>
-      <p className="mt-2 text-muted">{company.name}</p>
-      <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
-        Creating tenders is coming next. You can invite your colleagues from the Team page now.
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-muted">{company.name}</p>
+        <Link href="/builder/tenders/new" className={primaryClass}>New tender</Link>
+      </div>
+
+      {tenders.length === 0 ? (
+        <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
+          You have no tenders yet.
+        </p>
+      ) : (
+        <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-surface-muted text-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">Project</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Opens</th>
+                <th className="px-4 py-3 font-medium">Closes</th>
+                <th className="px-4 py-3 font-medium">Packages</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tenders.map((tender) => (
+                <tr key={tender.id} className="border-t border-border">
+                  <td className="px-4 py-3 font-medium">
+                    <Link href={`/builder/tenders/${tender.id}`} className="hover:underline">
+                      {tender.projectName}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <TenderStatusBadge status={shownTenderStatus(tender, now)} />
+                  </td>
+                  <td className="px-4 py-3">{formatDateTime(tender.opensAt)}</td>
+                  <td className="px-4 py-3">{formatDateTime(tender.closesAt)}</td>
+                  <td className="px-4 py-3">{tender.packageCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }
