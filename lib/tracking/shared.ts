@@ -18,7 +18,7 @@ export async function closedReason(
 ): Promise<string | null> {
   const { data: pkg, error } = await supabase
     .from("trade_packages")
-    .select("id, quote_due_at, tenders ( status, closes_at )")
+    .select("id, quote_due_at, tenders ( status, opens_at, closes_at )")
     .eq("id", tradePackageId)
     .maybeSingle();
 
@@ -30,7 +30,7 @@ export async function closedReason(
   const open =
     tender &&
     canRespondToPackage(
-      { status: tender.status, closesAt: tender.closes_at },
+      { status: tender.status, opensAt: tender.opens_at, closesAt: tender.closes_at },
       { quoteDueAt: pkg.quote_due_at },
     );
   return open ? null : NO_LONGER_OPEN;

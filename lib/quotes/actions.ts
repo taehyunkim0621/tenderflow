@@ -2,14 +2,12 @@
 
 import { getCurrentSubcontractorId } from "@/lib/current-subcontractor";
 import { createClient } from "@/lib/supabase/server";
-import { closedReason, NO_LONGER_OPEN, refreshTrackingPages } from "@/lib/tracking/shared";
+import { refreshTrackingPages } from "@/lib/tracking/shared";
 import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
 
 const MAX_NOTES_LENGTH = 2000; // same limit as the database
 const MAX_AMOUNT_DIGITS = 12; // numeric(14,2): 12 digits before the decimal point
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 // "$485,000.50" -> "485000.50"; "" -> null; junk -> undefined (meaning "invalid").
 // Kept as text, not a JavaScript number, so cents never suffer rounding.
@@ -21,7 +19,7 @@ function parseAmount(raw: FormDataEntryValue | null): string | null | undefined 
   return pattern.test(cleaned) ? cleaned : undefined;
 }
 
-// The functions submit_quote / withdraw_quote stop with a plain message
+// The quote functions in the database stop with a plain message
 // (e.g. "This package is no longer open for responses."). P0001 is Postgres's
 // code for "an exception raised by our own function": safe to show to the user.
 function functionError(error: { code?: string; message: string }): ActionState {
@@ -30,8 +28,8 @@ function functionError(error: { code?: string; message: string }): ActionState {
 }
 
 // Save the draft quote, and optionally submit it straight away.
-// The form sends: "tradePackageId", "amount", "notes", and the clicked button's "intent"
-// ("save" or "submit").
+// The form sends: "tradePackageId", "amount", "notes", "draftUpdatedAt" (which version of
+// the draft it was showing, "" for none) and the clicked button's "intent" ("save" or "submit").
 export async function saveQuote(
   _previousState: ActionState,
   formData: FormData,
@@ -53,56 +51,21 @@ export async function saveQuote(
     return { error: `Notes must be ${MAX_NOTES_LENGTH} characters or fewer.` };
   }
 
-  const organisationId = await getCurrentSubcontractorId();
+  const seen = formData.get("draftUpdatedAt");
+
+  await getCurrentSubcontractorId(); // signed-out visitors are sent to /login
   const supabase = await createClient();
 
-  const closed = await closedReason(supabase, tradePackageId);
-  if (closed) return { error: closed };
-
-  const stageError = await quotingStageError(supabase, organisationId, tradePackageId);
-  if (stageError) return { error: stageError };
-
-  // There is at most ONE draft per package (the database guarantees it), so:
-  // edit it if it exists, otherwise create it.
-  const { data: draft, error: draftError } = await supabase
-    .from("quotes")
-    .select("id")
-    .eq("organisation_id", organisationId)
-    .eq("trade_package_id", tradePackageId)
-    .eq("status", "DRAFT")
-    .maybeSingle();
-  if (draftError) throw new Error(`Could not load your draft: ${draftError.message}`);
-
-  let quoteId: string;
-  if (draft) {
-    const { error } = await supabase
-      .from("quotes")
-      .update({ amount, notes })
-      .eq("id", draft.id)
-      .eq("status", "DRAFT");
-    if (error) return writeError(error);
-    quoteId = draft.id;
-  } else {
-    const { data, error } = await supabase
-      .from("quotes")
-      .insert({
-        organisation_id: organisationId,
-        trade_package_id: tradePackageId,
-        amount,
-        notes,
-      })
-      .select("id")
-      .single();
-    if (error) return writeError(error);
-    quoteId = data.id;
-  }
-
-  if (intent === "submit") {
-    // One database function: marks the quote SUBMITTED and moves the package to
-    // QUOTED (if it was Quoting), in a single transaction.
-    const { error } = await supabase.rpc("submit_quote", { p_quote_id: quoteId });
-    if (error) return functionError(error);
-  }
+  // One database function does it all in a single transaction: checks the package and
+  // stage, refuses if a colleague changed the draft, saves it, and submits if asked.
+  const { error } = await supabase.rpc("save_quote", {
+    p_trade_package_id: tradePackageId,
+    p_amount: amount,
+    p_notes: notes,
+    p_submit: intent === "submit",
+    p_seen_updated_at: typeof seen === "string" && seen !== "" ? seen : null,
+  });
+  if (error) return functionError(error);
 
   refreshTrackingPages();
   return { error: null };
@@ -148,32 +111,4 @@ export async function withdrawQuote(
 
   refreshTrackingPages();
   return { error: null };
-}
-
-// You can only prepare quotes once you have started quoting (or already quoted once).
-async function quotingStageError(
-  supabase: Supabase,
-  organisationId: string,
-  tradePackageId: string,
-): Promise<string | null> {
-  const { data, error } = await supabase
-    .from("package_trackings")
-    .select("status")
-    .eq("organisation_id", organisationId)
-    .eq("trade_package_id", tradePackageId)
-    .maybeSingle();
-  if (error) throw new Error(`Could not load your tracking: ${error.message}`);
-
-  if (data?.status === "QUOTING" || data?.status === "QUOTED") return null;
-  return "Start quoting this package before preparing a quote.";
-}
-
-// 23505 = unique violation (a second draft sneaked in); 42501 = row level security said no
-// (e.g. the package closed a moment ago). Anything else is unexpected.
-function writeError(error: { code?: string; message: string }): ActionState {
-  if (error.code === "23505") {
-    return { error: "A draft already exists for this package. Reload the page." };
-  }
-  if (error.code === "42501") return { error: NO_LONGER_OPEN };
-  throw new Error(`Could not save the quote: ${error.message}`);
 }

@@ -69,16 +69,12 @@ async function TenderDetail({
   const subcontractorId = await getCurrentSubcontractorId();
   const activity = await getSubcontractorActivity(subcontractorId);
 
-  // Quotes can only exist once a package has been Quoting, so only ask for packages the
-  // organisation is following that way. (Interested is included: after "Stop quoting" a
-  // package can be Interested and still have quote history.)
-  const quotingPackageIds = tradePackages
-    .filter((pkg) => {
-      const status = activity.trackingByPackageId.get(pkg.id)?.status;
-      return status === "QUOTING" || status === "QUOTED" || status === "INTERESTED";
-    })
+  // A quote can only exist for a package the organisation is tracking. Ask for all of those,
+  // whatever the status: a "Not quoting" package can still have earlier quotes to show.
+  const trackedPackageIds = tradePackages
+    .filter((pkg) => activity.trackingByPackageId.has(pkg.id))
     .map((pkg) => pkg.id);
-  const quotesByPackageId = await getQuotesByPackage(subcontractorId, quotingPackageIds);
+  const quotesByPackageId = await getQuotesByPackage(subcontractorId, trackedPackageIds);
   const documents = await getDocumentsForTender(tender.id);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
@@ -143,7 +139,9 @@ async function TenderDetail({
         <h2 className="text-lg font-semibold">Important dates</h2>
         <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-muted">Tender opened</dt>
+            <dt className="text-muted">
+              {shownStatus === "UPCOMING" ? "Tender opens" : "Tender opened"}
+            </dt>
             <dd className="font-medium">{formatDateTime(tender.opensAt)}</dd>
           </div>
           <div>
@@ -218,7 +216,9 @@ async function TenderDetail({
                 </p>
                 {!canRespondToPackage(tender, pkg) && (
                   <p className="mt-1 text-sm text-muted">
-                    This package is no longer taking responses.
+                    {shownStatus === "UPCOMING"
+                      ? "This package is not taking responses yet."
+                      : "This package is no longer taking responses."}
                   </p>
                 )}
                 {/* Only shown when it is someone other than the tender's contact. */}

@@ -23,6 +23,16 @@
 
 begin;
 
+-- The seed catalogue has fixed dates that eventually pass. Give the tenders used here future
+-- dates, so this test gives the same answer on any day. (Undone by the rollback.)
+update public.tenders
+set status = 'OPEN', opens_at = now() - interval '1 day',
+    closes_at = greatest(closes_at, now() + interval '30 days')
+where id in ('30000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004');
+update public.trade_packages
+set quote_due_at = now() + interval '20 days'
+where tender_id in ('30000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004');
+
 -- ---- test plumbing (temporary: gone at the end of the session) ---------------------------
 create temp table res (n int, test text, expected text, actual text, pass boolean);
 grant all on res to public;
@@ -124,7 +134,9 @@ begin
   perform pg_temp.as_user(a);
 
   -- 6. Wrong stage: only Interested in p2 ------------------------------------------------------
+  perform pg_temp.try(format('update public.package_trackings set status = ''QUOTING'' where organisation_id=%L and trade_package_id=%L', org_a, p2));
   perform pg_temp.try(format('insert into public.quotes (organisation_id, trade_package_id) values (%L,%L)', org_a, p2));
+  perform pg_temp.try(format('update public.package_trackings set status = ''INTERESTED'' where organisation_id=%L and trade_package_id=%L', org_a, p2));
   select id into q4 from public.quotes where organisation_id = org_a and trade_package_id = p2 and status = 'DRAFT';
   perform pg_temp.rec(6, 'cannot submit while only INTERESTED', 'Start quoting before submitting a quote.%', pg_temp.try(format('select public.submit_quote(%L)', q4)));
 
@@ -152,7 +164,7 @@ begin
   perform pg_temp.rec(8, 'cannot submit a withdrawn quote', 'Only a draft quote can be submitted.%', pg_temp.try(format('select public.submit_quote(%L)', q1)));
 
   -- 9. Going around the functions to set QUOTED ---------------------------------------------------
-  perform pg_temp.rec(9, 'direct update to QUOTED is refused', '%row-level security%',
+  perform pg_temp.rec(9, 'direct update to QUOTED is refused', 'A package cannot move%',
     pg_temp.try(format('update public.package_trackings set status = ''QUOTED'' where organisation_id=%L and trade_package_id=%L', org_a, p2)));
   perform pg_temp.rec(9, 'direct insert of a QUOTED row is refused', '%row-level security%',
     pg_temp.try(format('insert into public.package_trackings (organisation_id, trade_package_id, status) values (%L,%L,''QUOTED'')', org_a, p11)));
@@ -191,7 +203,7 @@ begin
 
   -- 13. Quotes protect their tracking row --------------------------------------------------------------
   perform pg_temp.rec(13, 'delete a tracking row that has quotes', '%violates foreign key constraint%',
-    pg_temp.try(format('delete from public.package_trackings where organisation_id=%L and trade_package_id=%L', org_a, p1)));
+    pg_temp.try(format('delete from public.package_trackings where organisation_id=%L and trade_package_id=%L', org_a, p2)));
 
   -- 14. Not signed in ----------------------------------------------------------------------------------
   perform pg_temp.as_anon();

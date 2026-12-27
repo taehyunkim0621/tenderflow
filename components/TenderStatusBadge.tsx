@@ -1,13 +1,17 @@
 import { Badge } from "@/components/Badge";
-import type { TenderStatus } from "@/types/tender";
+import type { ShownTenderStatus } from "@/lib/tenders";
 
 // Each status gets a label and a colour pair from the design tokens.
 // (These tokens are named after the subcontractor workflow, but we only
 // borrow their colours here.)
-const statusStyles: Record<TenderStatus, { label: string; className: string }> = {
+const statusStyles: Record<ShownTenderStatus, { label: string; className: string }> = {
   DRAFT: {
     label: "Draft",
     className: "bg-status-not-quoting-bg text-status-not-quoting-fg",
+  },
+  UPCOMING: {
+    label: "Opening soon",
+    className: "bg-status-invited-bg text-status-invited-fg",
   },
   OPEN: {
     label: "Open",
@@ -27,7 +31,7 @@ const statusStyles: Record<TenderStatus, { label: string; className: string }> =
   },
 };
 
-export function TenderStatusBadge({ status }: { status: TenderStatus }) {
+export function TenderStatusBadge({ status }: { status: ShownTenderStatus }) {
   const { label, className } = statusStyles[status];
   return <Badge className={className}>{label}</Badge>;
 }

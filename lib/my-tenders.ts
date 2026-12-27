@@ -3,6 +3,7 @@ import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 import {
   canRespondToPackage,
   getTenderById,
+  isNotYetOpen,
   isTenderOpen,
   type TenderWithDetails,
 } from "@/lib/tenders";
@@ -39,7 +40,9 @@ function bucketFor(
   tradePackage: TradePackage,
 ): MyTenderBucket {
   const finished = status === "QUOTED" || status === "NOT_QUOTING";
-  if (!finished && !canRespondToPackage(tender, tradePackage)) return "CLOSED";
+  const missed =
+    !canRespondToPackage(tender, tradePackage) && !isNotYetOpen(tender, Date.now());
+  if (!finished && missed) return "CLOSED";
   return status ?? "INVITED"; // "??" means: if there is no status, use this instead
 }
 

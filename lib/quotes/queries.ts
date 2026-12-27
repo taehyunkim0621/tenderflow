@@ -10,6 +10,7 @@ type QuoteRow = {
   notes: string | null;
   submitted_at: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 // The organisation's quotes for the given packages, newest first, grouped by package id.
@@ -24,7 +25,7 @@ export async function getQuotesByPackage(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("quotes")
-    .select("id, organisation_id, trade_package_id, status, amount, notes, submitted_at, created_at")
+    .select("id, organisation_id, trade_package_id, status, amount, notes, submitted_at, created_at, updated_at")
     .eq("organisation_id", organisationId)
     .in("trade_package_id", tradePackageIds)
     .order("created_at", { ascending: false })
@@ -43,6 +44,7 @@ export async function getQuotesByPackage(
       notes: row.notes ?? undefined,
       submittedAt: row.submitted_at ?? undefined,
       createdAt: row.created_at,
+      updatedAt: row.updated_at, // kept as the exact text, to the microsecond
     };
     byPackage.set(row.trade_package_id, [...(byPackage.get(row.trade_package_id) ?? []), quote]);
   }

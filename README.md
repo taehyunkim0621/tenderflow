@@ -121,13 +121,21 @@ npm run build      # production build
 running, and they undo their own changes. A passing row shows `t`; look for any `f`.
 
 ```bash
-for test in closing_times contacts invitations quotes documents; do
+for test in closing_times contacts invitations quotes documents rules; do
   docker exec -i supabase_db_tenderflow psql -U postgres -d postgres \
     -v ON_ERROR_STOP=1 -P pager=off < supabase/dev-tests/$test.sql
 done
 ```
 
 With Podman, use `podman exec` instead of `docker exec`.
+
+One more test checks that two colleagues acting at the same moment cannot corrupt a quote's
+status. It needs two database connections, so it is a script (it cleans up after itself):
+
+```bash
+bash supabase/dev-tests/races.sh          # Podman
+DB_CLI=docker bash supabase/dev-tests/races.sh
+```
 
 ## Changing the database
 

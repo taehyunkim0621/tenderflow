@@ -8,6 +8,16 @@
 
 begin;
 
+-- The seed catalogue has fixed dates that eventually pass. Give the tenders used here future
+-- dates, so this test gives the same answer on any day. (Undone by the rollback.)
+update public.tenders
+set status = 'OPEN', opens_at = now() - interval '1 day',
+    closes_at = greatest(closes_at, now() + interval '30 days')
+where id in ('30000000-0000-4000-8000-000000000001');
+update public.trade_packages
+set quote_due_at = now() + interval '20 days'
+where tender_id in ('30000000-0000-4000-8000-000000000001');
+
 -- ---- test plumbing (temporary: gone at the end of the session) ---------------------------
 create temp table res (n int, test text, expected text, actual text, pass boolean);
 grant all on res to public;

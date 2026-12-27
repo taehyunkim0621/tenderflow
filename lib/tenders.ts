@@ -74,6 +74,8 @@ function matchesFilters(
   const status = filters.status ?? "open";
   // "all" keeps everything. Otherwise the tender must be open, or not, as asked.
   if (status !== "all" && isTenderOpen(tender, now) !== (status === "open")) return false;
+  // A tender that has not opened yet is not "closed" either: it is listed under "All".
+  if (status === "closed" && isNotYetOpen(tender, now)) return false;
 
   if (filters.q) {
     const needle = filters.q.toLowerCase();
@@ -276,29 +278,45 @@ export async function getTenderById(
   return data ? toTenderWithDetails(data) : undefined;
 }
 
-// The status to SHOW: a tender past its closing time reads as closed.
-export function shownTenderStatus(
-  tender: Pick<Tender, "status" | "closesAt">,
+// Published as OPEN, but its opening time has not arrived yet.
+export function isNotYetOpen(
+  tender: Pick<Tender, "status" | "opensAt">,
   now: number,
-): TenderStatus {
+): boolean {
+  return tender.status === "OPEN" && new Date(tender.opensAt).getTime() > now;
+}
+
+// What a badge can say. "UPCOMING" is worked out from the dates, never stored.
+export type ShownTenderStatus = TenderStatus | "UPCOMING";
+
+// The status to SHOW: the stored one, corrected by the opening and closing times.
+export function shownTenderStatus(
+  tender: Pick<Tender, "status" | "opensAt" | "closesAt">,
+  now: number,
+): ShownTenderStatus {
+  if (isNotYetOpen(tender, now)) return "UPCOMING";
   return tender.status === "OPEN" && !isTenderOpen(tender, now) ? "CLOSED" : tender.status;
 }
 
 // Is the tender still taking quotes? Its status stays "OPEN" after the closing time until
 // someone changes it (nothing does that automatically), so the time must be checked too.
 export function isTenderOpen(
-  tender: Pick<Tender, "status" | "closesAt">,
+  tender: Pick<Tender, "status" | "opensAt" | "closesAt">,
   now: number,
 ): boolean {
-  return tender.status === "OPEN" && new Date(tender.closesAt).getTime() > now;
+  return (
+    tender.status === "OPEN" &&
+    new Date(tender.opensAt).getTime() <= now &&
+    new Date(tender.closesAt).getTime() > now
+  );
 }
 
 // Can subcontractors still respond to this trade package (show interest, decline, quote)?
-// All three must hold: the tender is OPEN, the tender has not closed, and the
+// All must hold: the tender is OPEN, it has opened and not closed, and the
 // package's own quote due time has not passed (a package can be due before the tender closes).
 // The page uses this to decide which buttons to show; the server actions use it to enforce it.
 export function canRespondToPackage(
-  tender: Pick<Tender, "status" | "closesAt">,
+  tender: Pick<Tender, "status" | "opensAt" | "closesAt">,
   pkg: Pick<TradePackage, "quoteDueAt">,
 ): boolean {
   const now = Date.now();

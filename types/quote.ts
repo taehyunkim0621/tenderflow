@@ -19,4 +19,5 @@ export type Quote = {
   // Set when the quote is submitted and kept if it is later withdrawn. Missing for a DRAFT.
   submittedAt?: string; // ISO 8601 date-time
   createdAt: string;
+  updatedAt: string; // changes on every edit; used to spot a colleague's change
 };

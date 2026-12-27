@@ -49,13 +49,16 @@ function formatMillions(dollars: number): string {
   return `$${dollars / 1_000_000}M`;
 }
 
-// Handles all three cases in our data: a range, a minimum only, or nothing.
+// Handles a range, a minimum only, a maximum only, or nothing.
 export function formatValueRange(min?: number, max?: number): string {
   if (min !== undefined && max !== undefined) {
     return `${formatMillions(min)} – ${formatMillions(max)}`;
   }
   if (min !== undefined) {
     return `${formatMillions(min)}+`;
+  }
+  if (max !== undefined) {
+    return `Up to ${formatMillions(max)}`;
   }
   return "Value not published";
 }
@@ -79,13 +82,14 @@ export function isClosingSoon(closesAt: string, now: number): boolean {
   return closesInMs > 0 && closesInMs <= THREE_DAYS_MS;
 }
 
-// "2026-12-23T17:00:00+11:00" -> "23 Dec 2026, 5:00 pm"
+// "2026-12-23T17:00:00+11:00" -> "23 Dec 2026, 5:00 pm AEDT"
 export function formatDateTime(isoDate: string): string {
   const date = formatDate(isoDate);
   const time = new Date(isoDate).toLocaleTimeString("en-AU", {
     hour: "numeric",
     minute: "2-digit",
     timeZone: "Australia/Melbourne",
+    timeZoneName: "short", // "AEDT": tenders in other states are shown in Melbourne time
   });
   return `${date}, ${time}`;
 }
