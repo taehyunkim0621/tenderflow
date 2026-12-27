@@ -612,3 +612,91 @@ Before building substantial UI:
 Avoid creating UI components around an unclear data model.
 
 The project should favour understandable, maintainable code over premature complexity.
+
+---
+
+## 20. Iteration 2: Head Contractor Portal
+
+Status: agreed scope. Detailed requirements are written one feature at a time, just before that
+feature is built. Sections 2 and 16 describe Iteration 1; where they differ, this section applies.
+
+### 20.1 Objective
+
+Head contractors can create tenders, invite subcontractors, distribute documents, collect quotes
+and review prices before submitting their own bid to the client.
+
+EstimateOne's builder workflow is a functional reference. TenderFlow keeps its own design.
+
+### 20.2 Functional requirements
+
+1. **Authentication and authorisation:** head contractor registration and login, role-specific
+   navigation and pages, organisation-level access enforced by RLS and on the server.
+2. **Projects and tenders:** create a project or attach a tender to an existing one; create, edit,
+   publish, close and cancel tenders; manage project information, estimated budget, location and
+   deadlines; a dashboard of the organisation's own tenders. Several head contractors may tender
+   for the same project.
+3. **Trade packages:** create and edit packages in a tender, with scope of works, trade category
+   and quote deadline, each managed independently.
+4. **Documents:** upload to private storage; publish new revisions and keep the history; assign one
+   document to several packages (many-to-many) with a simple interface; subcontractors see only
+   documents they are authorised to see.
+5. **Invitations:** browse and search registered subcontractors; invite one or many to a package;
+   view and manage sent invitations; no duplicates.
+6. **Responses:** view responses by package (invited, interested, quoting, quoted, not quoting)
+   and decline reasons; basic quote coverage per package.
+7. **Quotes:** view submitted quotes and attachments; compare prices within a package; view
+   submission and revision history; competitors never see each other's quotes. A quote is a
+   price submission, not an awarded contract.
+8. **Addenda:** a formal addendum with a description and new or revised documents, the affected
+   packages, a history, and in-app notifications to affected subcontractors.
+
+### 20.3 Out of scope
+
+Procurement-phase management, binding subcontractor selection and contract awarding, submitting
+bids to clients, contract management, invoicing and payments, AI quote analysis, advanced CRM or
+supplier management, and integrations with external construction platforms.
+
+### 20.4 Feature order
+
+Each step is small, usable on its own, and tested before the next one starts.
+
+1. Head contractor accounts: manual approval, role-based navigation and guards, team page.
+   Detail: `docs/iteration-2/01-head-contractor-accounts.md`.
+2. Draft tenders: projects, tenders, trade packages and the dashboard.
+3. Tender lifecycle: publish, edit after publishing, close, cancel.
+4. Documents: upload, revisions, assignment to packages.
+5. Subcontractor profiles, directory and invitations.
+6. Responses and quote coverage.
+7. Quote review and comparison, including quote attachments from subcontractors.
+8. Addenda and notifications.
+
+### 20.5 Decisions
+
+- Head contractors are approved by hand by the TenderFlow owner. Self-registration and email
+  confirmation come later.
+
+#### Open decisions
+
+Settle each one before the feature shown in brackets.
+
+- **Who edits a shared project?** Its information is shown on every head contractor's tender.
+  Is the estimated budget public project information or private to one tender? (2)
+- **What happens to quotes and drafts when a tender is closed early or cancelled?** (3)
+- **Who may see a tender's documents?** Every signed-in subcontractor (today), or invited ones
+  only for some tenders. (4)
+- **What can a head contractor learn about a subcontractor?** The directory needs trades and
+  service areas, which organisations do not store yet. (5)
+- **Do head contractors see the responses of subcontractors they did not invite?** (6)
+- **When are quotes visible:** on submission, or only after the due time? Are amounts excluding
+  GST? Must a quote have an amount or an attachment? (7)
+
+### 20.6 Constraints carried over from Iteration 1
+
+- Internal quote notes and draft quotes must never be readable by a head contractor. Today the
+  notes are a column on `quotes`, so move them or expose quotes through a restricted function.
+- `documents.trade_package_id` allows one package only. Many-to-many needs a join table and a
+  migration of existing rows.
+- A user can ask Storage for a long-lived link to any document they can read.
+- Uploaded file paths must be tied to their own tender.
+- RLS hides subcontractors from head contractors, so inviting them needs a deliberate rule.
+- Team functions and page guards currently allow subcontractor organisations only.

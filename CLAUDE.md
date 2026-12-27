@@ -148,9 +148,12 @@ If not, use the simpler approach and explain that the system can be refactored l
 
 ## Current Scope
 
-Iteration 1 primarily supports subcontractors.
+Iteration 1 (the subcontractor workflow below) is built.
 
-Main workflow:
+Iteration 2 is the head contractor portal, built one feature at a time. Its scope, order and open
+decisions are in section 20 of `REQUIREMENTS.md`.
+
+Iteration 1 workflow:
 
 ```text
 Login
@@ -588,10 +591,8 @@ Explain security decisions when they affect architecture.
 
 Do not implement future-scope functionality simply because the data model could support it.
 
-For Iteration 1, avoid building:
+Unless explicitly requested, avoid building:
 
-- full head-contractor portal
-- quote comparison
 - tender awarding
 - scheduling
 - project planning
