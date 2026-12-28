@@ -47,7 +47,7 @@ async function CompanyContent() {
 
       <div className="mt-6 rounded-card border border-border bg-surface p-6">
         {/* key: fresh fields after a save, matching the hidden version. */}
-        <ActionForm key={profile?.updatedAt ?? "new"} action={saveProfile} className="flex flex-col gap-5">
+        <ActionForm resetKey={profile?.updatedAt ?? "new"} success="Profile saved." action={saveProfile} className="flex flex-col gap-5">
           <input type="hidden" name="updatedAt" value={profile?.updatedAt ?? ""} />
           {/* A disabled fieldset makes everything inside it read-only for members. */}
           <fieldset disabled={!isAdmin} className="flex flex-col gap-5">

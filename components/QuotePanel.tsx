@@ -52,7 +52,7 @@ export function QuotePanel({
 
           {/* key: a new form (with fresh fields) when the draft changes, appears or goes away,
               or a quote is submitted. So the fields always match "draftUpdatedAt" below. */}
-          <ActionForm key={draft?.updatedAt ?? `new-${history.length}`} action={saveQuote} className="mt-2 flex flex-col gap-3">
+          <ActionForm resetKey={draft?.updatedAt ?? `new-${history.length}`} success="Quote saved." action={saveQuote} className="mt-2 flex flex-col gap-3">
             <input type="hidden" name="tradePackageId" value={tradePackageId} />
             <input type="hidden" name="draftUpdatedAt" value={draft?.updatedAt ?? ""} />
             <div>

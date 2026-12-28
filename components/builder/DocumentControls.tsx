@@ -37,7 +37,7 @@ export function DocumentControls({ tenderId, doc, packages, canEdit, canDelete, 
         <>
           <details>
             <summary className={summaryClass}>Edit details and packages</summary>
-            <ActionForm key={doc.updatedAt} action={editDocument} className="mt-3 flex flex-col gap-3">
+            <ActionForm resetKey={doc.updatedAt} success="Document saved." action={editDocument} className="mt-3 flex flex-col gap-3">
               {hidden}
               <input type="hidden" name="updatedAt" value={doc.updatedAt} />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -49,8 +49,7 @@ export function DocumentControls({ tenderId, doc, packages, canEdit, canDelete, 
           </details>
           <details>
             <summary className={summaryClass}>Upload a new revision</summary>
-            {/* key: an empty form again once the revision is in. */}
-            <UploadDocumentForm key={doc.current.id} tenderId={tenderId} revisionOf={{ id: doc.id, currentLabel: doc.current.label }} />
+            <UploadDocumentForm tenderId={tenderId} revisionOf={{ id: doc.id, currentLabel: doc.current.label }} />
           </details>
         </>
       )}

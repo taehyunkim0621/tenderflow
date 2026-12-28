@@ -30,7 +30,7 @@ export function LifecycleSection({ tender, versions, isLive }: {
           <p className="mt-2 text-sm text-muted">
             Times can only move later. A package left with a past due time stays closed.
           </p>
-          <ActionForm key={versions.tender} action={extendTender} className="mt-3 flex flex-col gap-3">
+          <ActionForm resetKey={versions.tender} success="Closing time extended." action={extendTender} className="mt-3 flex flex-col gap-3">
             <input type="hidden" name="tenderId" value={tender.id} />
             <input type="hidden" name="tenderVersion" value={versions.tender} />
             {[...versions.packages].map(([id, version]) => (

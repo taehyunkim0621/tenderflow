@@ -15,8 +15,16 @@ export function ContactForm({ tenderId, version, contacts, currentId }: {
 }) {
   const [contactId, setContactId] = useState(currentId ?? "new");
 
+  // After a save the tender has a new version: show the saved contact as the chosen one.
+  // (Updating state while rendering is React's way to react to a changed prop.)
+  const [seenVersion, setSeenVersion] = useState(version);
+  if (seenVersion !== version) {
+    setSeenVersion(version);
+    setContactId(currentId ?? "new");
+  }
+
   return (
-    <ActionForm action={saveContact} className="mt-3 flex flex-col gap-3">
+    <ActionForm resetKey={version} success="Contact saved." action={saveContact} className="mt-3 flex flex-col gap-3">
       <input type="hidden" name="tenderId" value={tenderId} />
       <input type="hidden" name="updatedAt" value={version} />
       <label className="block">

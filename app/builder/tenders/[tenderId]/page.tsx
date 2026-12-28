@@ -114,7 +114,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           <summary className={summaryClass}>Edit project details</summary>
           <div className={cardClass}>
             {/* key: new fields when the record changes, so they match "updatedAt". */}
-            <ActionForm key={versions.project} action={updateProject} className="flex flex-col gap-3">
+            <ActionForm resetKey={versions.project} success="Project saved." action={updateProject} className="flex flex-col gap-3">
               <input type="hidden" name="updatedAt" value={versions.project} />
               <input type="hidden" name="projectId" value={project.id} />
               <ProjectFields project={project} />
@@ -127,7 +127,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Dates and budget</h2>
         {isDraft ? (
-          <ActionForm key={versions.tender} action={updateTender} className="mt-3 flex flex-col gap-3">
+          <ActionForm resetKey={versions.tender} success="Tender saved." action={updateTender} className="mt-3 flex flex-col gap-3">
             <input type="hidden" name="updatedAt" value={versions.tender} />
             <input type="hidden" name="tenderId" value={tender.id} />
             <TenderTimeFields
@@ -151,7 +151,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
               {!isLive && estimatedBudget !== undefined && ` Your budget: $${estimatedBudget.toLocaleString("en-AU")}.`}
             </p>
             {isLive && (
-              <ActionForm key={versions.tender} action={updateBudget} className="mt-3 flex flex-col gap-3">
+              <ActionForm resetKey={versions.tender} success="Budget saved." action={updateBudget} className="mt-3 flex flex-col gap-3">
                 <input type="hidden" name="updatedAt" value={versions.tender} />
                 <input type="hidden" name="tenderId" value={tender.id} />
                 <Field label="Your budget, $ (private, optional)" name="budget" inputMode="numeric" defaultValue={estimatedBudget} />
@@ -167,7 +167,6 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         {tender.contact && <div className="mt-3"><ContactDetails contact={tender.contact} /></div>}
         {canEdit && (
           <ContactForm
-            key={versions.tender}
             tenderId={tender.id}
             version={versions.tender}
             contacts={contacts}
@@ -212,7 +211,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                   <p className="mt-2 text-sm text-muted">
                     Subcontractors may already be pricing this. They will see it marked as updated.
                   </p>
-                  <ActionForm key={versions.packages.get(pkg.id)} action={editPublishedPackage} className="mt-3 flex flex-col gap-3">
+                  <ActionForm resetKey={versions.packages.get(pkg.id)} success="Package saved." action={editPublishedPackage} className="mt-3 flex flex-col gap-3">
                     <input type="hidden" name="updatedAt" value={versions.packages.get(pkg.id)} />
                     <input type="hidden" name="tenderId" value={tender.id} />
                     <input type="hidden" name="packageId" value={pkg.id} />
@@ -225,7 +224,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <div className="mt-3 flex flex-col gap-2">
                   <details>
                     <summary className={summaryClass}>Edit package</summary>
-                    <ActionForm key={versions.packages.get(pkg.id)} action={savePackage} className="mt-3 flex flex-col gap-3">
+                    <ActionForm resetKey={versions.packages.get(pkg.id)} success="Package saved." action={savePackage} className="mt-3 flex flex-col gap-3">
                       <input type="hidden" name="updatedAt" value={versions.packages.get(pkg.id)} />
                       <input type="hidden" name="tenderId" value={tender.id} />
                       <input type="hidden" name="packageId" value={pkg.id} />
@@ -251,7 +250,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           <div className={cardClass}>
             <h3 className="font-semibold">Add a package</h3>
             {/* key: a new, empty form after a package has been added. */}
-            <ActionForm key={tradePackages.length} action={savePackage} className="mt-3 flex flex-col gap-3">
+            <ActionForm resetKey={tradePackages.length} success="Package added." action={savePackage} className="mt-3 flex flex-col gap-3">
               <input type="hidden" name="tenderId" value={tender.id} />
               <PackageFields />
               <div><button type="submit" className={primaryClass}>Add package</button></div>
