@@ -4,11 +4,13 @@ import { findCurrentOrganisation } from "@/lib/current-organisation";
 const subcontractorLinks = [
   { href: "/tenders", label: "Noticeboard" },
   { href: "/my-tenders", label: "My Tenders" },
+  { href: "/company", label: "Company" },
   { href: "/team", label: "Team" },
 ];
 
 const headContractorLinks = [
   { href: "/builder", label: "Dashboard" },
+  { href: "/builder/subcontractors", label: "Subcontractors" },
   { href: "/team", label: "Team" },
 ];
 

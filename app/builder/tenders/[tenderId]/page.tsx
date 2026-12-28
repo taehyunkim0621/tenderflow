@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
+import { PackageInvitations } from "@/components/builder/PackageInvitations";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
 import {
@@ -30,6 +31,7 @@ import {
 } from "@/lib/builder/actions";
 import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { getSentInvitations } from "@/lib/directory/invitations";
 import { getDocumentsForTender } from "@/lib/documents";
 import {
   categoryLabels,
@@ -70,6 +72,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
+  const invitations = await getSentInvitations(tender.id);
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
@@ -185,6 +188,15 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <span className="text-muted">Quotes due: </span>
                 <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
               </p>
+              {!isDraft && (
+                <PackageInvitations
+                  tenderId={tender.id}
+                  packageId={pkg.id}
+                  invitations={invitations.filter((i) => i.packageId === pkg.id)}
+                  canInvite={isLive && Date.parse(pkg.quoteDueAt) > now}
+                  canCancel={isLive}
+                />
+              )}
               {pkg.contentUpdatedAt && (
                 <p className="mt-1 text-xs text-muted">Updated {formatDateTime(pkg.contentUpdatedAt)}</p>
               )}

@@ -15,6 +15,7 @@ import {
 import { removeFiles } from "@/lib/builder/files";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
 
 // The version of the record the form was showing (its updated_at), passed on untouched.
@@ -181,6 +182,26 @@ export async function cancelTender(_previous: ActionState, formData: FormData): 
   const { error } = await call("cancel_tender", () => ({
     p_tender_id: id(formData, "tenderId"),
     p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function inviteToPackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const companies = formData.getAll("organisationId").filter(isUuid);
+  if (companies.length === 0) return { error: "Tick at least one company." };
+  const { error } = await call("invite_to_package", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_package_id: id(formData, "packageId"),
+    p_organisation_ids: companies,
+  }));
+  return { error };
+}
+
+export async function cancelInvitation(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("cancel_invitation", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_package_id: id(formData, "packageId"),
+    p_organisation_id: id(formData, "organisationId"),
   }));
   return { error };
 }
