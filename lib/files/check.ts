@@ -3,13 +3,15 @@ import "server-only";
 import { contentMatchesName } from "@/lib/files/signatures";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const BUCKET = "tender-documents";
-
 // Reads an uploaded file and, if its contents match its name, records that it passed. The
 // database refuses to add a file that has not been recorded. A failing file is deleted.
 //
 // The caller must already have checked that this path belongs to the signed-in user.
-export async function checkUploadedFile(path: string, fileName: string): Promise<"ok" | "missing" | "rejected"> {
+export async function checkUploadedFile(
+  bucket: "tender-documents" | "quote-attachments",
+  path: string,
+  fileName: string,
+): Promise<"ok" | "missing" | "rejected"> {
   const admin = createAdminClient();
 
   // The fingerprint is read BEFORE the contents: if someone swaps the file while we look,
@@ -18,7 +20,7 @@ export async function checkUploadedFile(path: string, fileName: string): Promise
   if (error) throw new Error(`Could not check the file: ${error.message}`);
   if (!etag) return "missing";
 
-  const link = await admin.storage.from(BUCKET).createSignedUrl(path, 60);
+  const link = await admin.storage.from(bucket).createSignedUrl(path, 60);
   if (link.error) throw new Error(`Could not check the file: ${link.error.message}`);
 
   // Fetch only the bytes we need, not the whole file.
@@ -32,7 +34,7 @@ export async function checkUploadedFile(path: string, fileName: string): Promise
   });
 
   if (!passed) {
-    await admin.storage.from(BUCKET).remove([path]);
+    await admin.storage.from(bucket).remove([path]);
     return "rejected";
   }
   const recorded = await admin.rpc("record_checked_file", { p_path: path, p_etag: etag });

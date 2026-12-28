@@ -5,6 +5,12 @@ export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 // One price submission (or draft of one) from an organisation for a trade package.
 // PackageTracking says where the organisation is with the package;
 // Quote says what it actually sent. There can be many Quotes per package (revisions).
+export type QuoteAttachment = {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+};
+
 export type Quote = {
   id: string;
 
@@ -15,6 +21,7 @@ export type Quote = {
 
   amount?: number; // dollars; optional (the quote may have been priced outside TenderFlow)
   notes?: string; // internal only; optional
+  attachments: QuoteAttachment[];
 
   // Set when the quote is submitted and kept if it is later withdrawn. Missing for a DRAFT.
   submittedAt?: string; // ISO 8601 date-time

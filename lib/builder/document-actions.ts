@@ -96,7 +96,7 @@ export async function finishUpload(tenderId: string, uploadId: string): Promise<
   if (!upload.data) return { error: "Upload not found. Try again." };
 
   // Look inside the file before it can become a document.
-  const checked = await checkUploadedFile(upload.data.storage_path, upload.data.file_name);
+  const checked = await checkUploadedFile("tender-documents", upload.data.storage_path, upload.data.file_name);
   if (checked === "missing") return { error: "The file did not arrive. Try again." };
   if (checked === "rejected") {
     return { error: "That file's contents do not match its type, so it was not accepted." };

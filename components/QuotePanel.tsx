@@ -1,4 +1,6 @@
 import { ActionForm } from "@/components/ActionForm";
+import { AttachmentList } from "@/components/quotes/AttachmentList";
+import { AttachmentUpload } from "@/components/quotes/AttachmentUpload";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { discardDraft, saveQuote, withdrawQuote } from "@/lib/quotes/actions";
 import { currentQuote } from "@/lib/quotes/current";
@@ -61,14 +63,14 @@ export function QuotePanel({
             </p>
           )}
 
-          {/* key: a new form (with fresh fields) when the draft changes, appears or goes away,
-              or a quote is submitted. So the fields always match "draftUpdatedAt" below. */}
-          <ActionForm resetKey={draft?.updatedAt ?? `new-${history.length}`} success="Quote saved." action={saveQuote} className="mt-2 flex flex-col gap-3">
+          {/* resetKey: fresh fields when the saved amount or notes change, or a quote is
+              submitted. Not for an attached file, so typing is not lost then. */}
+          <ActionForm resetKey={`${draft?.amount}|${draft?.notes}|${history.length}`} success="Quote saved." action={saveQuote} className="mt-2 flex flex-col gap-3">
             <input type="hidden" name="tradePackageId" value={tradePackageId} />
             <input type="hidden" name="draftUpdatedAt" value={draft?.updatedAt ?? ""} />
             <div>
               <label htmlFor={`amount-${tradePackageId}`} className="mb-1 block text-xs text-muted">
-                Amount, AUD excluding GST (optional)
+                Amount, AUD excluding GST (or attach your quote below)
               </label>
               <input
                 id={`amount-${tradePackageId}`}
@@ -94,7 +96,8 @@ export function QuotePanel({
               />
             </div>
             <p className="text-xs text-muted">
-              Submitting sends the amount to the head contractor. Notes are never sent.
+              Submitting sends the amount and attached files to the head contractor. Notes are
+              never sent.
             </p>
             <div className="flex flex-wrap gap-2">
               {/* Two buttons, one form: the clicked button's name/value arrives as "intent". */}
@@ -106,6 +109,22 @@ export function QuotePanel({
               </button>
             </div>
           </ActionForm>
+
+          <div className="mt-4">
+            <h5 className="text-sm font-semibold">Attached files</h5>
+            {draft && <AttachmentList attachments={draft.attachments} removable />}
+            {(draft?.attachments.length ?? 0) < 5 ? (
+              // No "key": the upload creates the draft part-way through, and must not restart.
+              <AttachmentUpload tradePackageId={tradePackageId} quoteId={draft?.id} />
+            ) : (
+              <p className="mt-1 text-xs text-muted">Five files is the most a quote can have.</p>
+            )}
+            {hasSubmitted && (
+              <p className="mt-1 text-xs text-muted">
+                A revised quote does not copy earlier files. Attach everything it needs.
+              </p>
+            )}
+          </div>
 
           {draft && (
             <ActionForm action={discardDraft}>
@@ -148,6 +167,7 @@ export function QuotePanel({
                     )}
                   </div>
                   {quote.notes && <p className="mt-2 text-muted">{quote.notes}</p>}
+                  <AttachmentList attachments={quote.attachments} />
                   {quote.status === "SUBMITTED" && canRespond && (
                     // Two steps, so the effect can be explained before it happens.
                     <details className="mt-2">

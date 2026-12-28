@@ -1,3 +1,4 @@
+import { AttachmentList } from "@/components/quotes/AttachmentList";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { currentQuote } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
@@ -42,6 +43,7 @@ export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
                 </span>
               </div>
               {current && <p className="text-muted">Submitted {formatDateTime(current.submittedAt)}</p>}
+              {current && <AttachmentList attachments={current.attachments} />}
               {laterWithdrawn && (
                 <p className="font-medium text-status-closing-fg">
                   A later quote was withdrawn
@@ -61,6 +63,7 @@ export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
                         {quote.status === "WITHDRAWN"
                           ? `Withdrawn${quote.withdrawnAt ? ` ${formatDate(quote.withdrawnAt)}` : ""}`
                           : "Replaced"}
+                        <AttachmentList attachments={quote.attachments} />
                       </li>
                     ))}
                   </ul>

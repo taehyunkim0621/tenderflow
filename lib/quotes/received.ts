@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { QuoteStatus } from "@/types/quote";
+import type { QuoteAttachment, QuoteStatus } from "@/types/quote";
 
 // A quote as the head contractor sees it: no notes, never a draft.
 export type ReceivedQuote = {
@@ -11,6 +11,7 @@ export type ReceivedQuote = {
   amount?: number; // excluding GST
   submittedAt: string;
   withdrawnAt?: string;
+  attachments: QuoteAttachment[];
 };
 
 // Quotes received for one of the head contractor's own tenders, newest first.
@@ -28,6 +29,7 @@ export async function getReceivedQuotes(tenderId: string): Promise<ReceivedQuote
     amount: number | null;
     submitted_at: string;
     withdrawn_at: string | null;
+    attachments: QuoteAttachment[];
   }[];
   return rows.map((row) => ({
     id: row.quote_id,
@@ -38,5 +40,6 @@ export async function getReceivedQuotes(tenderId: string): Promise<ReceivedQuote
     amount: row.amount ?? undefined,
     submittedAt: row.submitted_at,
     withdrawnAt: row.withdrawn_at ?? undefined,
+    attachments: row.attachments,
   }));
 }

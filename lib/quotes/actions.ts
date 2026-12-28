@@ -1,6 +1,7 @@
 "use server";
 
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { removeQuoteFiles } from "@/lib/quotes/files";
 import { createClient } from "@/lib/supabase/server";
 import { refreshTrackingPages } from "@/lib/tracking/shared";
 import { isUuid } from "@/lib/uuid";
@@ -83,6 +84,14 @@ export async function discardDraft(
   const supabase = await createClient();
 
   // Only drafts: the database policy refuses to delete anything submitted.
+  // Note the draft's files first: their records disappear with the draft.
+  const files = await supabase
+    .from("quote_attachments")
+    .select("storage_path, quotes!inner ( trade_package_id, status )")
+    .eq("quotes.trade_package_id", tradePackageId)
+    .eq("quotes.status", "DRAFT");
+  if (files.error) throw new Error(`Could not discard the draft: ${files.error.message}`);
+
   const { error } = await supabase
     .from("quotes")
     .delete()
@@ -90,6 +99,7 @@ export async function discardDraft(
     .eq("trade_package_id", tradePackageId)
     .eq("status", "DRAFT");
   if (error) throw new Error(`Could not discard the draft: ${error.message}`);
+  await removeQuoteFiles(files.data.map((file) => file.storage_path));
 
   refreshTrackingPages();
   return { error: null };

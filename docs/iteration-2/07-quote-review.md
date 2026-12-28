@@ -1,6 +1,6 @@
 # Iteration 2, feature 7: quote review and comparison
 
-Status: build step 1 (view and compare amounts) is built. Steps 2 and 3 (attachments) are not. Scope: `REQUIREMENTS.md` section 20.
+Status: built (all three build steps). Scope: `REQUIREMENTS.md` section 20.
 
 ## Goal
 
@@ -30,7 +30,7 @@ Subcontractors can attach their quote as a file.
 
 ### Subcontractor
 
-- Attach files to a draft: PDF, Word, Excel or image, up to 50 MB each, five per quote.
+- Attach files to a draft (attaching the first file creates the draft if there is none): PDF, Word, Excel or image, up to 50 MB each, five per quote.
 - Attachments can be removed from a draft. After submitting they are fixed; to change them,
   submit a revised quote.
 - A note on the form: submitting sends the amount and attachments to the head contractor.

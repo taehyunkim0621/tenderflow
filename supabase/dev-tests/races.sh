@@ -84,6 +84,7 @@ call withdraw_quote "$first" 3 & sleep 1; call withdraw_quote "$second" 0; wait
 check 'two quotes withdrawn at once' "$P1" 'QUOTING with 0 submitted'
 
 old=$(add_quote "$P2" SUBMITTED 'now()'); draft=$(add_quote "$P2" DRAFT null)
+db -c "update public.quotes set amount = 1 where id = '$draft'" >/dev/null   # a quote needs an amount or a file
 call submit_quote "$draft" 3 & sleep 1; call withdraw_quote "$old" 0; wait
 check 'revision submitted while the old quote is withdrawn' "$P2" 'QUOTED with 1 submitted'
 
