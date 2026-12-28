@@ -50,14 +50,16 @@ export DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock
    ```
 
 3. Create a file called `.env.local` in the project root. `npx supabase status` prints
-   the two values.
+   the values.
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<the publishable key>
+   SUPABASE_SECRET_KEY=<the secret key>
    ```
 
-   Never commit this file or a secret key.
+   The secret key is used only by the server, to check uploaded files. It bypasses the
+   database's access rules: never give it a `NEXT_PUBLIC_` name, and never commit this file.
 
 4. Start the app, open <http://localhost:3000> and sign up. Each signup creates a new
    subcontractor company.

@@ -77,7 +77,8 @@ invited companies is left to feature 5.
 
 - Only the tender's own company can upload, and only into that tender's folder. The database
   chooses the file path, not the browser.
-- Type and size are limited by the storage bucket. File contents are not virus scanned.
+- Type and size are limited by the storage bucket, and the server checks that the contents
+  match the type (programs, scripts and macro files are refused). Not virus scanned.
 - Draft documents are visible to the owning company only.
 
 ## Build order

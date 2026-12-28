@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { removeFiles } from "@/lib/builder/files";
 import { FormError, id, optionalText, requiredText } from "@/lib/builder/form";
+import { contentTypeFor } from "@/lib/builder/upload-types";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { checkUploadedFile } from "@/lib/files/check";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/action-state";
 import { DOCUMENT_CATEGORIES } from "@/types/document";
@@ -44,6 +46,10 @@ export async function startUpload(formData: FormData): Promise<StartedUpload> {
   const revision = formData.has("documentId");
   let args: Record<string, unknown>;
   try {
+    // The browser checks this too, but a request can be made without our page.
+    if (!contentTypeFor(requiredText(formData, "fileName", "file name", 255).trim())) {
+      return { error: "Choose a PDF, PNG, JPEG, Word (.docx) or Excel (.xlsx) file." };
+    }
     args = {
       p_tender_id: id(formData, "tenderId"),
       p_label: requiredText(formData, "label", "revision", 20),
@@ -78,7 +84,25 @@ export async function startUpload(formData: FormData): Promise<StartedUpload> {
 export async function finishUpload(tenderId: string, uploadId: string): Promise<{ error: string | null }> {
   await getCurrentHeadContractor();
   const supabase = await createClient();
-  // The database checks the ids, the company and that the file really arrived.
+  // Which file is this? Row level security only returns our own company's uploads.
+  if (!isUuid(tenderId) || !isUuid(uploadId)) return { error: "Upload not found. Try again." };
+  const upload = await supabase
+    .from("document_uploads")
+    .select("storage_path, file_name")
+    .eq("id", uploadId)
+    .eq("tender_id", tenderId)
+    .maybeSingle<{ storage_path: string; file_name: string }>();
+  if (upload.error) throw new Error(`Could not finish the upload: ${upload.error.message}`);
+  if (!upload.data) return { error: "Upload not found. Try again." };
+
+  // Look inside the file before it can become a document.
+  const checked = await checkUploadedFile(upload.data.storage_path, upload.data.file_name);
+  if (checked === "missing") return { error: "The file did not arrive. Try again." };
+  if (checked === "rejected") {
+    return { error: "That file's contents do not match its type, so it was not accepted." };
+  }
+
+  // The database checks the ids, the company and that the file really arrived and passed.
   const { error } = await supabase.rpc("finish_document_upload", {
     p_tender_id: tenderId,
     p_upload_id: uploadId,

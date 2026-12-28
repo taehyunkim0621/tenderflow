@@ -53,6 +53,18 @@ end $$;
 
 set local storage.allow_delete_query = 'true';
 
+-- A stand-in for our server's file check (lib/files/check.ts): pass every stored file.
+-- Section 20 switches it off to test the database's own gate. Rolled back with everything else.
+create function pg_temp.pass_file() returns trigger language plpgsql security definer as $$
+begin
+  if new.bucket_id = 'tender-documents' then
+    perform public.record_checked_file(new.name, new.metadata ->> 'eTag');
+  end if;
+  return new;
+end $$;
+create trigger test_pass_file after insert on storage.objects
+  for each row execute function pg_temp.pass_file();
+
 -- ---- the tests -----------------------------------------------------------------------------
 do $$
 declare
@@ -64,7 +76,7 @@ declare
   d0 timestamp := date_trunc('minute', (now() + interval '1 day') at time zone 'Australia/Melbourne');
   start text := 'select upload_id || ''|'' || storage_path from public.start_document_upload(%L, ''Site plan'', ''DRAWING'', ''A'', ''plan.pdf'')';
   finish text := 'select public.finish_document_upload(%L, %L)';
-  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, ''{"mimetype":"application/pdf","size":1234}'')';
+  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, ''{"mimetype":"application/pdf","size":1234,"eTag":"e1"}'')';
   docs text := 'select (select count(*) from public.documents where tender_id = %1$L) || ''|'' || (select count(*) from public.document_revisions r join public.documents d on d.id = r.document_id where d.tender_id = %1$L) || ''|'' || (select count(*) from storage.objects where bucket_id = ''tender-documents'' and name like %1$L || ''/%%'')';
   again text := 'select upload_id || ''|'' || storage_path from public.start_revision_upload(%L, %L, %L, ''plan.pdf'')';
   remove text := 'select public.delete_document(%L, %L)';
@@ -252,7 +264,7 @@ declare
   marked text := 'select coalesce(string_agg(name, '','' order by name), ''none'') from public.trade_packages where tender_id = %L and documents_changed_at is not null';
   clear text := 'update public.trade_packages set documents_changed_at = null where tender_id = %L';
   start text := 'select upload_id || ''|'' || storage_path from public.start_document_upload(%L, ''Plan'', ''DRAWING'', ''A'', ''p.pdf'', p_package_ids => %L)';
-  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, ''{"mimetype":"application/pdf","size":1}'')';
+  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, ''{"mimetype":"application/pdf","size":1,"eTag":"e1"}'')';
   finish text := 'select public.finish_document_upload(%L, %L)';
   assign text := 'select public.edit_document(%L, %L, %L, ''DRAWING'', null, %L::uuid[], (select updated_at from public.documents where id = %L))';
 begin
@@ -294,6 +306,50 @@ begin
   perform pg_temp.try(format(put, split_part(other, '|', 2)));
   perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
   perform pg_temp.rec(11, 'a whole-tender document marks all', 'Roof,Slab', pg_temp.val(format(marked, t)));
+  perform pg_temp.as_admin();
+end $$;
+
+-- 20. The file check gate
+drop trigger test_pass_file on storage.objects;
+do $$
+declare
+  hana uuid;
+  d0 timestamp := date_trunc('minute', (now() - interval '1 hour') at time zone 'Australia/Melbourne');
+  t uuid; u record;
+  start text := 'select upload_id || ''|'' || storage_path from public.start_document_upload(%L, ''Plan'', ''DRAWING'', ''A'', %L)';
+  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, jsonb_build_object(''mimetype'', %L::text, ''size'', 1, ''eTag'', ''e1''))';
+  finish text := 'select public.finish_document_upload(%L, %L)';
+  got text; uid text; path text;
+begin
+  select id into hana from auth.users where email = 'hana@test.local';
+  perform pg_temp.as_user(hana);
+  t := pg_temp.val(format('select public.create_tender(%L, %L, 1, p_name => ''Gate'', p_suburb => ''Carlton'', p_state => ''VIC'', p_category => ''CIVIL'')', d0, d0 + interval '30 days'))::uuid;
+  perform pg_temp.rec(20, 'a program name is refused', '%document_uploads_accepted_type%', pg_temp.val(format(start, t, 'run.exe')));
+  perform pg_temp.rec(20, 'a script name is refused', '%document_uploads_accepted_type%', pg_temp.val(format(start, t, 'run.sh')));
+  perform pg_temp.rec(20, 'no ending is refused', '%document_uploads_accepted_type%', pg_temp.val(format(start, t, 'plan')));
+
+  got := pg_temp.val(format(start, t, 'plan.pdf'));
+  uid := split_part(got, '|', 1); path := split_part(got, '|', 2);
+  perform pg_temp.try(format(put, path, 'application/pdf'));
+  perform pg_temp.rec(20, 'unchecked file is refused', 'The file has not passed%', pg_temp.try(format(finish, t, uid)));
+  perform pg_temp.rec(20, 'a user cannot mark it checked', '%permission denied%', pg_temp.try(format('select public.record_checked_file(%L, ''e1'')', path)));
+  perform pg_temp.rec(20, 'or write the table', '%permission denied%', pg_temp.try(format('insert into public.checked_files values (%L, ''e1'')', path)));
+  perform pg_temp.as_admin();
+  perform public.record_checked_file(path, 'another-version');
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(20, 'a swapped file is refused', 'The file has not passed%', pg_temp.try(format(finish, t, uid)));
+  perform pg_temp.as_admin();
+  perform public.record_checked_file(path, 'e1');
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(20, 'checked file is accepted', 'OK', pg_temp.try(format(finish, t, uid)));
+
+  got := pg_temp.val(format(start, t, 'photo.png'));
+  uid := split_part(got, '|', 1); path := split_part(got, '|', 2);
+  perform pg_temp.try(format(put, path, 'application/pdf'));
+  perform pg_temp.as_admin();
+  perform public.record_checked_file(path, 'e1');
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(20, 'name and type must agree', 'That file type is not accepted%', pg_temp.try(format(finish, t, uid)));
   perform pg_temp.as_admin();
 end $$;
 
