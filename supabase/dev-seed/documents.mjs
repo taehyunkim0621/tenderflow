@@ -111,7 +111,6 @@ for (const doc of documents) {
   documentRows.push({
     id: documentId,
     tender_id: doc.tender,
-    trade_package_id: doc.pkg ?? null,
     title: doc.title,
     document_number: doc.number ?? null,
     category: doc.category,
@@ -153,5 +152,15 @@ const docResult = await supabase.from("documents").upsert(documentRows, { onConf
 if (docResult.error) { console.error("documents:", docResult.error.message); process.exit(1); }
 const revResult = await supabase.from("document_revisions").upsert(revisionRows, { onConflict: "id", ignoreDuplicates: true });
 if (revResult.error) { console.error("document_revisions:", revResult.error.message); process.exit(1); }
+// Which package each document belongs to (none = the whole tender).
+const packageRows = documents
+  .filter((doc) => doc.pkg)
+  .map((doc) => ({
+    tender_id: doc.tender,
+    document_id: `50000000-0000-4000-8000-${String(doc.n).padStart(12, "0")}`,
+    trade_package_id: doc.pkg,
+  }));
+const linkResult = await supabase.from("document_packages").upsert(packageRows, { onConflict: "document_id,trade_package_id", ignoreDuplicates: true });
+if (linkResult.error) { console.error("document_packages:", linkResult.error.message); process.exit(1); }
 
 console.log(`Dev seed: ${documentRows.length} documents, ${revisionRows.length} revisions, ${revisionRows.length} files in '${BUCKET}'.`);

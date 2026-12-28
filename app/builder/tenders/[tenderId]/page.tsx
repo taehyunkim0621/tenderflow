@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ContactForm } from "@/components/builder/ContactForm";
+import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
+import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
+import { DocumentList } from "@/components/DocumentList";
 import {
   buttonClass,
   Field,
@@ -27,6 +30,7 @@ import {
 } from "@/lib/builder/actions";
 import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { getDocumentsForTender } from "@/lib/documents";
 import {
   categoryLabels,
   formatDateTime,
@@ -65,6 +69,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
 
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
+  const documents = await getDocumentsForTender(tender.id);
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
@@ -237,6 +242,41 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         )}
       </section>
 
+      <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Documents ({documents.all.length})</h2>
+        {documents.all.length > 0 && (
+          <div className="mt-3">
+            <DocumentList
+              documents={documents.all}
+              controls={(doc) => (
+                <DocumentControls
+                  tenderId={tender.id}
+                  doc={doc}
+                  packages={tradePackages}
+                  canEdit={canEdit}
+                  canDelete={isDraft}
+                  canWithdraw={
+                    company.role === "ADMIN" && (tender.status === "OPEN" || tender.status === "CLOSED")
+                  }
+                />
+              )}
+            />
+          </div>
+        )}
+        {canEdit ? (
+          <>
+            {isLive && (
+              <p className="mt-3 text-sm text-muted">
+                Subcontractors see a new document or revision as soon as it is uploaded.
+              </p>
+            )}
+            <UploadDocumentForm tenderId={tender.id} packages={tradePackages} />
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted">Documents cannot be added to a closed or cancelled tender.</p>
+        )}
+      </section>
+
       {isDraft && (
         <section className={cardClass}>
           <h2 className="text-lg font-semibold">Publish</h2>
@@ -248,9 +288,10 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
             <details className="mt-2">
               <summary className={summaryClass}>Publish this tender</summary>
               <p className="mt-2 text-sm text-muted">
-                Subcontractors will see the project, dates, contact and trade packages. Your budget
+                Subcontractors will see the project, dates, contact, trade packages and documents. Your budget
                 stays private. A published tender cannot be unpublished or deleted: you can add
-                packages, change wording and the contact, and move times later, but not change trades.
+                packages and documents, change wording and the contact, and move times later, but not change
+                trades.
               </p>
               <ActionForm action={publishTender} className="mt-3">
                 <input type="hidden" name="tenderId" value={tender.id} />
@@ -274,7 +315,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       {isDraft && company.role === "ADMIN" && (
         <details className="mt-8">
           <summary className={summaryClass}>Delete this draft tender</summary>
-          <p className="mt-2 text-sm text-muted">This removes its packages too. It cannot be undone.</p>
+          <p className="mt-2 text-sm text-muted">This removes its packages and documents too. It cannot be undone.</p>
           <ActionForm action={deleteTender} className="mt-2">
             <input type="hidden" name="tenderId" value={tender.id} />
             <button type="submit" className={buttonClass}>Confirm delete</button>

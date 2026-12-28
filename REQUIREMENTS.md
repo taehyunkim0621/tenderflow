@@ -667,6 +667,7 @@ Each step is small, usable on its own, and tested before the next one starts.
 3. Tender lifecycle: publish, edit after publishing, close, cancel.
    Detail: `docs/iteration-2/03-tender-lifecycle.md`.
 4. Documents: upload, revisions, assignment to packages.
+   Detail: `docs/iteration-2/04-documents.md`.
 5. Subcontractor profiles, directory and invitations.
 6. Responses and quote coverage.
 7. Quote review and comparison, including quote attachments from subcontractors.

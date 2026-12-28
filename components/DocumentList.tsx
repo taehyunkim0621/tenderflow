@@ -1,8 +1,12 @@
+import type { ReactNode } from "react";
 import { documentCategoryLabels, formatDate, formatFileSize } from "@/lib/format";
 import type { DocumentRevision, DocumentWithRevisions } from "@/types/document";
 
 type DocumentListProps = {
   documents: DocumentWithRevisions[];
+  // Extra controls under each document: a function that is given the document.
+  // Only the head contractor page passes it.
+  controls?: (document: DocumentWithRevisions) => ReactNode;
 };
 
 const linkClass =
@@ -30,7 +34,7 @@ function FileLinks({ revision }: { revision: DocumentRevision }) {
 
 // A list of documents, each showing its CURRENT revision, with older revisions tucked
 // into a "show earlier revisions" section. A server component: it only displays data.
-export function DocumentList({ documents }: DocumentListProps) {
+export function DocumentList({ documents, controls }: DocumentListProps) {
   return (
     <ul className="flex flex-col gap-3">
       {documents.map((doc) => (
@@ -51,6 +55,11 @@ export function DocumentList({ documents }: DocumentListProps) {
                   {formatFileSize(doc.current.sizeBytes)}
                 </span>
               </p>
+              {doc.withdrawnAt && (
+                <p className="mt-1 text-sm font-medium text-status-closing-fg">
+                  Withdrawn {formatDate(doc.withdrawnAt)}. Subcontractors cannot see it.
+                </p>
+              )}
               {doc.current.note && (
                 <p className="mt-1 text-sm text-muted">{doc.current.note}</p>
               )}
@@ -73,8 +82,10 @@ export function DocumentList({ documents }: DocumentListProps) {
                       <span className="font-medium">Revision {revision.label}</span>
                       <span className="text-muted">
                         {" "}
-                        · {formatDate(revision.uploadedAt)} · Superseded: revision{" "}
-                        {doc.current.label} is current
+                        · {formatDate(revision.uploadedAt)} ·{" "}
+                        {revision.withdrawnAt
+                          ? `Withdrawn ${formatDate(revision.withdrawnAt)}`
+                          : `Superseded: revision ${doc.current.label} is current`}
                       </span>
                     </div>
                     <FileLinks revision={revision} />
@@ -83,6 +94,8 @@ export function DocumentList({ documents }: DocumentListProps) {
               </ul>
             </details>
           )}
+
+          {controls?.(doc)}
         </li>
       ))}
     </ul>

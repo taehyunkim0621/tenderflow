@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { showsDocumentChange } from "@/lib/tenders";
 import { MyTenderStatusBadge } from "@/components/MyTenderStatusBadge";
 import { SavedTenderList } from "@/components/SavedTenderList";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -116,6 +117,11 @@ async function MyTendersContent({
                   <td className="px-4 py-3">
                     <MyTenderStatusBadge bucket={row.bucket} />
                     {/* The status records how far you got; this says what became of the tender. */}
+                    {showsDocumentChange(row.tender, row.tradePackage) && (
+                      <span className="mt-1 block text-xs font-medium text-status-closing-fg">
+                        Documents changed {formatDate(row.tradePackage.documentsChangedAt!)}
+                      </span>
+                    )}
                     {row.tender.status === "CANCELLED" && (
                       <span className="mt-1 block text-xs font-medium text-status-closing-fg">
                         Tender cancelled

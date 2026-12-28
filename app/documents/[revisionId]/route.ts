@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
 
@@ -14,8 +14,9 @@ const LINK_LIFETIME_SECONDS = 60; // the signed link stops working after this
 export async function GET(request: NextRequest, ctx: RouteContext<"/documents/[revisionId]">) {
   const { revisionId } = await ctx.params;
 
-  // Not signed in (or not a subcontractor)? This sends them to /login.
-  await getCurrentSubcontractorId();
+  // Not signed in? This sends them to /login. Head contractors and subcontractors both use
+  // this route; which files each may have is decided by the database below.
+  await getCurrentOrganisation();
 
   // Anything that is not an id gets the same answer as a missing document.
   if (!isUuid(revisionId)) return notFound();

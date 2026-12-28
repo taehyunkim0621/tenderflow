@@ -59,12 +59,13 @@ begin
   insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
   values (a, 'authenticated', 'authenticated', 'doc-a@test.local', '{"company_name":"Doc Test Org"}', now(), now());
 
-  insert into public.documents (tender_id, trade_package_id, title, document_number, category)
-  values (t1, null, 'Architectural Drawing', 'A101', 'DRAWING') returning id into d1;           -- whole tender
-  insert into public.documents (tender_id, trade_package_id, title, category)
-  values (t1, p1, 'Electrical Specification', 'SPECIFICATION') returning id into d2;            -- one package
-  insert into public.documents (tender_id, trade_package_id, title, category)
-  values (t7, p17, 'Draft Tender Drawing', 'DRAWING') returning id into d3;                     -- draft tender
+  insert into public.documents (tender_id, title, document_number, category)
+  values (t1, 'Architectural Drawing', 'A101', 'DRAWING') returning id into d1;           -- whole tender
+  insert into public.documents (tender_id, title, category)
+  values (t1, 'Electrical Specification', 'SPECIFICATION') returning id into d2;            -- one package
+  insert into public.document_packages (tender_id, document_id, trade_package_id) values (t1, d2, p1);
+  insert into public.documents (tender_id, title, category)
+  values (t7, 'Draft Tender Drawing', 'DRAWING') returning id into d3;                     -- draft tender
 
   insert into public.document_revisions (document_id, sequence, label, file_name, content_type, size_bytes, storage_path) values
     (d1, 1, 'A', 'a101-A.pdf', 'application/pdf', 1000, 't1/d1/A.pdf'),
@@ -83,7 +84,7 @@ begin
   perform pg_temp.rec(1, 'sees all 3 revisions of a document', '3', pg_temp.val(format('select count(*)::text from public.document_revisions where document_id = %L', d1)));
   perform pg_temp.rec(1, 'does NOT see revisions of a draft tender document', '0', pg_temp.val(format('select count(*)::text from public.document_revisions where document_id = %L', d3)));
   perform pg_temp.rec(1, 'the current revision (highest sequence) is C', 'C', pg_temp.val(format('select label from public.document_revisions where document_id = %L order by sequence desc limit 1', d1)));
-  perform pg_temp.rec(1, 'a tender-wide document has no package', 'null', pg_temp.val(format('select coalesce(trade_package_id::text, ''null'') from public.documents where id = %L', d1)));
+  perform pg_temp.rec(1, 'a tender-wide document has no package', 'null', pg_temp.val(format('select coalesce(max(trade_package_id::text), ''null'') from public.document_packages where document_id = %L', d1)));
 
   -- 2. Files in the private bucket ------------------------------------------------------------
   perform pg_temp.rec(2, 'can reach a file a visible revision points at', '1', pg_temp.val($q$select count(*)::text from storage.objects where bucket_id='tender-documents' and name='t1/d1/C.pdf'$q$));
@@ -118,7 +119,7 @@ begin
   perform pg_temp.rec(5, 'a second revision with the same label', '%revisions_one_per_label%', pg_temp.try(format(rev, d1, 4, 'C', 'application/pdf', 10, 'x/d.pdf')));
   perform pg_temp.rec(5, 'a new revision with a new sequence and label', 'OK', pg_temp.try(format(rev, d1, 4, 'D', 'application/pdf', 10, 't1/d1/D.pdf')));
   perform pg_temp.rec(5, 'sequence 0', '%violates check constraint%', pg_temp.try(format(rev, d2, 0, 'Z', 'application/pdf', 10, 'x/s0.pdf')));
-  perform pg_temp.rec(5, 'a package from a different tender', '%documents_package_in_same_tender%', pg_temp.try(format('insert into public.documents (tender_id, trade_package_id, title, category) values (%L,%L,''x'',''OTHER'')', t1, p11)));
+  perform pg_temp.rec(5, 'a package from a different tender', '%violates foreign key constraint%', pg_temp.try(format('insert into public.document_packages (tender_id, document_id, trade_package_id) values (%L,%L,%L)', t1, d1, p11)));
   perform pg_temp.rec(5, 'an unknown category', 'invalid input value for enum%', pg_temp.try(format('insert into public.documents (tender_id, title, category) values (%L,''x'',''MEMO'')', t1)));
   perform pg_temp.rec(5, 'an empty title', '%violates check constraint%', pg_temp.try(format('insert into public.documents (tender_id, title, category) values (%L,''   '',''OTHER'')', t1)));
   perform pg_temp.rec(5, 'file type not on the list', '%violates check constraint%', pg_temp.try(format(rev, d2, 2, 'B', 'application/x-msdownload', 10, 'x/e.exe')));

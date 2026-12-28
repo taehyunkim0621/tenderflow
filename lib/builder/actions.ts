@@ -12,6 +12,7 @@ import {
   projectFields,
   wordingFields,
 } from "@/lib/builder/form";
+import { removeFiles } from "@/lib/builder/files";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/action-state";
@@ -185,10 +186,11 @@ export async function cancelTender(_previous: ActionState, formData: FormData): 
 }
 
 export async function deleteTender(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  const { error } = await call("delete_draft_tender", () => ({
+  const result = await call("delete_draft_tender", () => ({
     p_tender_id: id(formData, "tenderId"),
   }));
-  if (error !== null) return { error };
+  if (result.error !== null) return { error: result.error };
 
+  await removeFiles(result.data); // the database returns the tender's files
   redirect("/builder");
 }

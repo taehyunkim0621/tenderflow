@@ -176,6 +176,7 @@ type TenderRow = {
     description: string;
     quote_due_at: string;
     content_updated_at?: string | null;
+    documents_changed_at?: string | null;
     contact: ContactRow | null;
   }[];
 };
@@ -231,6 +232,7 @@ function toTenderWithDetails(row: TenderRow): TenderWithDetails {
       description: pkg.description,
       quoteDueAt: pkg.quote_due_at,
       contentUpdatedAt: pkg.content_updated_at ?? undefined,
+      documentsChangedAt: pkg.documents_changed_at ?? undefined,
       contact: toContact(pkg.contact),
     })),
   };
@@ -300,6 +302,19 @@ export function shownTenderStatus(
 ): ShownTenderStatus {
   if (isNotYetOpen(tender, now)) return "UPCOMING";
   return tender.status === "OPEN" && !isTenderOpen(tender, now) ? "CLOSED" : tender.status;
+}
+
+// Warn about changed documents only while the company could still act on it: the package is
+// taking responses, or will once the tender opens. Reopening a tender brings it back.
+export function showsDocumentChange(
+  tender: Pick<Tender, "status" | "opensAt" | "closesAt">,
+  pkg: Pick<TradePackage, "quoteDueAt" | "documentsChangedAt">,
+): boolean {
+  if (!pkg.documentsChangedAt) return false;
+  return (
+    canRespondToPackage(tender, pkg) ||
+    (isNotYetOpen(tender, Date.now()) && Date.parse(pkg.quoteDueAt) > Date.now())
+  );
 }
 
 // What to show where the closing date goes. A cancelled or early-closed tender still has its

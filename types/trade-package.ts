@@ -23,5 +23,6 @@ export type TradePackage = {
   description: string;
 
   quoteDueAt: string; // ISO 8601 date-time; never later than the tender's closesAt
+  documentsChangedAt?: string; // documents added, revised or withdrawn after publishing
   contentUpdatedAt?: string; // name or scope changed after publishing
 };

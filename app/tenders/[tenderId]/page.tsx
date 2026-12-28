@@ -29,6 +29,7 @@ import {
   closingText,
   getTenderById,
   shownTenderStatus,
+  showsDocumentChange,
 } from "@/lib/tenders";
 
 export const metadata = {
@@ -88,6 +89,9 @@ async function TenderDetail({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const shownStatus = shownTenderStatus(tender, now);
+  // ISO date-times in the same format sort as text, so the last one is the newest.
+  const changed = tradePackages.filter((pkg) => showsDocumentChange(tender, pkg));
+  const lastChange = changed.map((pkg) => pkg.documentsChangedAt!).sort().at(-1);
 
   return (
     <>
@@ -114,6 +118,14 @@ async function TenderDetail({
         <p className="mt-6 rounded-card border border-border bg-status-closing-bg p-4 text-sm font-medium text-status-closing-fg">
           {headContractor.name} cancelled this tender. It will not go ahead. Any quotes you sent
           are kept here as a record.
+        </p>
+      )}
+
+      {lastChange && (
+        <p className="mt-6 rounded-card border border-border bg-status-closing-bg p-4 text-sm font-medium text-status-closing-fg">
+          Documents changed on {formatDateTime(lastChange)} for:{" "}
+          {changed.map((pkg) => pkg.name).join(", ")}. A document may have been added, revised or
+          withdrawn, so check you have the latest before quoting.
         </p>
       )}
 
@@ -218,6 +230,11 @@ async function TenderDetail({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+                {showsDocumentChange(tender, pkg) && (
+                  <p className="mt-1 text-xs font-medium text-status-closing-fg">
+                    Documents changed {formatDateTime(pkg.documentsChangedAt!)}
+                  </p>
+                )}
                 {pkg.contentUpdatedAt && (
                   <p className="mt-1 text-xs font-medium text-status-closing-fg">
                     Updated {formatDateTime(pkg.contentUpdatedAt)}

@@ -15,21 +15,26 @@ type RevisionRow = {
   size_bytes: number;
   note: string | null;
   uploaded_at: string;
+  withdrawn_at: string | null;
 };
 
 type DocumentRow = {
   id: string;
   tender_id: string;
-  trade_package_id: string | null;
+  document_packages: { trade_package_id: string }[];
   title: string;
   document_number: string | null;
   category: DocumentCategory;
   created_at: string;
+  updated_at: string;
+  withdrawn_at: string | null;
   document_revisions: RevisionRow[];
 };
 
-// A tender's documents, split into "for the whole tender" and "for one package".
+// A tender's documents: all of them, and split into "for the whole tender" and "for one
+// package". A document in two packages appears under both.
 export type TenderDocuments = {
+  all: DocumentWithRevisions[];
   tenderWide: DocumentWithRevisions[];
   byPackageId: Map<string, DocumentWithRevisions[]>;
 };
@@ -43,8 +48,9 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
   const { data, error } = await supabase
     .from("documents")
     .select(
-      `id, tender_id, trade_package_id, title, document_number, category, created_at,
-       document_revisions ( id, document_id, sequence, label, file_name, content_type, size_bytes, note, uploaded_at )`,
+      `id, tender_id, title, document_number, category, created_at, updated_at, withdrawn_at,
+       document_packages ( trade_package_id ),
+       document_revisions ( id, document_id, sequence, label, file_name, content_type, size_bytes, note, uploaded_at, withdrawn_at )`,
     )
     .eq("tender_id", tenderId)
     .order("category")
@@ -55,30 +61,35 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
 
   if (error) throw new Error(`Could not load documents: ${error.message}`);
 
-  const result: TenderDocuments = { tenderWide: [], byPackageId: new Map() };
+  const result: TenderDocuments = { all: [], tenderWide: [], byPackageId: new Map() };
 
   for (const row of data ?? []) {
-    const [newest, ...older] = row.document_revisions.map(toRevision);
+    const revisions = row.document_revisions.map(toRevision); // newest first
+    // "Current" is the newest that has not been withdrawn, as subcontractors see it. (They
+    // never receive withdrawn ones; the head contractor does.)
+    const current = revisions.find((revision) => !revision.withdrawnAt) ?? revisions[0];
     // A document with no visible revision has nothing to show or download yet.
-    if (!newest) continue;
+    if (!current) continue;
 
     const document: DocumentWithRevisions = {
       id: row.id,
       tenderId: row.tender_id,
-      tradePackageId: row.trade_package_id ?? undefined,
+      packageIds: row.document_packages.map((link) => link.trade_package_id),
       title: row.title,
       documentNumber: row.document_number ?? undefined,
       category: row.category,
       createdAt: row.created_at,
-      current: newest,
-      earlier: older,
+      updatedAt: row.updated_at,
+      withdrawnAt: row.withdrawn_at ?? undefined,
+      current,
+      earlier: revisions.filter((revision) => revision !== current),
     };
 
-    if (document.tradePackageId) {
-      const list = result.byPackageId.get(document.tradePackageId) ?? [];
-      result.byPackageId.set(document.tradePackageId, [...list, document]);
-    } else {
-      result.tenderWide.push(document);
+    result.all.push(document);
+    if (document.packageIds.length === 0) result.tenderWide.push(document);
+    for (const packageId of document.packageIds) {
+      const list = result.byPackageId.get(packageId) ?? [];
+      result.byPackageId.set(packageId, [...list, document]);
     }
   }
   return result;
@@ -95,5 +106,6 @@ function toRevision(row: RevisionRow): DocumentRevision {
     sizeBytes: row.size_bytes,
     note: row.note ?? undefined,
     uploadedAt: row.uploaded_at,
+    withdrawnAt: row.withdrawn_at ?? undefined,
   };
 }

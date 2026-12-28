@@ -25,6 +25,7 @@ export type DocumentRevision = {
   sizeBytes: number;
   note?: string; // e.g. "Updated fire alarm layout"
   uploadedAt: string; // ISO 8601 date-time
+  withdrawnAt?: string; // hidden from subcontractors; only the head contractor still sees it
 };
 
 // The stable thing, e.g. "Architectural Drawing, A101". Its versions are its revisions.
@@ -32,13 +33,15 @@ export type Document = {
   id: string;
 
   tenderId: string; // -> Tender.id
-  // Missing = applies to the whole tender. Set = belongs to that one package.
-  tradePackageId?: string; // -> TradePackage.id
+  // Empty = applies to the whole tender. Otherwise the packages it belongs to.
+  packageIds: string[]; // -> TradePackage.id, through the document_packages table
 
   title: string;
   documentNumber?: string; // the head contractor's own reference, e.g. "A101"
   category: DocumentCategory;
   createdAt: string;
+  withdrawnAt?: string; // every revision was withdrawn
+  updatedAt: string; // the edit form sends this back, so a stale save is refused
 };
 
 // A Document together with its revisions, split the way the screen needs them.
