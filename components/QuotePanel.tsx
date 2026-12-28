@@ -1,8 +1,9 @@
 import { ActionForm } from "@/components/ActionForm";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { discardDraft, saveQuote, withdrawQuote } from "@/lib/quotes/actions";
+import { currentQuote } from "@/lib/quotes/current";
 import type { PackageTrackingStatus } from "@/types/package-tracking";
-import type { Quote, QuoteStatus } from "@/types/quote";
+import type { Quote } from "@/types/quote";
 
 type QuotePanelProps = {
   tradePackageId: string;
@@ -11,14 +12,15 @@ type QuotePanelProps = {
   canRespond: boolean; // tender open AND package not past its quote due time
 };
 
-const quoteBadges: Record<QuoteStatus, { label: string; className: string }> = {
-  DRAFT: { label: "Draft", className: "bg-surface-muted text-muted" },
-  SUBMITTED: {
-    label: "Submitted",
-    className: "bg-status-quoted-bg text-status-quoted-fg",
-  },
+// "Current" and "Replaced" are both SUBMITTED in the database; see lib/quotes/current.ts.
+const quoteBadges = {
+  CURRENT: { label: "Current", className: "bg-status-quoted-bg text-status-quoted-fg" },
+  REPLACED: { label: "Replaced", className: "bg-surface-muted text-muted" },
   WITHDRAWN: { label: "Withdrawn", className: "bg-surface-muted text-muted" },
 };
+
+const amountText = (quote: Quote) =>
+  quote.amount !== undefined ? formatCurrency(quote.amount) : "No amount recorded";
 
 const buttonClass =
   "rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted";
@@ -35,7 +37,10 @@ export function QuotePanel({
 }: QuotePanelProps) {
   const draft = quotes.find((quote) => quote.status === "DRAFT");
   const history = quotes.filter((quote) => quote.status !== "DRAFT");
-  const hasSubmitted = history.some((quote) => quote.status === "SUBMITTED");
+  const current = currentQuote(history);
+  const hasSubmitted = current !== undefined;
+  // What would take over if the current quote were withdrawn.
+  const previous = currentQuote(history.filter((quote) => quote !== current));
 
   // You can prepare quotes once you are Quoting (or Quoted, to send a revision).
   const canPrepare = canRespond && (trackingStatus === "QUOTING" || trackingStatus === "QUOTED");
@@ -50,6 +55,12 @@ export function QuotePanel({
             {hasSubmitted ? "Revised quote" : "Your quote"}
           </h4>
 
+          {draft && (
+            <p className="mt-1 text-sm font-medium text-status-closing-fg">
+              Draft only: the head contractor cannot see it until you submit.
+            </p>
+          )}
+
           {/* key: a new form (with fresh fields) when the draft changes, appears or goes away,
               or a quote is submitted. So the fields always match "draftUpdatedAt" below. */}
           <ActionForm resetKey={draft?.updatedAt ?? `new-${history.length}`} success="Quote saved." action={saveQuote} className="mt-2 flex flex-col gap-3">
@@ -57,7 +68,7 @@ export function QuotePanel({
             <input type="hidden" name="draftUpdatedAt" value={draft?.updatedAt ?? ""} />
             <div>
               <label htmlFor={`amount-${tradePackageId}`} className="mb-1 block text-xs text-muted">
-                Amount, AUD (optional)
+                Amount, AUD excluding GST (optional)
               </label>
               <input
                 id={`amount-${tradePackageId}`}
@@ -82,6 +93,9 @@ export function QuotePanel({
                 className={fieldClass}
               />
             </div>
+            <p className="text-xs text-muted">
+              Submitting sends the amount to the head contractor. Notes are never sent.
+            </p>
             <div className="flex flex-wrap gap-2">
               {/* Two buttons, one form: the clicked button's name/value arrives as "intent". */}
               <button type="submit" name="intent" value="save" className={buttonClass}>
@@ -109,7 +123,10 @@ export function QuotePanel({
           <h4 className="text-sm font-semibold">Previous quotes</h4>
           <ul className="mt-2 flex flex-col gap-2">
             {history.map((quote) => {
-              const badge = quoteBadges[quote.status];
+              const badge =
+                quoteBadges[
+                  quote.status === "WITHDRAWN" ? "WITHDRAWN" : quote === current ? "CURRENT" : "REPLACED"
+                ];
               return (
                 <li key={quote.id} className="rounded-md bg-surface-muted p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -120,7 +137,7 @@ export function QuotePanel({
                         {badge.label}
                       </span>
                       <span className="font-medium">
-                        {quote.amount !== undefined ? formatCurrency(quote.amount) : "No amount recorded"}
+                        {amountText(quote)}
                       </span>
                     </div>
                     {/* A withdrawn quote keeps the time it was originally submitted. */}
@@ -132,12 +149,25 @@ export function QuotePanel({
                   </div>
                   {quote.notes && <p className="mt-2 text-muted">{quote.notes}</p>}
                   {quote.status === "SUBMITTED" && canRespond && (
-                    <ActionForm action={withdrawQuote}>
-                      <input type="hidden" name="quoteId" value={quote.id} />
-                      <button type="submit" className="mt-2 text-xs text-muted hover:text-foreground">
+                    // Two steps, so the effect can be explained before it happens.
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-xs text-muted hover:text-foreground">
                         Withdraw this quote
-                      </button>
-                    </ActionForm>
+                      </summary>
+                      <p className="mt-1 text-xs">
+                        {quote !== current
+                          ? "Your current quote is not affected."
+                          : previous
+                            ? `Your earlier quote (${amountText(previous)}) will become current again, and the head contractor will be able to see that a later one was withdrawn.`
+                            : "You will have no submitted quote for this package."}
+                      </p>
+                      <ActionForm action={withdrawQuote}>
+                        <input type="hidden" name="quoteId" value={quote.id} />
+                        <button type="submit" className={`mt-2 ${buttonClass}`}>
+                          Confirm withdraw
+                        </button>
+                      </ActionForm>
+                    </details>
                   )}
                 </li>
               );

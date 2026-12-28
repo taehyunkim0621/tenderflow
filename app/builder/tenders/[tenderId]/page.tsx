@@ -6,6 +6,7 @@ import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import { PackageCompanies } from "@/components/builder/PackageCompanies";
+import { PackageQuotes } from "@/components/builder/PackageQuotes";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
 import {
@@ -33,6 +34,7 @@ import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { getSentInvitations } from "@/lib/directory/invitations";
 import { getPackageResponses } from "@/lib/directory/responses";
+import { getReceivedQuotes } from "@/lib/quotes/received";
 import { getDocumentsForTender } from "@/lib/documents";
 import {
   categoryLabels,
@@ -73,9 +75,10 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
-  const [invitations, responses] = await Promise.all([
+  const [invitations, responses, quotes] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
+    getReceivedQuotes(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
@@ -191,6 +194,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <span className="text-muted">Quotes due: </span>
                 <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
               </p>
+              {!isDraft && <PackageQuotes quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
               {!isDraft && (
                 <PackageCompanies
                   tenderId={tender.id}

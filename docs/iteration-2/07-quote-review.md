@@ -1,6 +1,6 @@
 # Iteration 2, feature 7: quote review and comparison
 
-Status: draft for review. Nothing here is built yet. Scope: `REQUIREMENTS.md` section 20.
+Status: build step 1 (view and compare amounts) is built. Steps 2 and 3 (attachments) are not. Scope: `REQUIREMENTS.md` section 20.
 
 ## Goal
 
