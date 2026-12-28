@@ -181,6 +181,52 @@ begin
   perform pg_temp.as_admin();
 end $$;
 
+-- 6. Who responded (feature 6)
+do $$
+declare
+  ann  uuid := '9e9e0000-0000-4000-8000-000000000001';   -- the same people as above
+  oz   uuid := '9e9e0000-0000-4000-8000-000000000003';   -- by now a head contractor too
+  hana uuid := '9e9e0000-0000-4000-8000-000000000004';
+  d0 timestamp := date_trunc('minute', (now() - interval '1 hour') at time zone 'Australia/Melbourne');
+  sue uuid := '9e9e0000-0000-4000-8000-000000000005';    -- never listed, never invited
+  t uuid; k uuid; k2 uuid; ann_org uuid; sue_org uuid;
+  track text := 'insert into public.package_trackings (organisation_id, trade_package_id, status, not_quoting_reason) values (%L, %L, %L, %L)';
+  rows text := 'select coalesce(string_agg(p.name || '':'' || r.company_name || '':'' || coalesce(r.status::text, ''-'') || '':'' || r.invited || '':'' || coalesce(r.email, ''-''), '','' order by p.name, r.company_name), ''none'') from public.list_package_responses(%L) r join public.trade_packages p on p.id = r.trade_package_id';
+begin
+  perform pg_temp.as_admin();
+  perform pg_temp.signup(sue, 'sue@test.local', '{"company_name":"Sue Steel"}');
+  select organisation_id into ann_org from public.users where id = ann;
+  select organisation_id into sue_org from public.users where id = sue;
+  perform pg_temp.as_user(hana);
+  t := pg_temp.val(format('select public.create_tender(%L, %L, 1, p_name => ''Reply Yard'', p_suburb => ''Carlton'', p_state => ''VIC'', p_category => ''CIVIL'')', d0, d0 + interval '30 days'))::uuid;
+  perform pg_temp.try(format('select public.save_package(%L, null, ''A'', ''CONCRETE'', '''', %L)', t, d0 + interval '10 days'));
+  perform pg_temp.try(format('select public.save_package(%L, null, ''B'', ''ROOFING'', '''', %L)', t, d0 + interval '10 days'));
+  select id into k from public.trade_packages where tender_id = t and name = 'A';
+  select id into k2 from public.trade_packages where tender_id = t and name = 'B';
+  perform pg_temp.as_admin();
+  update public.tenders set status = 'OPEN' where id = t;
+  perform pg_temp.as_user(hana);
+  perform pg_temp.try(format('select public.invite_to_package(%L, %L, %L::uuid[])', t, k, array[ann_org]));
+  perform pg_temp.rec(6, 'invited, no response', 'A:Ann Concrete:-:true:a@test.local', pg_temp.val(format(rows, t)));
+
+  perform pg_temp.as_user(sue);
+  perform pg_temp.try(format(track, sue_org, k2, 'INTERESTED', null));
+  perform pg_temp.as_user(ann);
+  perform pg_temp.try(format(track, ann_org, k, 'NOT_QUOTING', 'TOO_BUSY'));
+  perform pg_temp.rec(6, 'a subcontractor cannot list them', 'ERR: Only a head contractor%', pg_temp.val(format(rows, t)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(6, 'each company once; unlisted has no contact', 'A:Ann Concrete:NOT_QUOTING:true:a@test.local,B:Sue Steel:INTERESTED:false:-', pg_temp.val(format(rows, t)));
+  perform pg_temp.rec(6, 'the reason is shown', 'TOO_BUSY', pg_temp.val(format('select not_quoting_reason::text from public.list_package_responses(%L) where not_quoting_reason is not null', t)));
+  perform pg_temp.rec(6, 'no direct access to tracking', '0', pg_temp.val('select count(*) from public.package_trackings'));
+  perform pg_temp.try(format('select public.cancel_invitation(%L, %L, %L)', t, k, ann_org));
+  perform pg_temp.rec(6, 'response stays after cancelling', 'A:Ann Concrete:NOT_QUOTING:false:%', pg_temp.val(format(rows, t)));
+  perform pg_temp.as_user(oz);
+  perform pg_temp.rec(6, 'another builder gets nothing', 'none', pg_temp.val(format(rows, t)));
+  perform pg_temp.as_anon();
+  perform pg_temp.rec(6, 'visitor cannot call it', '%permission denied%', pg_temp.val(format('select count(*) from public.list_package_responses(%L)', t)));
+  perform pg_temp.as_admin();
+end $$;
+
 select n, test, pass, case when pass then '' else 'expected: ' || expected || '  got: ' || actual end as problem from res order by n, ctid;
 
 rollback;

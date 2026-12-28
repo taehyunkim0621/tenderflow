@@ -209,6 +209,10 @@ async function TenderDetail({
         <h2 className="text-lg font-semibold">
           Trade packages ({tradePackages.length})
         </h2>
+        <p className="mt-1 text-sm text-muted">
+          {headContractor.name} can see your company&apos;s name and response when you show interest,
+          quote or decline. Saved tenders and draft quotes stay private.
+        </p>
         <ul className="mt-3 flex flex-col gap-3">
           {tradePackages.map((pkg) => {
             const tracking = activity.trackingByPackageId.get(pkg.id);
