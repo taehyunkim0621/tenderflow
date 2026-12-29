@@ -1,17 +1,23 @@
+import { ActionForm } from "@/components/ActionForm";
+import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { AttachmentList } from "@/components/quotes/AttachmentList";
 import { addendaAfterQuote } from "@/lib/addenda";
 import { addendaNames } from "@/lib/addenda-names";
+import { clearSelection, selectQuote } from "@/lib/builder/actions";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { currentQuote } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
+import type { QuoteSelection } from "@/lib/selections";
 import type { Addendum } from "@/types/addendum";
 
 const price = (amount?: number) => (amount === undefined ? "No amount" : formatCurrency(amount));
 
 // One package's quotes, one line per company, lowest current price first.
-export function PackageQuotes({ quotes, addenda }: {
+export function PackageQuotes({ quotes, addenda, selection, canSelect }: {
   quotes: ReceivedQuote[];
   addenda: Addendum[]; // the tender's issued ones
+  selection?: QuoteSelection; // this package's
+  canSelect: boolean; // published and not cancelled
 }) {
   if (quotes.length === 0) return null;
 
@@ -50,6 +56,15 @@ export function PackageQuotes({ quotes, addenda }: {
           with care.
         </p>
       )}
+      {/* The chosen quote is no longer anyone's current one: say so, and let it be cleared. */}
+      {selection && !companies.some((company) => company.current?.id === selection.quoteId) && (
+        <div className="mt-1 rounded-md bg-status-closing-bg p-2 text-status-closing-fg">
+          <p className="font-medium">
+            The quote in your bid was replaced or withdrawn. Choose again below.
+          </p>
+          {canSelect && <ClearForm selection={selection} />}
+        </div>
+      )}
       <ul className="mt-1 divide-y divide-border">
         {companies.map(({ id, name, all, current, laterWithdrawn, missed, confirmed }) => {
           const others = all.filter((quote) => quote !== current);
@@ -73,6 +88,45 @@ export function PackageQuotes({ quotes, addenda }: {
                 </p>
               )}
               {current && <AttachmentList attachments={current.attachments} />}
+              {current && selection?.quoteId === current.id ? (
+                <div className="mt-1">
+                  <p className="font-medium text-status-quoted-fg">
+                    ✓ In your bid
+                    {current.amount === undefined && ` at ${price(selection.amount)}`}
+                  </p>
+                  {selection.reason && <p className="text-muted">{selection.reason}</p>}
+                  {canSelect && <ClearForm selection={selection} />}
+                </div>
+              ) : (
+                current &&
+                canSelect && (
+                  <details className="mt-1">
+                    <summary className={`inline-block cursor-pointer ${buttonClass}`}>
+                      Use in bid
+                    </summary>
+                    <ActionForm action={selectQuote} className="mt-2 flex max-w-md flex-col gap-2">
+                      <input type="hidden" name="packageId" value={current.packageId} />
+                      <input type="hidden" name="quoteId" value={current.id} />
+                      <input type="hidden" name="seenQuoteId" value={selection?.quoteId ?? ""} />
+                      {current.amount === undefined && (
+                        <label className="block">
+                          <span className="mb-1 block text-muted">
+                            Price from the files, excluding GST
+                          </span>
+                          <input name="amount" required inputMode="decimal" className={fieldClass} />
+                        </label>
+                      )}
+                      <label className="block">
+                        <span className="mb-1 block text-muted">Why this one? (private, optional)</span>
+                        <input name="reason" maxLength={500} className={fieldClass} />
+                      </label>
+                      <div>
+                        <button type="submit" className={buttonClass}>Confirm choice</button>
+                      </div>
+                    </ActionForm>
+                  </details>
+                )
+              )}
               {laterWithdrawn && (
                 <p className="font-medium text-status-closing-fg">
                   A later quote was withdrawn
@@ -103,5 +157,15 @@ export function PackageQuotes({ quotes, addenda }: {
         })}
       </ul>
     </div>
+  );
+}
+
+function ClearForm({ selection }: { selection: QuoteSelection }) {
+  return (
+    <ActionForm action={clearSelection}>
+      <input type="hidden" name="packageId" value={selection.packageId} />
+      <input type="hidden" name="seenQuoteId" value={selection.quoteId} />
+      <button type="submit" className="mt-1 text-xs underline">Remove from bid</button>
+    </ActionForm>
   );
 }

@@ -707,3 +707,78 @@ Settle each one before the feature shown in brackets.
 - Uploaded file paths must be tied to their own tender.
 - RLS hides subcontractors from head contractors, so inviting them needs a deliberate rule.
 - Team functions and page guards currently allow subcontractor organisations only.
+
+---
+
+## 21. Iteration 3: from quotes to outcome
+
+Status: **draft.** Agreed so far: the head contractor is always bidding to a client, and quote
+selection is built first. Where this differs from sections 16 and 20.3, this section applies.
+
+### 21.1 Objective
+
+A head contractor can choose the quotes behind their bid, produce a summary of it, record whether
+they won, and tell subcontractors the result. They also keep a private record of the companies
+they work with.
+
+### 21.2 The workflow
+
+```text
+Tender closes (automatically, at its closing time)
+  -> Select a preferred quote for each package     private
+  -> Add own costs and margin, export the summary  private
+  -> Submit the bid to the client                  outside TenderFlow
+  -> Record the outcome: won or lost
+  -> If won: award each package                    subcontractors are told
+```
+
+**Selecting is not awarding.** Before the client decides, a head contractor has no work to give.
+A selected quote is only the price used in the bid, and can be changed. Awarding happens after
+winning.
+
+### 21.3 Features, in order
+
+1. **Quote selection.** One preferred quote per package, with a private reason. Show which
+   packages are still uncovered, and the total. Warn if the selected quote is later revised or
+   withdrawn, or an addendum is issued after it.
+   Detail: `docs/iteration-3/01-quote-selection.md`.
+2. **Bid summary.** The selected quotes, the head contractor's own costs and margin, exclusions
+   and notes. Export for preparing the client submission. No AI: it is a calculation and a
+   template.
+3. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
+   quoted whether it was successful, without showing anyone else's name or price.
+   An up-to-date quote is awarded directly. If an addendum affecting the package was issued
+   after the quote was submitted or confirmed, the award is pending until the company accepts
+   it at that price, or declines.
+4. **Subcontractor records.** On each company: profile and contacts, history with us
+   (invitations, responses, quotes, awards), and private notes and ratings.
+5. **Email.** Invitations, addenda, outcomes, and email confirmation.
+6. **OAuth.** Google sign-in.
+
+### 21.4 Later, only if needed
+
+- **AI summary of quote attachments:** pull out inclusions and exclusions to help compare quotes.
+  A person checks the result. It would send confidential quotes to an outside AI provider.
+- **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
+
+### 21.5 Still out of scope
+
+Contracts, variations, progress claims, invoicing, payments, project scheduling, and submitting
+the bid to the client from inside TenderFlow.
+
+### 21.6 Constraints
+
+- Selections, bid figures, notes and ratings are never readable by subcontractors, enforced by
+  the database.
+- History is worked out from existing records, not copied into new ones.
+- A subcontractor learns only their own result.
+
+### 21.7 Open decisions
+
+| Decision | Recommendation |
+|---|---|
+| Can quotes be selected before the tender closes? | Yes, it is private and changeable |
+| Who can select and award? | Members select; admins award |
+| Are unsuccessful companies told when the bid is lost? | Yes |
+| Can a subcontractor decline an award? | Only one based on a quote older than an addendum (agreed) |
+| Export format | A printable page first, spreadsheet later if needed |

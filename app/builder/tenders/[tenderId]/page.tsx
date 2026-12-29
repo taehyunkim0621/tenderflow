@@ -8,6 +8,7 @@ import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import { PackageDocuments } from "@/components/builder/PackageDocuments";
 import { PackageCompanies } from "@/components/builder/PackageCompanies";
+import { SelectionSummary } from "@/components/builder/SelectionSummary";
 import { PackageQuotes } from "@/components/builder/PackageQuotes";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
@@ -33,6 +34,7 @@ import {
   updateTender,
 } from "@/lib/builder/actions";
 import { getAddenda } from "@/lib/addenda";
+import { getSelections } from "@/lib/selections";
 import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { getSentInvitations } from "@/lib/directory/invitations";
@@ -78,11 +80,12 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
-  const [invitations, responses, quotes, addenda] = await Promise.all([
+  const [invitations, responses, quotes, addenda, selections] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
     getReceivedQuotes(tender.id),
     getAddenda(tender.id),
+    getSelections(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
@@ -207,7 +210,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                   ).length
                 }
               />
-              {!isDraft && <PackageQuotes addenda={addenda.issued} quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
+              {!isDraft && <PackageQuotes addenda={addenda.issued} selection={selections.find((s) => s.packageId === pkg.id)} canSelect={tender.status !== "CANCELLED"} quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
               {!isDraft && (
                 <PackageCompanies
                   tenderId={tender.id}
@@ -275,6 +278,15 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           </div>
         )}
       </section>
+
+      {!isDraft && tender.status !== "CANCELLED" && (
+        <SelectionSummary
+          packages={tradePackages}
+          quotes={quotes}
+          selections={selections}
+          addenda={addenda.issued}
+        />
+      )}
 
       {!isDraft && (
         <AddendaSection

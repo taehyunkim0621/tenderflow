@@ -32,6 +32,17 @@ export function optionalDollars(formData: FormData, name: string, label: string)
   return Number(cleaned);
 }
 
+// A price typed from a quote's files: "$485,000.50" -> "485000.50"; "" -> null. Kept as text
+// so cents are never rounded.
+export function optionalAmount(formData: FormData, name: string) {
+  const cleaned = text(formData, name).replace(/[\s$,]/g, "");
+  if (!cleaned) return null;
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(cleaned) || Number(cleaned) === 0) {
+    throw new FormError("Enter the price as a number above zero, like 485000.50.");
+  }
+  return cleaned;
+}
+
 // The value of <input type="datetime-local">: "2027-02-01T17:00", with no time zone. It is
 // passed on as written; the database reads it as Melbourne time.
 export function dateTime(formData: FormData, name: string, label: string) {

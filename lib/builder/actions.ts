@@ -8,6 +8,8 @@ import {
   dateTime,
   FormError,
   id,
+  optionalAmount,
+  optionalText,
   optionalDollars,
   packageFields,
   projectFields,
@@ -255,4 +257,28 @@ export async function removeAddendumFile(_previous: ActionState, formData: FormD
   if (result.error !== null) return { error: result.error };
   await removeFiles(result.data);
   return { error: null };
+}
+
+// The selection the page was showing, so a colleague's choice is not silently replaced.
+function seenQuote(formData: FormData) {
+  return formData.get("seenQuoteId") ? id(formData, "seenQuoteId") : null;
+}
+
+export async function selectQuote(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("select_quote", () => ({
+    p_trade_package_id: id(formData, "packageId"),
+    p_quote_id: id(formData, "quoteId"),
+    p_amount: optionalAmount(formData, "amount"),
+    p_reason: optionalText(formData, "reason").slice(0, 500),
+    p_seen_quote_id: seenQuote(formData),
+  }));
+  return { error };
+}
+
+export async function clearSelection(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("clear_selection", () => ({
+    p_trade_package_id: id(formData, "packageId"),
+    p_seen_quote_id: seenQuote(formData),
+  }));
+  return { error };
 }
