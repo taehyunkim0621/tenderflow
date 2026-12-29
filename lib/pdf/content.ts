@@ -4,8 +4,9 @@ import { textOn } from "@/lib/brand";
 import type { CompanyProfile, KeyPerson, PastProject } from "@/lib/company";
 import type { CompanyDocument } from "@/lib/company-documents";
 import { formatCurrency, formatDate, tradeLabels } from "@/lib/format";
+import type { Attachment } from "@/lib/pdf/attachments";
 import type { ProposalSection } from "@/lib/proposal-sections";
-import type { Proposal } from "@/lib/proposals";
+import type { Proposal, ProposalFile } from "@/lib/proposals";
 import type { TradePackage } from "@/types/trade-package";
 
 // Everything that will be printed, and NOTHING else. It is built on the server and handed to
@@ -30,9 +31,10 @@ export type ProposalContent = {
   projects: { name: string; details: string; description: string }[];
   subcontractors: { trade: string; company: string; value?: string }[];
   insurances: { name: string; number: string; cover: string; expires: string }[];
+  attachments: Attachment[]; // ticked certificates, then the proposal's files, in order
 };
 
-export function proposalContent({ companyName, profile, project, proposal, totals, bid, tradePackages, people, projects, documents, colour, logoUrl }: {
+export function proposalContent({ companyName, profile, project, proposal, totals, bid, tradePackages, people, projects, documents, files, colour, logoUrl }: {
   companyName: string;
   profile: CompanyProfile;
   project: { name: string; suburb: string; state: string };
@@ -43,6 +45,7 @@ export function proposalContent({ companyName, profile, project, proposal, total
   people: KeyPerson[];
   projects: PastProject[];
   documents: CompanyDocument[];
+  files: ProposalFile[];
   colour: string;
   logoUrl?: string;
 }): ProposalContent {
@@ -108,5 +111,11 @@ export function proposalContent({ companyName, profile, project, proposal, total
         cover: d.sumInsured === undefined ? "" : money(d.sumInsured),
         expires: d.expiryDate ? formatDate(d.expiryDate) : "",
       })),
+    // Attached even if the insurances summary section is unticked. A line with no file is
+    // left out; the checks on the page say so.
+    attachments: [
+      ...documents.filter((d) => proposal.documentIds.includes(d.id)).map((d) => ({ title: d.name, url: d.url })),
+      ...files.map((file) => ({ title: file.title, url: file.url })),
+    ].filter((a): a is Attachment => Boolean(a.url)),
   };
 }

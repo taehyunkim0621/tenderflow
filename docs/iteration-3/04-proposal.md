@@ -1,6 +1,6 @@
 # Proposal
 
-Status: **agreed.** Steps 1 to 3 of the build order are built, not yet released.
+Status: **agreed.** Steps 1 to 4 of the build order are built, not yet released.
 
 ## The problem
 
@@ -76,6 +76,15 @@ must not learn these details from them.
 - The checks update as the user types and ticks, and turn green when all pass. Quoting still
   being open is a note, not a check.
 - Files can be reordered. They go at the end of the PDF.
+
+## Attachments
+
+Ticked certificates come first (even if the insurances section is unticked), then the proposal's
+files in their order. PDFs and pictures are joined on. Each attached page is fitted onto A4
+and given the same footer and page numbering,
+and the first page of each gets a heading in the brand colour. Word and Excel files, and protected PDFs,
+cannot be: the page names them after creating the PDF so they are sent separately. A line with no
+file is left out. If a download fails, no PDF is made.
 
 ## Build order
 

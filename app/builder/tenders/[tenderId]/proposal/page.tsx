@@ -132,6 +132,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
           people,
           projects,
           documents,
+          files,
           colour: branding.colour ?? DEFAULT_BRAND_COLOUR,
           logoUrl: branding.logo?.url,
         })}
@@ -204,7 +205,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
 
         <section className={cardClass}>
           <h2 className="text-lg font-semibold">Files for this proposal ({files.length})</h2>
-          <p className="mt-1 text-muted">Added to the end of your PDF in the order shown; the arrows change it. These save straight away.</p>
+          <p className="mt-1 text-muted">PDFs and pictures are added to the end of your PDF in the order shown; the arrows change it. Send Word and Excel files separately. These save straight away.</p>
           <ProposalFiles tenderId={tenderId} files={files} />
         </section>
 

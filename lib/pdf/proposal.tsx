@@ -1,5 +1,6 @@
 import { Document, Font, Image, Page, pdf, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
+import { addAttachments, loadAttachments, type Skipped } from "@/lib/pdf/attachments";
 import type { ProposalContent } from "@/lib/pdf/content";
 import { proposalSectionLabels, type ProposalSection } from "@/lib/proposal-sections";
 
@@ -30,6 +31,9 @@ const styles = StyleSheet.create({
   page: { fontFamily: "Liberation", padding: "20mm 18mm 24mm", fontSize: 10.5, color: INK },
   h2: { fontSize: 19, fontWeight: "bold" },
   h2bar: { width: "30mm", height: 6, marginTop: 5, marginBottom: 18 },
+  attachmentHead: { position: "absolute", top: "8mm", left: "18mm", right: "18mm" },
+  attachmentTitle: { fontSize: 14, fontWeight: "bold", maxLines: 1, textOverflow: "ellipsis" },
+  attachmentBar: { width: "30mm", height: 5, marginTop: 5 },
   h3: { fontSize: 11.5, fontWeight: "bold", marginTop: 14, marginBottom: 6 },
   text: { fontSize: 10.5, lineHeight: 1.5 },
   paragraph: { fontSize: 10.5, lineHeight: 1.5, marginBottom: 9 },
@@ -38,7 +42,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", padding: "7 8", borderBottom: `1 solid ${LINE}` },
   total: { flexDirection: "row", justifyContent: "space-between", padding: "9 8", fontSize: 12.5, fontWeight: "bold" },
   card: { border: `1 solid ${LINE}`, padding: 11, marginBottom: 10 },
-  foot: { position: "absolute", bottom: "10mm", left: "18mm", right: "18mm", flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: "#777777" },
+  foot: { position: "absolute", bottom: "10mm", left: "18mm", right: "18mm", fontSize: 8, color: "#777777" },
 });
 
 // The user's typing, with its blank lines kept as paragraphs.
@@ -147,8 +151,57 @@ function body(section: ProposalSection, c: ProposalContent): ReactNode {
   }
 }
 
+// The same footer on our pages and on attached ones. "fixed" repeats it on every page a long
+// section runs onto. Page numbers are added later, once the attached pages can be counted.
+function Footer({ content: c }: { content: ProposalContent }) {
+  return (
+    <View style={styles.foot} fixed>
+      <Text>{c.companyName} | {c.projectName}</Text>
+    </View>
+  );
+}
+
+// Empty pages carrying only a footer, or a heading and footer, laid over the attached pages.
+function Overlays({ content: c, titles }: { content: ProposalContent; titles: string[] }) {
+  const headings = [null, ...titles.map((title, i) => `Attachment ${i + 1}: ${title}`)];
+  return (
+    <Document>
+      {headings.flatMap((heading, i) =>
+        (["portrait", "landscape"] as const).map((orientation) => (
+          <Page key={`${i}-${orientation}`} size="A4" orientation={orientation} style={styles.page}>
+            {heading ? (
+              <View style={styles.attachmentHead}>
+                <Text style={[styles.attachmentTitle, { color: onWhite(c) }]}>{heading}</Text>
+                <View style={[styles.attachmentBar, { backgroundColor: c.colour }]} />
+              </View>
+            ) : null}
+            <Footer content={c} />
+          </Page>
+        )),
+      )}
+    </Document>
+  );
+}
+
 // <Page>, <View> and <Text> are the PDF versions of <div> and <p>.
-function Proposal({ content: c }: { content: ProposalContent }) {
+function Proposal({ content: c, attached }: { content: ProposalContent; attached: string[] }) {
+  const pages: { key: string; content: ReactNode }[] = c.sections.flatMap((section) => {
+    const content = body(section, c);
+    if (!content) return [];
+    return [{
+      key: section as string,
+      content: (
+        <View>
+          <Text style={[styles.h2, { color: onWhite(c) }]}>{proposalSectionLabels[section]}</Text>
+          <View style={[styles.h2bar, { backgroundColor: c.colour }]} />
+          {content}
+        </View>
+      ),
+    }];
+  });
+  // With no sections there is still somewhere to list the attachments.
+  if (pages.length === 0 && attached.length > 0) pages.push({ key: "ATTACHMENTS", content: null });
+
   return (
     <Document title={`${c.projectName} proposal`} author={c.companyName}>
       <Page size="A4" style={[styles.cover, { backgroundColor: c.colour, color: c.textOnColour }]}>
@@ -170,22 +223,19 @@ function Proposal({ content: c }: { content: ProposalContent }) {
         </Text>
       </Page>
 
-      {c.sections.map((section) => {
-        const content = body(section, c);
-        if (!content) return null;
-        return (
-          <Page key={section} size="A4" style={styles.page}>
-            <Text style={[styles.h2, { color: onWhite(c) }]}>{proposalSectionLabels[section]}</Text>
-            <View style={[styles.h2bar, { backgroundColor: c.colour }]} />
-            {content}
-            {/* "fixed" repeats this on every page a long section runs onto. */}
-            <View style={styles.foot} fixed>
-              <Text>{c.companyName} | {c.projectName}</Text>
-              <Text render={({ pageNumber, totalPages }) => `${pageNumber} of ${totalPages}`} />
+      {pages.map(({ key, content }, i) => (
+        <Page key={key} size="A4" style={styles.page}>
+          {content}
+          {/* The list of what follows goes at the end of the last section. */}
+          {i === pages.length - 1 && attached.length > 0 ? (
+            <View wrap={false} style={{ marginTop: 24 }}>
+              <Text style={[styles.h3, { color: onWhite(c) }]}>Attachments</Text>
+              {attached.map((title, n) => <Text key={n} style={styles.text}>{n + 1}. {title}</Text>)}
             </View>
-          </Page>
-        );
-      })}
+          ) : null}
+          <Footer content={c} />
+        </Page>
+      ))}
     </Document>
   );
 }
@@ -203,7 +253,12 @@ async function asDataUrl(url: string): Promise<string> {
   });
 }
 
-export async function createProposalPdf(content: ProposalContent): Promise<Blob> {
+// "skipped" is what the user must send separately, so the page can tell them.
+export async function createProposalPdf(content: ProposalContent): Promise<{ blob: Blob; skipped: Skipped[] }> {
   const logoUrl = content.logoUrl && (await asDataUrl(content.logoUrl));
-  return pdf(<Proposal content={{ ...content, logoUrl }} />).toBlob();
+  const { loaded, skipped } = await loadAttachments(content.attachments);
+  const titles = loaded.map((a) => a.title);
+  const styled = await pdf(<Proposal content={{ ...content, logoUrl }} attached={titles} />).toBlob();
+  const overlays = await pdf(<Overlays content={content} titles={titles} />).toBlob();
+  return { blob: await addAttachments(styled, loaded, overlays), skipped };
 }
