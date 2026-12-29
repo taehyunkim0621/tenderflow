@@ -203,6 +203,7 @@ begin
   select id into doc from public.documents where tender_id = t;
   perform pg_temp.rec(4, 'no delete once published', 'Only a draft%', pg_temp.try(format(remove, t, doc)));
   perform pg_temp.rec(4, 'member cannot withdraw', 'Only an admin%', pg_temp.try(format(pull, t, doc, null)));
+  perform pg_temp.try(format('select public.save_addendum(%L, ''Change'', ''What changed'')', t));
   other := pg_temp.val(format(again, t, doc, 'B'));
   path := split_part(other, '|', 2);
   perform pg_temp.try(format(put, path));
@@ -210,6 +211,10 @@ begin
   other := pg_temp.val(format(start, t));
   perform pg_temp.try(format(put, split_part(other, '|', 2)));
   perform pg_temp.rec(4, 'and a new document', 'OK', pg_temp.try(format(finish, t, split_part(other, '|', 1))));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(4, 'nothing shows before issue', '1|1|1', pg_temp.val(format(docs, t)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.try(format('select public.issue_addendum(%1$L, id, updated_at) from public.addenda where tender_id = %1$L and issued_at is null', t));
   perform pg_temp.as_user(sam);
   perform pg_temp.rec(4, 'subcontractor sees both at once', '2|3|3', pg_temp.val(format(docs, t)));
   perform pg_temp.rec(4, 'subcontractor cannot withdraw', 'Only a head contractor%', pg_temp.try(format(pull, t, doc, null)));
@@ -231,6 +236,7 @@ begin
   perform pg_temp.as_user(sam);
   perform pg_temp.rec(9, 'subcontractor no longer sees it at all', '1|1|1', pg_temp.val(format(docs, t)));
   perform pg_temp.as_user(mo);
+  perform pg_temp.try(format('select public.save_addendum(%L, ''Change'', ''What changed'')', t));
   perform pg_temp.rec(9, 'no revision of a withdrawn document', 'This document was withdrawn%', pg_temp.try(format(again, t, doc, 'C')));
   perform pg_temp.rec(9, 'no edit of a withdrawn document', 'A withdrawn document%', pg_temp.try(format(assign, t, doc, 'x', '{}', now())));
 
@@ -290,9 +296,13 @@ begin
   perform pg_temp.as_admin();
   execute format(clear, t);
   perform pg_temp.as_user(mo);
+  perform pg_temp.try(format('select public.save_addendum(%L, ''Change'', ''What changed'')', t));
   other := pg_temp.val(format(start, t, array[p1]));
   perform pg_temp.try(format(put, split_part(other, '|', 2)));
   perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  perform pg_temp.rec(11, 'an unissued file marks nothing', 'none', pg_temp.val(format(marked, t)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.try(format('select public.issue_addendum(%1$L, id, updated_at) from public.addenda where tender_id = %1$L and issued_at is null', t));
   perform pg_temp.rec(11, 'a new document marks its package', 'Slab', pg_temp.val(format(marked, t)));
   perform pg_temp.as_admin();
   execute format(clear, t);
@@ -302,10 +312,88 @@ begin
   perform pg_temp.as_admin();
   execute format(clear, t);
   perform pg_temp.as_user(mo);
+  perform pg_temp.try(format('select public.save_addendum(%L, ''Change'', ''What changed'')', t));
   other := pg_temp.val(format(start, t, '{}'));
   perform pg_temp.try(format(put, split_part(other, '|', 2)));
   perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.try(format('select public.issue_addendum(%1$L, id, updated_at) from public.addenda where tender_id = %1$L and issued_at is null', t));
   perform pg_temp.rec(11, 'a whole-tender document marks all', 'Roof,Slab', pg_temp.val(format(marked, t)));
+  perform pg_temp.as_admin();
+end $$;
+
+-- 12. Files waiting in a draft addendum
+do $$
+declare
+  hana uuid := '8d8d0000-0000-4000-8000-000000000001';  -- the same people as above
+  mo   uuid := '8d8d0000-0000-4000-8000-000000000002';
+  ben  uuid := '8d8d0000-0000-4000-8000-000000000003';
+  sam  uuid := '8d8d0000-0000-4000-8000-000000000004';
+  d0 timestamp := date_trunc('minute', (now() + interval '1 day') at time zone 'Australia/Melbourne');
+  t uuid; p1 uuid; p2 uuid; doc uuid; roof_rev uuid; add uuid; other text; roof_path text;
+  start text := 'select upload_id || ''|'' || storage_path from public.start_document_upload(%L, %L, ''DRAWING'', ''A'', ''p.pdf'', p_package_ids => %L)';
+  again text := 'select upload_id || ''|'' || storage_path from public.start_revision_upload(%L, %L, %L, ''p.pdf'')';
+  put text := 'insert into storage.objects (bucket_id, name, metadata) values (''tender-documents'', %L, ''{"mimetype":"application/pdf","size":1,"eTag":"e1"}'')';
+  finish text := 'select public.finish_document_upload(%L, %L)';
+  docs text := 'select (select count(*) from public.documents where tender_id = %1$L) || ''|'' || (select count(*) from public.document_revisions r join public.documents d on d.id = r.document_id where d.tender_id = %1$L) || ''|'' || (select count(*) from storage.objects where bucket_id = ''tender-documents'' and name like %1$L || ''/%%'')';
+  issue text := 'select public.issue_addendum(%1$L, %2$L, (select updated_at from public.addenda where id = %2$L))';
+  drop_file text := 'select array_to_string(public.remove_addendum_file(%L, %L), '','')';
+  marked text := 'select coalesce(string_agg(name, '','' order by name), ''none'') from public.trade_packages where tender_id = %L and documents_changed_at is not null';
+begin
+  perform pg_temp.as_user(mo);
+  t := pg_temp.val(format('select public.create_tender(%L, %L, 1, p_name => ''Addendum Yard'', p_suburb => ''Carlton'', p_state => ''VIC'', p_category => ''CIVIL'')', d0, d0 + interval '30 days'))::uuid;
+  perform pg_temp.try(format('select public.save_package(%L, null, ''Slab'', ''CONCRETE'', '''', %L)', t, d0 + interval '10 days'));
+  perform pg_temp.try(format('select public.save_package(%L, null, ''Roof'', ''ROOFING'', '''', %L)', t, d0 + interval '10 days'));
+  select id into p1 from public.trade_packages where tender_id = t and name = 'Slab';
+  select id into p2 from public.trade_packages where tender_id = t and name = 'Roof';
+  other := pg_temp.val(format(start, t, 'Slab plan', array[p1]));
+  perform pg_temp.try(format(put, split_part(other, '|', 2)));
+  perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  select id into doc from public.documents where tender_id = t;
+  perform pg_temp.as_admin();
+  update public.tenders set status = 'OPEN' where id = t;
+
+  perform pg_temp.as_user(mo);
+  perform pg_temp.rec(12, 'no draft addendum: no upload', 'ERR: This tender is published%', pg_temp.val(format(again, t, doc, 'B')));
+  add := pg_temp.val(format('select public.save_addendum(%L, ''Slab change'', ''Thicker'', %L)', t, array[p1]))::uuid;
+  other := pg_temp.val(format(again, t, doc, 'B'));
+  perform pg_temp.try(format(put, split_part(other, '|', 2)));
+  perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  other := pg_temp.val(format(start, t, 'Roof plan', array[p2]));
+  roof_path := split_part(other, '|', 2);
+  perform pg_temp.try(format(put, roof_path));
+  perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  select r.id into roof_rev from public.document_revisions r where r.storage_path = roof_path;
+  perform pg_temp.rec(12, 'company sees the waiting files', '2|3|3', pg_temp.val(format(docs, t)));
+  perform pg_temp.rec(12, 'one waiting file per document', 'ERR: This document already has a file waiting%', pg_temp.val(format(again, t, doc, 'C')));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(12, 'subcontractor sees neither', '1|1|1', pg_temp.val(format(docs, t)));
+  perform pg_temp.as_user(ben);
+  perform pg_temp.rec(12, 'another builder sees neither', '1|1|1', pg_temp.val(format(docs, t)));
+  perform pg_temp.rec(12, 'or removes one', 'ERR: Tender not found%', pg_temp.val(format(drop_file, t, roof_rev)));
+
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(12, 'no whole withdraw while one waits', 'A new revision is waiting%', pg_temp.try(format('select public.withdraw_document(%L, %L)', t, doc)));
+  perform pg_temp.rec(12, 'a file outside the addendum''s packages', '"Roof plan" applies to more packages%', pg_temp.try(format(issue, t, add)));
+  perform pg_temp.as_user(mo);
+  perform pg_temp.rec(12, 'member removes it', roof_path, pg_temp.val(format(drop_file, t, roof_rev)));
+  perform pg_temp.rec(12, 'its new document goes too', '1|2|3', pg_temp.val(format(docs, t)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(12, 'nothing marked yet', 'none', pg_temp.val(format(marked, t)));
+  perform pg_temp.rec(12, 'now it issues', '1', pg_temp.val(format(issue, t, add)));
+  perform pg_temp.rec(12, 'and marks the package', 'Slab', pg_temp.val(format(marked, t)));
+  perform pg_temp.rec(12, 'an issued file cannot be removed', 'ERR: That file is not in the draft%', pg_temp.val(format(drop_file, t, (select id from public.document_revisions where document_id = doc and label = 'B'))));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(12, 'subcontractor now sees revision B', '1|2|2', pg_temp.val(format(docs, t)));
+
+  perform pg_temp.as_user(mo);
+  add := pg_temp.val(format('select public.save_addendum(%L, ''Again'', ''More'')', t))::uuid;
+  other := pg_temp.val(format(start, t, 'Extra', '{}'));
+  roof_path := split_part(other, '|', 2);
+  perform pg_temp.try(format(put, roof_path));
+  perform pg_temp.try(format(finish, t, split_part(other, '|', 1)));
+  perform pg_temp.rec(12, 'discarding returns its files', roof_path, pg_temp.val(format('select array_to_string(public.discard_addendum(%L, %L), '','')', t, add)));
+  perform pg_temp.rec(12, 'and removes its records', '1|2', pg_temp.val(format('select (select count(*) from public.documents where tender_id = %1$L) || ''|'' || (select count(*) from public.document_revisions where document_id = %2$L)', t, doc)));
   perform pg_temp.as_admin();
 end $$;
 

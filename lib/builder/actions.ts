@@ -238,9 +238,21 @@ export async function issueAddendum(_previous: ActionState, formData: FormData):
 }
 
 export async function discardAddendum(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  const { error } = await call("discard_addendum", () => ({
+  const result = await call("discard_addendum", () => ({
     p_tender_id: id(formData, "tenderId"),
     p_addendum_id: id(formData, "addendumId"),
   }));
-  return { error };
+  if (result.error !== null) return { error: result.error };
+  await removeFiles(result.data); // the database returns the draft's files
+  return { error: null };
+}
+
+export async function removeAddendumFile(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await call("remove_addendum_file", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_revision_id: id(formData, "revisionId"),
+  }));
+  if (result.error !== null) return { error: result.error };
+  await removeFiles(result.data);
+  return { error: null };
 }

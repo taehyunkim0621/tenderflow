@@ -16,6 +16,8 @@ type RevisionRow = {
   note: string | null;
   uploaded_at: string;
   withdrawn_at: string | null;
+  addendum_id: string | null;
+  addendum: { issued_at: string | null } | null;
 };
 
 type DocumentRow = {
@@ -37,6 +39,20 @@ export type TenderDocuments = {
   all: DocumentWithRevisions[];
   tenderWide: DocumentWithRevisions[];
   byPackageId: Map<string, DocumentWithRevisions[]>;
+  // Files that arrived in an ISSUED addendum, by addendum id.
+  byAddendumId: Map<string, AddendumFile[]>;
+  // Files waiting in the draft addendum: only ever filled for the owning company. They are
+  // in none of the lists above.
+  pending: AddendumFile[];
+  // The newest revision of each document.
+  currentRevisionIds: Set<string>;
+};
+
+export type AddendumFile = {
+  documentId: string;
+  title: string;
+  packageIds: string[];
+  revision: DocumentRevision;
 };
 
 // Loads every document of one tender with all its revisions, in a single request.
@@ -50,7 +66,7 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
     .select(
       `id, tender_id, title, document_number, category, created_at, updated_at, withdrawn_at,
        document_packages ( trade_package_id ),
-       document_revisions ( id, document_id, sequence, label, file_name, content_type, size_bytes, note, uploaded_at, withdrawn_at )`,
+       document_revisions ( id, document_id, sequence, label, file_name, content_type, size_bytes, note, uploaded_at, withdrawn_at, addendum_id, addendum:addenda ( issued_at ) )`,
     )
     .eq("tender_id", tenderId)
     .order("category")
@@ -61,10 +77,31 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
 
   if (error) throw new Error(`Could not load documents: ${error.message}`);
 
-  const result: TenderDocuments = { all: [], tenderWide: [], byPackageId: new Map() };
+  const result: TenderDocuments = {
+    all: [],
+    tenderWide: [],
+    byPackageId: new Map(),
+    byAddendumId: new Map(),
+    pending: [],
+    currentRevisionIds: new Set(),
+  };
 
   for (const row of data ?? []) {
-    const revisions = row.document_revisions.map(toRevision); // newest first
+    const packageIds = row.document_packages.map((link) => link.trade_package_id);
+    const revisions: DocumentRevision[] = []; // newest first, without those in a draft
+    for (const revisionRow of row.document_revisions) {
+      const revision = toRevision(revisionRow);
+      const file = { documentId: row.id, title: row.title, packageIds, revision };
+      if (revision.addendumId && !revisionRow.addendum?.issued_at) {
+        result.pending.push(file);
+        continue;
+      }
+      revisions.push(revision);
+      if (revision.addendumId && !revision.withdrawnAt) {
+        const list = result.byAddendumId.get(revision.addendumId) ?? [];
+        result.byAddendumId.set(revision.addendumId, [...list, file]);
+      }
+    }
     // "Current" is the newest that has not been withdrawn, as subcontractors see it. (They
     // never receive withdrawn ones; the head contractor does.)
     const current = revisions.find((revision) => !revision.withdrawnAt) ?? revisions[0];
@@ -74,7 +111,7 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
     const document: DocumentWithRevisions = {
       id: row.id,
       tenderId: row.tender_id,
-      packageIds: row.document_packages.map((link) => link.trade_package_id),
+      packageIds,
       title: row.title,
       documentNumber: row.document_number ?? undefined,
       category: row.category,
@@ -86,6 +123,7 @@ export async function getDocumentsForTender(tenderId: string): Promise<TenderDoc
     };
 
     result.all.push(document);
+    result.currentRevisionIds.add(current.id);
     if (document.packageIds.length === 0) result.tenderWide.push(document);
     for (const packageId of document.packageIds) {
       const list = result.byPackageId.get(packageId) ?? [];
@@ -107,5 +145,6 @@ function toRevision(row: RevisionRow): DocumentRevision {
     note: row.note ?? undefined,
     uploadedAt: row.uploaded_at,
     withdrawnAt: row.withdrawn_at ?? undefined,
+    addendumId: row.addendum_id ?? undefined,
   };
 }

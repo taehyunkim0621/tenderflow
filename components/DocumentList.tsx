@@ -14,7 +14,7 @@ const linkClass =
 
 // Plain links to our download route. A link must be a GET request, so this is not a form.
 // "View" opens a new tab; "Download" saves the file.
-function FileLinks({ revision }: { revision: DocumentRevision }) {
+export function FileLinks({ revision }: { revision: DocumentRevision }) {
   return (
     <div className="flex shrink-0 gap-2">
       <a

@@ -26,6 +26,7 @@ export type DocumentRevision = {
   note?: string; // e.g. "Updated fire alarm layout"
   uploadedAt: string; // ISO 8601 date-time
   withdrawnAt?: string; // hidden from subcontractors; only the head contractor still sees it
+  addendumId?: string; // the addendum it arrived in, if any
 };
 
 // The stable thing, e.g. "Architectural Drawing, A101". Its versions are its revisions.

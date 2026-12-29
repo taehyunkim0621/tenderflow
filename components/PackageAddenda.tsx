@@ -1,0 +1,41 @@
+import { AddendumFiles } from "@/components/AddendumFiles";
+import type { AddendumFile } from "@/lib/documents";
+import { formatDateTime } from "@/lib/format";
+import type { Addendum } from "@/types/addendum";
+
+// The addenda affecting one package, folded into a single box. <details> is plain HTML
+// that opens and closes by itself, so this needs no JavaScript of ours.
+export function PackageAddenda({ packageId, addenda, files, currentRevisionIds }: {
+  packageId: string;
+  addenda: Addendum[]; // the ones affecting this package, newest first
+  files: Map<string, AddendumFile[]>; // by addendum id
+  currentRevisionIds: Set<string>;
+}) {
+  if (addenda.length === 0) return null;
+  return (
+    <details className="mt-3 rounded-md border border-status-closing-fg/40">
+      <summary className="cursor-pointer rounded-md bg-status-closing-bg px-3 py-2 text-sm font-medium text-status-closing-fg">
+        {addenda.length === 1 ? "1 addendum" : `${addenda.length} addenda`} for this package
+        <span className="font-normal"> · latest {formatDateTime(addenda[0].issuedAt!)}</span>
+      </summary>
+      <ul className="divide-y divide-border px-3">
+        {addenda.map((addendum) => (
+          <li key={addendum.id} className="py-3">
+            <p className="text-sm font-semibold">
+              Addendum {addendum.number}: {addendum.title}
+            </p>
+            <p className="text-xs text-muted">Issued {formatDateTime(addendum.issuedAt!)}</p>
+            <p className="mt-1 text-sm whitespace-pre-line">{addendum.description}</p>
+            <AddendumFiles
+              // Only the files meant for this package, or for the whole tender.
+              files={(files.get(addendum.id) ?? []).filter(
+                (file) => file.packageIds.length === 0 || file.packageIds.includes(packageId),
+              )}
+              currentRevisionIds={currentRevisionIds}
+            />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}

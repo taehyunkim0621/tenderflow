@@ -272,6 +272,9 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           issued={addenda.issued}
           draft={addenda.draft}
           packages={tradePackages}
+          files={documents.byAddendumId}
+          pending={documents.pending}
+          currentRevisionIds={documents.currentRevisionIds}
           isLive={isLive}
           isAdmin={company.role === "ADMIN"}
           now={now}
@@ -290,6 +293,10 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                   doc={doc}
                   packages={tradePackages}
                   canEdit={canEdit}
+                  canRevise={
+                    isDraft ||
+                    (!!addenda.draft && !documents.pending.some((file) => file.documentId === doc.id))
+                  }
                   canDelete={isDraft}
                   canWithdraw={
                     company.role === "ADMIN" && (tender.status === "OPEN" || tender.status === "CLOSED")
@@ -299,17 +306,14 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
             />
           </div>
         )}
-        {canEdit ? (
-          <>
-            {isLive && (
-              <p className="mt-3 text-sm text-muted">
-                Subcontractors see a new document or revision as soon as it is uploaded.
-              </p>
-            )}
-            <UploadDocumentForm tenderId={tender.id} packages={tradePackages} />
-          </>
+        {isDraft ? (
+          <UploadDocumentForm tenderId={tender.id} packages={tradePackages} />
         ) : (
-          <p className="mt-2 text-sm text-muted">Documents cannot be added to a closed or cancelled tender.</p>
+          <p className="mt-2 text-sm text-muted">
+            {isLive
+              ? "New files and revisions are added through a draft addendum, above."
+              : "Documents cannot be added to a closed or cancelled tender."}
+          </p>
         )}
       </section>
 

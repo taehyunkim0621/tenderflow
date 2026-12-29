@@ -1,7 +1,10 @@
 import { ActionForm } from "@/components/ActionForm";
 import { AddendumList } from "@/components/AddendumList";
+import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
+import { FileLinks } from "@/components/DocumentList";
 import { buttonClass, Field, fieldClass, primaryClass } from "@/components/builder/fields";
-import { discardAddendum, issueAddendum, saveAddendum } from "@/lib/builder/actions";
+import { discardAddendum, issueAddendum, removeAddendumFile, saveAddendum } from "@/lib/builder/actions";
+import type { AddendumFile } from "@/lib/documents";
 import type { Addendum } from "@/types/addendum";
 import type { TradePackage } from "@/types/trade-package";
 
@@ -9,11 +12,14 @@ const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
 
 // Draft, issue and list addenda on a published tender. The database checks every rule again;
 // this only decides what to show.
-export function AddendaSection({ tenderId, issued, draft, packages, isLive, isAdmin, now }: {
+export function AddendaSection({ tenderId, issued, draft, packages, files, currentRevisionIds, pending, isLive, isAdmin, now }: {
   tenderId: string;
   issued: Addendum[];
   draft?: Addendum;
   packages: TradePackage[];
+  files: Map<string, AddendumFile[]>; // of issued addenda
+  pending: AddendumFile[]; // waiting in the draft
+  currentRevisionIds: Set<string>;
   isLive: boolean; // open and not past its closing time
   isAdmin: boolean;
   now: number;
@@ -26,12 +32,37 @@ export function AddendaSection({ tenderId, issued, draft, packages, isLive, isAd
     </>
   );
 
+  const waiting = pending.length > 0 && (
+    <ul className="mt-2 flex flex-col gap-2">
+      {pending.map((file) => (
+        <li key={file.revision.id} className="rounded-md bg-surface-muted px-3 py-2 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <span>
+              <span className="font-medium">{file.title}</span>
+              <span className="text-muted">
+                {" "}· Revision {file.revision.label} · {file.packageIds.length === 0
+                  ? "Whole tender"
+                  : packages.filter((p) => file.packageIds.includes(p.id)).map((p) => p.name).join(", ")}
+              </span>
+            </span>
+            <FileLinks revision={file.revision} />
+          </div>
+          <ActionForm action={removeAddendumFile} className="mt-2">
+            <input type="hidden" name="tenderId" value={tenderId} />
+            <input type="hidden" name="revisionId" value={file.revision.id} />
+            <button type="submit" className={buttonClass}>Remove from draft</button>
+          </ActionForm>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <section className="mt-6 rounded-card border border-border bg-surface p-6">
       <h2 className="text-lg font-semibold">Addenda ({issued.length})</h2>
       {issued.length > 0 && (
         <div className="mt-3">
-          <AddendumList addenda={issued} packages={packages} />
+          <AddendumList addenda={issued} packages={packages} files={files} currentRevisionIds={currentRevisionIds} />
         </div>
       )}
 
@@ -74,6 +105,22 @@ export function AddendaSection({ tenderId, issued, draft, packages, isLive, isAd
             <div><button type="submit" className={buttonClass}>Save draft</button></div>
           </ActionForm>
 
+          {draft ? (
+            <div className="mt-4">
+              <h4 className="text-sm font-semibold">Files in this draft ({pending.length})</h4>
+              {waiting}
+              <details className="mt-2">
+                <summary className={summaryClass}>Add a new document</summary>
+                <UploadDocumentForm tenderId={tenderId} packages={packages} />
+              </details>
+              <p className="mt-2 text-sm text-muted">
+                For a new revision of an existing file, use that document under Documents below.
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted">Save the draft first to attach files.</p>
+          )}
+
           {draft &&
             (isAdmin ? (
               <details className="mt-3">
@@ -97,6 +144,7 @@ export function AddendaSection({ tenderId, issued, draft, packages, isLive, isAd
           {draft && ` The unissued draft "${draft.title}" can be discarded.`}
         </p>
       )}
+      {!isLive && waiting}
 
       {draft && (
         <details className="mt-3">

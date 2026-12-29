@@ -9,11 +9,12 @@ const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
 
 // What the head contractor can do with one document. The page decides what to offer from
 // the tender's state and the user's role; the database checks the same rules again.
-export function DocumentControls({ tenderId, doc, packages, canEdit, canDelete, canWithdraw }: {
+export function DocumentControls({ tenderId, doc, packages, canEdit, canRevise, canDelete, canWithdraw }: {
   tenderId: string;
   doc: DocumentWithRevisions;
   packages: { id: string; name: string }[];
   canEdit: boolean; // draft, or open
+  canRevise: boolean; // draft tender, or open with a draft addendum that has no file for this
   canDelete: boolean; // draft only
   canWithdraw: boolean; // admin, published and not cancelled
 }) {
@@ -47,10 +48,12 @@ export function DocumentControls({ tenderId, doc, packages, canEdit, canDelete, 
               <div><button type="submit" className={buttonClass}>Save document</button></div>
             </ActionForm>
           </details>
-          <details>
-            <summary className={summaryClass}>Upload a new revision</summary>
-            <UploadDocumentForm tenderId={tenderId} revisionOf={{ id: doc.id, currentLabel: doc.current.label }} />
-          </details>
+          {canRevise && (
+            <details>
+              <summary className={summaryClass}>Upload a new revision</summary>
+              <UploadDocumentForm tenderId={tenderId} revisionOf={{ id: doc.id, currentLabel: doc.current.label }} />
+            </details>
+          )}
         </>
       )}
 

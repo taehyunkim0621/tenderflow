@@ -6,6 +6,7 @@ import { Badge } from "@/components/Badge";
 import { ContactDetails } from "@/components/ContactDetails";
 import { DocumentList } from "@/components/DocumentList";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
+import { PackageAddenda } from "@/components/PackageAddenda";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
 import { QuotePanel } from "@/components/QuotePanel";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
@@ -93,8 +94,16 @@ async function TenderDetail({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const shownStatus = shownTenderStatus(tender, now);
+  // The addenda affecting a package: those naming it, and those for the whole tender.
+  const addendaFor = (packageId: string) =>
+    addenda.filter((a) => a.packageIds.length === 0 || a.packageIds.includes(packageId));
+  // Issuing an addendum stamps its packages with the same time as the addendum itself. Such
+  // a change is already explained by the addendum, so only others (a withdrawal, say) warn.
+  const changedOutsideAddenda = (pkg: (typeof tradePackages)[number]) =>
+    showsDocumentChange(tender, pkg) &&
+    !addendaFor(pkg.id).some((a) => a.issuedAt === pkg.documentsChangedAt);
   // ISO date-times in the same format sort as text, so the last one is the newest.
-  const changed = tradePackages.filter((pkg) => showsDocumentChange(tender, pkg));
+  const changed = tradePackages.filter(changedOutsideAddenda);
   const lastChange = changed.map((pkg) => pkg.documentsChangedAt!).sort().at(-1);
 
   return (
@@ -198,7 +207,7 @@ async function TenderDetail({
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Addenda ({addenda.length})</h2>
           <div className="mt-3">
-            <AddendumList addenda={addenda} packages={tradePackages} />
+            <AddendumList addenda={addenda} packages={tradePackages} files={documents.byAddendumId} currentRevisionIds={documents.currentRevisionIds} />
           </div>
         </section>
       )}
@@ -247,19 +256,13 @@ async function TenderDetail({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
-                {/* Addenda naming this package, and those for the whole tender. */}
-                {addenda
-                  .filter((a) => a.packageIds.length === 0 || a.packageIds.includes(pkg.id))
-                  .map((a) => (
-                    <a
-                      key={a.id}
-                      href={`#addendum-${a.id}`}
-                      className="mt-2 block rounded-md bg-status-closing-bg px-3 py-2 text-sm font-medium text-status-closing-fg hover:underline"
-                    >
-                      Addendum {a.number}: {a.title} (issued {formatDateTime(a.issuedAt!)}). Read it →
-                    </a>
-                  ))}
-                {showsDocumentChange(tender, pkg) && (
+                <PackageAddenda
+                  packageId={pkg.id}
+                  addenda={addendaFor(pkg.id)}
+                  files={documents.byAddendumId}
+                  currentRevisionIds={documents.currentRevisionIds}
+                />
+                {changedOutsideAddenda(pkg) && (
                   <p className="mt-1 text-xs font-medium text-status-closing-fg">
                     Documents changed {formatDateTime(pkg.documentsChangedAt!)}
                   </p>
