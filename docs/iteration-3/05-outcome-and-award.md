@@ -65,7 +65,10 @@ is kept, and the package can be awarded again.
 | Nothing decided | **Quoted**, as now |
 
 They never see another company's name or price, the margin, or the private reason. Their
-Quoting / Quoted status is not changed; the result is shown beside it.
+Quoting / Quoted status is not changed.
+
+On **My Tenders**, a package with a result moves out of its status group into **Offered**
+(waiting for their answer), **Awarded** or **Not awarded**.
 
 ## Edge cases
 

@@ -26,7 +26,7 @@ export function PackageAddenda({ packageId, addenda, files, currentRevisionIds, 
       </summary>
       <ul className="divide-y divide-border px-3">
         {addenda.map((addendum) => (
-          <li key={addendum.id} className="py-3">
+          <li key={addendum.id} id={`addendum-${packageId}-${addendum.number}`} className="py-3">
             <p className="text-sm font-semibold">
               Addendum {addendum.number}: {addendum.title}
               {sinceQuote.some((a) => a.id === addendum.id) && (

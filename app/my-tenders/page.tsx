@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { formatDate, myTenderBucketLabels, tradeLabels } from "@/lib/format";
 import { countByBucket, getMyTenders, MY_TENDER_BUCKETS } from "@/lib/my-tenders";
+import { getMyResults } from "@/lib/results";
 import { firstValue, pickAllowed } from "@/lib/search-params";
 
 export const metadata = {
@@ -49,7 +50,7 @@ async function MyTendersContent({
   // ?status=QUOTING -> "QUOTING". Anything unrecognised is ignored (shows all).
   const status = pickAllowed(MY_TENDER_BUCKETS, firstValue(params.status));
 
-  const rows = await getMyTenders(await getCurrentSubcontractorId());
+  const rows = await getMyTenders(await getCurrentSubcontractorId(), await getMyResults());
   const counts = countByBucket(rows);
   const visibleRows = status ? rows.filter((row) => row.bucket === status) : rows;
 
@@ -60,7 +61,7 @@ async function MyTendersContent({
       {/* Summary tiles: each one is a link that sets ?status= in the URL */}
       <nav
         aria-label="Filter by status"
-        className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7"
+        className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5"
       >
         <SummaryTile href="/my-tenders" label="All" count={rows.length} active={!status} />
         {MY_TENDER_BUCKETS.map((bucket) => (
@@ -115,7 +116,7 @@ async function MyTendersContent({
                   </td>
                   <td className="px-4 py-3">{formatDate(row.tradePackage.quoteDueAt)}</td>
                   <td className="px-4 py-3">
-                    <MyTenderStatusBadge bucket={row.bucket} />
+                    <MyTenderStatusBadge bucket={row.bucket} outcome={row.outcome} />
                     {/* The status records how far you got; this says what became of the tender. */}
                     {showsDocumentChange(row.tender, row.tradePackage) && (
                       <span className="mt-1 block text-xs font-medium text-status-closing-fg">

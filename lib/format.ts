@@ -32,6 +32,9 @@ export const myTenderBucketLabels: Record<MyTenderBucket, string> = {
   INTERESTED: "Interested",
   QUOTING: "Quoting",
   QUOTED: "Quoted",
+  OFFERED: "Offered",
+  AWARDED: "Awarded",
+  NOT_AWARDED: "Not awarded",
   NOT_QUOTING: "Not quoting",
   CLOSED: "Closed",
 };

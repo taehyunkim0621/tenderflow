@@ -109,7 +109,7 @@ begin
 
   -- 1. Recording the result
   perform pg_temp.as_user(hana);
-  perform pg_temp.rec(1, 'not while open', 'A result can only%', pg_temp.try(format(res_, t, 'WON', null)));
+  perform pg_temp.rec(1, 'not while open', 'An outcome can only%', pg_temp.try(format(res_, t, 'WON', null)));
   perform pg_temp.as_admin();
   update public.tenders set status = 'CLOSED' where id = t;
   perform pg_temp.as_user(mo);
@@ -119,12 +119,12 @@ begin
   perform pg_temp.as_user(sam);
   perform pg_temp.rec(1, 'not a subcontractor', 'Only%', pg_temp.try(format(res_, t, 'WON', null)));
   perform pg_temp.as_user(hana);
-  perform pg_temp.rec(1, 'no award before a result', 'Record that you won%', pg_temp.try(format(give, p1, sam_q, null, null)));
+  perform pg_temp.rec(1, 'no award before a result', 'Record a successful outcome%', pg_temp.try(format(give, p1, sam_q, null, null)));
   perform pg_temp.rec(1, 'record lost', 'OK', pg_temp.try(format(res_, t, 'LOST', null)));
-  perform pg_temp.rec(1, 'no award when lost', 'Record that you won%', pg_temp.try(format(give, p1, sam_q, null, null)));
+  perform pg_temp.rec(1, 'no award when lost', 'Record a successful outcome%', pg_temp.try(format(give, p1, sam_q, null, null)));
   perform pg_temp.rec(1, 'stale page', 'Someone in your company%', pg_temp.try(format(res_, t, 'WON', null)));
-  perform pg_temp.rec(1, 'cannot extend', 'This tender has a recorded result%', pg_temp.try(format(extend, t, d0 + interval '60 days')));
-  perform pg_temp.rec(1, 'cannot cancel', 'This tender has a recorded result%', pg_temp.try(format(cancel, t)));
+  perform pg_temp.rec(1, 'cannot extend', 'This tender has a recorded outcome%', pg_temp.try(format(extend, t, d0 + interval '60 days')));
+  perform pg_temp.rec(1, 'cannot cancel', 'This tender has a recorded outcome%', pg_temp.try(format(cancel, t)));
   perform pg_temp.rec(1, 'remove it', 'OK', pg_temp.try(format(res_, t, null, 'LOST')));
   perform pg_temp.rec(1, 'record lost again', 'OK', pg_temp.try(format(res_, t, 'LOST', null)));
   perform pg_temp.as_user(sam);

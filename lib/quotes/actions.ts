@@ -143,3 +143,25 @@ export async function confirmQuote(
   refreshTrackingPages();
   return { error: null };
 }
+
+// Accept or decline an award. The form sends: "awardId" and "answer" ("accept" or "decline").
+export async function respondToAward(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const awardId = formData.get("awardId");
+  const answer = formData.get("answer");
+  if (!isUuid(awardId)) throw new Error("Invalid award id.");
+  if (answer !== "accept" && answer !== "decline") return { error: "Choose accept or decline." };
+
+  await getCurrentSubcontractorId(); // signed-out visitors are sent to /login
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("respond_to_award", {
+    p_award_id: awardId,
+    p_accept: answer === "accept",
+  });
+  if (error) return functionError(error);
+
+  refreshTrackingPages();
+  return { error: null };
+}

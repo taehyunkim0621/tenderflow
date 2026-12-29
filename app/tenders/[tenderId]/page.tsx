@@ -8,6 +8,7 @@ import { DocumentList } from "@/components/DocumentList";
 import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { PackageAddenda } from "@/components/PackageAddenda";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
+import { PackageResult } from "@/components/PackageResult";
 import { QuotePanel } from "@/components/QuotePanel";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -28,6 +29,7 @@ import {
 } from "@/lib/subcontractor-activity";
 import { getDocumentsForTender } from "@/lib/documents";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
+import { getMyResults } from "@/lib/results";
 import {
   canRespondToPackage,
   closingText,
@@ -85,6 +87,7 @@ async function TenderDetail({
     .filter((pkg) => activity.trackingByPackageId.has(pkg.id))
     .map((pkg) => pkg.id);
   const quotesByPackageId = await getQuotesByPackage(subcontractorId, trackedPackageIds);
+  const results = await getMyResults();
   const documents = await getDocumentsForTender(tender.id);
   // Only the issued ones: this page never shows a draft, even to its owner.
   const { issued: addenda } = await getAddenda(tender.id);
@@ -238,6 +241,7 @@ async function TenderDetail({
             const tracking = activity.trackingByPackageId.get(pkg.id);
             const quotes = quotesByPackageId.get(pkg.id) ?? [];
             const sinceQuote = addendaAfterQuote(addenda, pkg.id, currentQuote(quotes));
+            const result = results.get(pkg.id);
             return (
               <li
                 key={pkg.id}
@@ -256,6 +260,15 @@ async function TenderDetail({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+                {result && (
+                  <PackageResult
+                    packageId={pkg.id}
+                    result={result}
+                    builder={headContractor.name}
+                    contact={pkg.contact ?? tender.contact}
+                    sinceQuote={sinceQuote}
+                  />
+                )}
                 <PackageAddenda
                   packageId={pkg.id}
                   addenda={addendaForPackage(addenda, pkg.id)}
@@ -320,7 +333,8 @@ async function TenderDetail({
                   tradePackageId={pkg.id}
                   trackingStatus={tracking?.status}
                   quotes={quotes}
-                  sinceQuote={sinceQuote}
+                  // Once there is an outcome, the "check your quote" warning has nothing to add.
+                  sinceQuote={result ? [] : sinceQuote}
                   canRespond={canRespondToPackage(tender, pkg)}
                 />
               </li>

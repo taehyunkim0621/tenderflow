@@ -1,3 +1,4 @@
+import type { Outcome, PackageResultInfo } from "@/lib/results";
 import { createClient } from "@/lib/supabase/server";
 import { getSubcontractorActivity } from "@/lib/subcontractor-activity";
 import {
@@ -10,12 +11,16 @@ import {
 import type { PackageTrackingStatus } from "@/types/package-tracking";
 import type { TradePackage } from "@/types/trade-package";
 
-// What "My Tenders" groups rows by: the tracking statuses, plus "INVITED" and "CLOSED".
+// What "My Tenders" groups rows by: the tracking statuses, plus groups that are worked out
+// and never stored: "INVITED", "CLOSED" and the three for what the builder decided.
 export const MY_TENDER_BUCKETS = [
   "INVITED",
   "INTERESTED",
   "QUOTING",
   "QUOTED",
+  "OFFERED",
+  "AWARDED",
+  "NOT_AWARDED",
   "NOT_QUOTING",
   "CLOSED",
 ] as const;
@@ -27,6 +32,16 @@ export type MyTenderRow = {
   tradePackage: TradePackage;
   tender: TenderWithDetails;
   bucket: MyTenderBucket;
+  outcome?: Outcome; // set once there is news from the builder
+};
+
+const outcomeBuckets: Record<Outcome, MyTenderBucket> = {
+  AWAITING_ACCEPTANCE: "OFFERED",
+  AWARDED: "AWARDED",
+  DECLINED: "NOT_AWARDED",
+  AWARD_WITHDRAWN: "NOT_AWARDED",
+  NOT_SELECTED: "NOT_AWARDED",
+  TENDER_LOST: "NOT_AWARDED",
 };
 
 // "Invited" and "Closed" are worked out, never stored. No status means we were invited
@@ -49,7 +64,10 @@ function bucketFor(
 // Every package this organisation tracks or was invited to, with its tender and project.
 // SECURITY: rows come from getSubcontractorActivity(subcontractorId), which
 // only returns this organisation's own tracking and invitations.
-export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow[]> {
+export async function getMyTenders(
+  subcontractorId: string,
+  results: Map<string, PackageResultInfo>, // by package id, from getMyResults()
+): Promise<MyTenderRow[]> {
   const activity = await getSubcontractorActivity(subcontractorId);
   // A Set drops duplicates: a package can be both invited and tracked.
   const packageIds = [
@@ -82,7 +100,10 @@ export async function getMyTenders(subcontractorId: string): Promise<MyTenderRow
     const tradePackage = tender.tradePackages.find((p) => p.id === packageId);
     if (!tradePackage) return undefined;
     const status = activity.trackingByPackageId.get(packageId)?.status;
-    return { tradePackage, tender, bucket: bucketFor(status, tender, tradePackage) };
+    const outcome = results.get(packageId)?.outcome;
+    // News from the builder decides the group. Otherwise it is how far we got.
+    const bucket = outcome ? outcomeBuckets[outcome] : bucketFor(status, tender, tradePackage);
+    return { tradePackage, tender, bucket, outcome };
   });
 
   const found = rows.filter((row) => row !== undefined);
@@ -121,6 +142,9 @@ export function countByBucket(rows: MyTenderRow[]): Record<MyTenderBucket, numbe
     INTERESTED: 0,
     QUOTING: 0,
     QUOTED: 0,
+    OFFERED: 0,
+    AWARDED: 0,
+    NOT_AWARDED: 0,
     NOT_QUOTING: 0,
     CLOSED: 0,
   };
