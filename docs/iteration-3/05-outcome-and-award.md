@@ -27,7 +27,8 @@ Tender closed, proposal sent outside TenderFlow
 - Recording tells nobody.
 - After **We lost**, an optional **Tell them** button notifies every company with a submitted
   quote, after a confirmation that says how many. It can be pressed once.
-- The result can be changed until someone has been told (Tell them, or any award).
+- The result can be changed or removed until someone has been told (Tell them, or any award).
+- While a result is recorded, the tender cannot be extended (which reopens it) or cancelled.
 
 ## Awarding
 
@@ -60,6 +61,7 @@ is kept, and the package can be awarded again.
 | Awarded to another company | **Not selected** |
 | Lost, and Tell them pressed | **Tender not won by the builder** |
 | Their award withdrawn | **Award withdrawn** |
+| They declined it | **Declined** |
 | Nothing decided | **Quoted**, as now |
 
 They never see another company's name or price, the margin, or the private reason. Their
@@ -72,8 +74,8 @@ Quoting / Quoted status is not changed; the result is shown beside it.
    accepted at once.
 2. **An awarded quote cannot be withdrawn by the subcontractor.** They contact the builder, who
    can withdraw the award. While it is awaiting acceptance, they can decline.
-3. **A later addendum does not undo an accepted award.** Changes after that belong to the
-   contract, which is outside TenderFlow.
+3. **No addendum can follow an award.** Addenda are only issued while a tender is open, and a
+   tender with a result cannot be reopened.
 4. **Any member of the subcontractor's company can accept or decline**, the same as confirming a
    price.
 
@@ -106,7 +108,7 @@ tender lost) and a link to the award or tender, since not every one is about an 
 - Enforced by the database, as elsewhere. Subcontractors cannot read the result or award tables;
   a function hands each company its own results only, so private columns never leave.
 - Two people awarding the same package at once: the second is refused.
-- Accepting covers the addenda shown on the page, so one issued since is not accepted unseen.
+- An awarded quote cannot be withdrawn because its package has closed and cannot reopen.
 
 ## Build order
 
