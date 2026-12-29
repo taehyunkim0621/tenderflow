@@ -8,7 +8,6 @@ import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import { PackageDocuments } from "@/components/builder/PackageDocuments";
 import { PackageCompanies } from "@/components/builder/PackageCompanies";
-import { SelectionSummary } from "@/components/builder/SelectionSummary";
 import { PackageQuotes } from "@/components/builder/PackageQuotes";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
@@ -88,6 +87,9 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
     getSelections(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
+  const chosenCount = tradePackages.filter((pkg) =>
+    selections.some((selection) => selection.packageId === pkg.id),
+  ).length;
   // Reading the clock is fine here: this renders per request.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
@@ -279,30 +281,6 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         )}
       </section>
 
-      {!isDraft && tender.status !== "CANCELLED" && (
-        <SelectionSummary
-          packages={tradePackages}
-          quotes={quotes}
-          selections={selections}
-          addenda={addenda.issued}
-        />
-      )}
-
-      {!isDraft && (
-        <AddendaSection
-          tenderId={tender.id}
-          issued={addenda.issued}
-          draft={addenda.draft}
-          packages={tradePackages}
-          files={documents.byAddendumId}
-          pending={documents.pending}
-          currentRevisionIds={documents.currentRevisionIds}
-          isLive={isLive}
-          isAdmin={company.role === "ADMIN"}
-          now={now}
-        />
-      )}
-
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Documents ({documents.all.length})</h2>
         {documents.all.length > 0 && (
@@ -333,11 +311,41 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         ) : (
           <p className="mt-2 text-sm text-muted">
             {isLive
-              ? "New files and revisions are added through a draft addendum, above."
+              ? "New files and revisions are added through a draft addendum, below."
               : "Documents cannot be added to a closed or cancelled tender."}
           </p>
         )}
       </section>
+
+      {!isDraft && (
+        <AddendaSection
+          tenderId={tender.id}
+          issued={addenda.issued}
+          draft={addenda.draft}
+          packages={tradePackages}
+          files={documents.byAddendumId}
+          pending={documents.pending}
+          currentRevisionIds={documents.currentRevisionIds}
+          isLive={isLive}
+          isAdmin={company.role === "ADMIN"}
+          now={now}
+        />
+      )}
+
+      {!isDraft && tender.status !== "CANCELLED" && (
+        <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
+          <div>
+            <h2 className="text-lg font-semibold">Your bid</h2>
+            <p className="mt-1 text-sm text-muted">
+              Quote chosen for {chosenCount} of {tradePackages.length}{" "}
+              {tradePackages.length === 1 ? "package" : "packages"}.
+            </p>
+          </div>
+          <Link href={`/builder/tenders/${tender.id}/bid`} className={primaryClass}>
+            Prepare your bid →
+          </Link>
+        </section>
+      )}
 
       {isDraft && (
         <section className={cardClass}>

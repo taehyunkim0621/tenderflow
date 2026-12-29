@@ -38,7 +38,17 @@ export function optionalAmount(formData: FormData, name: string) {
   const cleaned = text(formData, name).replace(/[\s$,]/g, "");
   if (!cleaned) return null;
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(cleaned) || Number(cleaned) === 0) {
-    throw new FormError("Enter the price as a number above zero, like 485000.50.");
+    throw new FormError("Enter the amount as a number above zero, like 485000.50.");
+  }
+  return cleaned;
+}
+
+// "12.5" or "12.5%" -> "12.5"; "" -> null.
+export function optionalPercent(formData: FormData, name: string) {
+  const cleaned = text(formData, name).replace(/[\s%]/g, "");
+  if (!cleaned) return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(cleaned) || Number(cleaned) > 100) {
+    throw new FormError("Enter the margin as a percentage from 0 to 100, like 10 or 12.5.");
   }
   return cleaned;
 }

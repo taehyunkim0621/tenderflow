@@ -9,6 +9,8 @@ import {
   FormError,
   id,
   optionalAmount,
+  optionalPercent,
+  requiredText,
   optionalText,
   optionalDollars,
   packageFields,
@@ -279,6 +281,42 @@ export async function clearSelection(_previous: ActionState, formData: FormData)
   const { error } = await call("clear_selection", () => ({
     p_trade_package_id: id(formData, "packageId"),
     p_seen_quote_id: seenQuote(formData),
+  }));
+  return { error };
+}
+
+export async function saveBid(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_bid", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_margin_percent: optionalPercent(formData, "margin"),
+    p_inclusions: optionalText(formData, "inclusions"),
+    p_exclusions: optionalText(formData, "exclusions"),
+    p_notes: optionalText(formData, "notes"),
+    p_seen_saved_at: formData.get("savedAt") || null,
+  }));
+  return { error };
+}
+
+// Add a cost (no "costId") or change one.
+export async function saveOtherCost(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_other_cost", () => {
+    const amount = optionalAmount(formData, "amount");
+    if (amount === null) throw new FormError("Enter the amount.");
+    return {
+      p_tender_id: id(formData, "tenderId"),
+      p_description: requiredText(formData, "description", "cost", 200),
+      p_amount: amount,
+      p_cost_id: formData.has("costId") ? id(formData, "costId") : null,
+      p_seen_updated_at: seen(formData),
+    };
+  });
+  return { error };
+}
+
+export async function deleteOtherCost(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_other_cost", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_cost_id: id(formData, "costId"),
   }));
   return { error };
 }
