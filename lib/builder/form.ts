@@ -88,6 +88,17 @@ export function packageFields(formData: FormData) {
   };
 }
 
+// An addendum draft. No package ticked = the whole tender.
+export function addendumFields(formData: FormData) {
+  const packageIds = formData.getAll("packageId");
+  if (!packageIds.every(isUuid)) throw new Error("Invalid packageId.");
+  return {
+    p_title: requiredText(formData, "title", "title", 200),
+    p_description: requiredText(formData, "description", "description", 5000),
+    p_package_ids: packageIds,
+  };
+}
+
 // An existing contact, or the details of a new one. The same rules as the contacts table,
 // checked here so the message can say which box is wrong.
 export function contactFields(formData: FormData) {

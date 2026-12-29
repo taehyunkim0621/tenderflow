@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
+import { AddendaSection } from "@/components/builder/AddendaSection";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
@@ -30,6 +31,7 @@ import {
   updateProject,
   updateTender,
 } from "@/lib/builder/actions";
+import { getAddenda } from "@/lib/addenda";
 import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { getSentInvitations } from "@/lib/directory/invitations";
@@ -75,10 +77,11 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
-  const [invitations, responses, quotes] = await Promise.all([
+  const [invitations, responses, quotes, addenda] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
     getReceivedQuotes(tender.id),
+    getAddenda(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
   // Reading the clock is fine here: this renders per request.
@@ -262,6 +265,18 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           </div>
         )}
       </section>
+
+      {!isDraft && (
+        <AddendaSection
+          tenderId={tender.id}
+          issued={addenda.issued}
+          draft={addenda.draft}
+          packages={tradePackages}
+          isLive={isLive}
+          isAdmin={company.role === "ADMIN"}
+          now={now}
+        />
+      )}
 
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Documents ({documents.all.length})</h2>

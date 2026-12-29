@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddendumList } from "@/components/AddendumList";
 import { Badge } from "@/components/Badge";
 import { ContactDetails } from "@/components/ContactDetails";
 import { DocumentList } from "@/components/DocumentList";
@@ -17,6 +18,7 @@ import {
   notQuotingReasonLabels,
   tradeLabels,
 } from "@/lib/format";
+import { getAddenda } from "@/lib/addenda";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import {
   getSubcontractorActivity,
@@ -82,6 +84,8 @@ async function TenderDetail({
     .map((pkg) => pkg.id);
   const quotesByPackageId = await getQuotesByPackage(subcontractorId, trackedPackageIds);
   const documents = await getDocumentsForTender(tender.id);
+  // Only the issued ones: this page never shows a draft, even to its owner.
+  const { issued: addenda } = await getAddenda(tender.id);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
@@ -190,6 +194,15 @@ async function TenderDetail({
         </section>
       )}
 
+      {addenda.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold">Addenda ({addenda.length})</h2>
+          <div className="mt-3">
+            <AddendumList addenda={addenda} packages={tradePackages} />
+          </div>
+        </section>
+      )}
+
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
           Tender documents ({documents.tenderWide.length})
@@ -234,6 +247,18 @@ async function TenderDetail({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+                {/* Addenda naming this package, and those for the whole tender. */}
+                {addenda
+                  .filter((a) => a.packageIds.length === 0 || a.packageIds.includes(pkg.id))
+                  .map((a) => (
+                    <a
+                      key={a.id}
+                      href={`#addendum-${a.id}`}
+                      className="mt-2 block rounded-md bg-status-closing-bg px-3 py-2 text-sm font-medium text-status-closing-fg hover:underline"
+                    >
+                      Addendum {a.number}: {a.title} (issued {formatDateTime(a.issuedAt!)}). Read it →
+                    </a>
+                  ))}
                 {showsDocumentChange(tender, pkg) && (
                   <p className="mt-1 text-xs font-medium text-status-closing-fg">
                     Documents changed {formatDateTime(pkg.documentsChangedAt!)}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  addendumFields,
   contactFields,
   dateTime,
   FormError,
@@ -214,4 +215,32 @@ export async function deleteTender(_previous: ActionState, formData: FormData): 
 
   await removeFiles(result.data); // the database returns the tender's files
   redirect("/builder");
+}
+
+// Start a draft addendum (no "addendumId") or change it.
+export async function saveAddendum(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_addendum", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_addendum_id: formData.has("addendumId") ? id(formData, "addendumId") : null,
+    ...addendumFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function issueAddendum(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("issue_addendum", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_addendum_id: id(formData, "addendumId"),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function discardAddendum(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("discard_addendum", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_addendum_id: id(formData, "addendumId"),
+  }));
+  return { error };
 }

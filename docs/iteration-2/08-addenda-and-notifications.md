@@ -1,6 +1,6 @@
 # Iteration 2, feature 8: addenda and notifications
 
-Status: decisions agreed. Nothing here is built yet. Scope: `REQUIREMENTS.md` section 20.
+Status: decisions agreed. Build step 1 (draft, issue and list) is built; steps 2 to 4 are not. Scope: `REQUIREMENTS.md` section 20.
 
 ## Goal
 
