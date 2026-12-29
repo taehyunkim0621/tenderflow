@@ -6,6 +6,7 @@ import { AddendaSection } from "@/components/builder/AddendaSection";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
+import { PackageDocuments } from "@/components/builder/PackageDocuments";
 import { PackageCompanies } from "@/components/builder/PackageCompanies";
 import { PackageQuotes } from "@/components/builder/PackageQuotes";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
@@ -197,6 +198,15 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <span className="text-muted">Quotes due: </span>
                 <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
               </p>
+              <PackageDocuments
+                own={documents.byPackageId.get(pkg.id) ?? []}
+                tenderWide={documents.tenderWide}
+                waiting={
+                  documents.pending.filter(
+                    (file) => file.packageIds.length === 0 || file.packageIds.includes(pkg.id),
+                  ).length
+                }
+              />
               {!isDraft && <PackageQuotes addenda={addenda.issued} quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
               {!isDraft && (
                 <PackageCompanies
