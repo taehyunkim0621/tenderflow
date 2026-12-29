@@ -22,10 +22,10 @@ Tender closed, proposal sent outside TenderFlow
 
 ## Recording the result
 
-- **We won** or **We lost**. Only after the tender has closed, and not if it was cancelled.
+- **Successful** or **Unsuccessful** (stored as won or lost). Only after the tender has closed, and not if it was cancelled.
 - Admins only.
 - Recording tells nobody.
-- After **We lost**, an optional **Tell them** button notifies every company with a submitted
+- After **Unsuccessful**, an optional **Tell them** button notifies every company with a submitted
   quote, after a confirmation that says how many. It can be pressed once.
 - The result can be changed or removed until someone has been told (Tell them, or any award).
 - While a result is recorded, the tender cannot be extended (which reopens it) or cancelled.
@@ -59,7 +59,7 @@ is kept, and the package can be awarded again.
 | Awarded to them | **Awarded**, their price and the builder's contact |
 | Waiting for them | **Accept or decline**, with the addendum linked |
 | Awarded to another company | **Not selected** |
-| Lost, and Tell them pressed | **Tender not won by the builder** |
+| Lost, and Tell them pressed | **Builder's tender was unsuccessful** |
 | Their award withdrawn | **Award withdrawn** |
 | They declined it | **Declined** |
 | Nothing decided | **Quoted**, as now |

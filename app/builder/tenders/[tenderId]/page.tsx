@@ -33,6 +33,7 @@ import {
   updateTender,
 } from "@/lib/builder/actions";
 import { getAddenda } from "@/lib/addenda";
+import { getTenderResult } from "@/lib/awards";
 import { getProposal } from "@/lib/proposals";
 import { getSelections } from "@/lib/selections";
 import { getOwnTender } from "@/lib/builder/queries";
@@ -81,13 +82,14 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
-  const [invitations, responses, quotes, addenda, selections, proposal] = await Promise.all([
+  const [invitations, responses, quotes, addenda, selections, proposal, result] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
     getReceivedQuotes(tender.id),
     getAddenda(tender.id),
     getSelections(tender.id),
     getProposal(tender.id),
+    getTenderResult(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
   const chosenCount = tradePackages.filter((pkg) =>
@@ -367,6 +369,24 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         </>
       )}
 
+      {!isDraft && !isLive && tender.status !== "CANCELLED" && (
+        <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
+          <div>
+            <h2 className="text-lg font-semibold">Outcome</h2>
+            <p className="mt-1 text-sm text-muted">
+              {!result
+                ? "Waiting to hear."
+                : result.result === "WON"
+                  ? "Your tender was successful."
+                  : "Your tender was unsuccessful."}
+            </p>
+          </div>
+          <Link href={`/builder/tenders/${tender.id}/result`} className={buttonClass}>
+            {!result ? "Record outcome →" : result.result === "WON" ? "Award packages →" : "View outcome →"}
+          </Link>
+        </section>
+      )}
+
       {isDraft && (
         <section className={cardClass}>
           <h2 className="text-lg font-semibold">Publish</h2>
@@ -398,7 +418,13 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       )}
 
       {(tender.status === "OPEN" || tender.status === "CLOSED") && company.role === "ADMIN" && (
-        <LifecycleSection tender={tender} versions={versions} isLive={isLive} />
+        result ? (
+          <p className="mt-6 text-sm text-muted">
+            This tender has a recorded outcome, so it cannot be reopened or cancelled.
+          </p>
+        ) : (
+          <LifecycleSection tender={tender} versions={versions} isLive={isLive} />
+        )
       )}
 
       {/* Hidden from members; the database refuses them whatever the page shows. */}

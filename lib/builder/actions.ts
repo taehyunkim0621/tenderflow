@@ -396,3 +396,30 @@ export async function saveProposal(_previous: ActionState, formData: FormData): 
   }));
   return { error };
 }
+
+// Record won or lost, change it, or remove it (an empty "result").
+export async function setTenderResult(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("set_tender_result", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    p_result: formData.get("result") || null,
+    p_seen: formData.get("seen") || null,
+  }));
+  return { error };
+}
+
+export async function awardPackage(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("award_package", () => ({
+    p_trade_package_id: id(formData, "packageId"),
+    p_quote_id: id(formData, "quoteId"),
+    p_amount: optionalAmount(formData, "amount"),
+    p_reason: optionalText(formData, "reason").slice(0, 500),
+  }));
+  return { error };
+}
+
+export async function withdrawAward(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("withdraw_award", () => ({
+    p_award_id: id(formData, "awardId"),
+  }));
+  return { error };
+}
