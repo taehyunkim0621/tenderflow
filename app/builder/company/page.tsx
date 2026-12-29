@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { CompanyDocuments } from "@/components/builder/CompanyDocuments";
 import { buttonClass, Field, fieldClass, primaryClass } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
 import { deleteKeyPerson, saveCompanyProfile, saveKeyPerson } from "@/lib/builder/actions";
 import { getCompanyDetails, type KeyPerson } from "@/lib/company";
+import { getCompanyDocuments } from "@/lib/company-documents";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 
 export const metadata = {
@@ -28,7 +30,10 @@ export default function CompanyPage() {
 
 async function CompanyContent() {
   const company = await getCurrentHeadContractor(); // anyone else is sent away
-  const { profile, people } = await getCompanyDetails(company.id);
+  const [{ profile, people }, documents] = await Promise.all([
+    getCompanyDetails(company.id),
+    getCompanyDocuments(company.id),
+  ]);
 
   return (
     <>
@@ -57,17 +62,16 @@ async function CompanyContent() {
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Key people ({people.length})</h2>
         <p className="mt-1 text-muted">Staff whose experience you put forward in a bid.</p>
-        <ul className="mt-2 divide-y divide-border">
+        <div className="mt-3 flex flex-col gap-2">
           {people.map((person) => (
-            <li key={person.id} className="py-3">
-              <p className="font-medium">
-                {person.name} <span className="font-normal text-muted">· {person.position}</span>
-              </p>
-              {person.qualifications && <p className="whitespace-pre-line">{person.qualifications}</p>}
-              {person.experience && <p className="whitespace-pre-line text-muted">{person.experience}</p>}
-              <details className="mt-1">
-                <summary className="cursor-pointer text-muted hover:text-foreground">Edit or remove</summary>
-                <ActionForm resetKey={person.updatedAt} success="Saved." action={saveKeyPerson} className="mt-2 flex flex-col gap-3">
+            <details key={person.id} className="group rounded-md border border-border">
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-3 hover:bg-surface-muted">
+                <span aria-hidden className="text-muted group-open:rotate-90">▸</span>
+                <span className="font-medium">{person.name}</span>
+                <span className="text-muted">{person.position}</span>
+              </summary>
+              <div className="border-t border-border p-3">
+                <ActionForm resetKey={person.updatedAt} success="Saved." action={saveKeyPerson} className="flex flex-col gap-3">
                   <input type="hidden" name="personId" value={person.id} />
                   <input type="hidden" name="updatedAt" value={person.updatedAt} />
                   <PersonFields person={person} />
@@ -77,10 +81,10 @@ async function CompanyContent() {
                   <input type="hidden" name="personId" value={person.id} />
                   <button type="submit" className="text-xs underline">Remove {person.name}</button>
                 </ActionForm>
-              </details>
-            </li>
+              </div>
+            </details>
           ))}
-        </ul>
+        </div>
         <details className="mt-3">
           <summary className={`inline-block cursor-pointer list-none ${buttonClass}`}>+ Add person</summary>
           {/* resetKey: empty fields again once someone has been added. */}
@@ -89,6 +93,12 @@ async function CompanyContent() {
             <div><button type="submit" className={buttonClass}>Add person</button></div>
           </ActionForm>
         </details>
+      </section>
+
+      <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Documents</h2>
+        <p className="mt-1 text-muted">Insurances, licences and plans. None is compulsory.</p>
+        <CompanyDocuments documents={documents} now={new Date()} />
       </section>
     </>
   );

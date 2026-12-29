@@ -1,6 +1,6 @@
 # Company profile and documents
 
-Status: **agreed.** Built so far: the profile, key people and the database for documents.
+Status: **agreed.** Built, except the local sample data.
 
 ## The problem
 
@@ -62,10 +62,10 @@ safety management plan, other.
 One page, **Company**, in the head contractor portal:
 
 - **Profile:** a form.
-- **Key people:** a list with add, edit and remove.
-- **Documents:** grouped by type, each with its status, file, Renew and Remove. Older versions are
-  folded away.
-- A suggested type with nothing in it shows as "Not added yet" with an Add button. These are
+- **Key people:** one folded row each; open it to edit or remove.
+- **Documents:** one **Add document** button at the top, then one folded row per document with its
+  status, expired ones first. Open a row for the file, Renew, Remove and older versions.
+- Suggested types with nothing in them are listed under the button as "Not added yet". These are
   prompts, not records, and none is compulsory.
 
 ## Sample data (local only)
