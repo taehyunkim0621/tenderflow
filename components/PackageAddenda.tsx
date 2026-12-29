@@ -5,24 +5,35 @@ import type { Addendum } from "@/types/addendum";
 
 // The addenda affecting one package, folded into a single box. <details> is plain HTML
 // that opens and closes by itself, so this needs no JavaScript of ours.
-export function PackageAddenda({ packageId, addenda, files, currentRevisionIds }: {
+export function PackageAddenda({ packageId, addenda, files, currentRevisionIds, sinceQuote }: {
   packageId: string;
   addenda: Addendum[]; // the ones affecting this package, newest first
   files: Map<string, AddendumFile[]>; // by addendum id
   currentRevisionIds: Set<string>;
+  sinceQuote: Addendum[]; // issued after the company's current quote
 }) {
   if (addenda.length === 0) return null;
   return (
     <details className="mt-3 rounded-md border border-status-closing-fg/40">
       <summary className="cursor-pointer rounded-md bg-status-closing-bg px-3 py-2 text-sm font-medium text-status-closing-fg">
         {addenda.length === 1 ? "1 addendum" : `${addenda.length} addenda`} for this package
-        <span className="font-normal"> · latest {formatDateTime(addenda[0].issuedAt!)}</span>
+        <span className="font-normal">
+          {" "}·{" "}
+          {sinceQuote.length > 0
+            ? `${sinceQuote.length} issued after your quote`
+            : `latest ${formatDateTime(addenda[0].issuedAt!)}`}
+        </span>
       </summary>
       <ul className="divide-y divide-border px-3">
         {addenda.map((addendum) => (
           <li key={addendum.id} className="py-3">
             <p className="text-sm font-semibold">
               Addendum {addendum.number}: {addendum.title}
+              {sinceQuote.some((a) => a.id === addendum.id) && (
+                <span className="ml-2 rounded bg-status-closing-bg px-1.5 py-0.5 text-xs font-medium text-status-closing-fg">
+                  After your quote
+                </span>
+              )}
             </p>
             <p className="text-xs text-muted">Issued {formatDateTime(addendum.issuedAt!)}</p>
             <p className="mt-1 text-sm whitespace-pre-line">{addendum.description}</p>

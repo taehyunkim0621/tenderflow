@@ -210,6 +210,53 @@ begin
   perform pg_temp.rec(7, 'whole tender: invited and following', 'ivy,sam', pg_temp.val(format(who, a)));
 end $$;
 
+-- 8. "My price still stands"
+do $$
+declare
+  hana uuid := '7add0000-0000-4000-8000-000000000001';  -- the same people as above
+  sam  uuid := '7add0000-0000-4000-8000-000000000004';
+  ivy  uuid := '7add0000-0000-4000-8000-000000000005';
+  t uuid; p uuid; a uuid; q uuid;
+  d0 timestamp := date_trunc('minute', (now() - interval '1 hour') at time zone 'Australia/Melbourne');
+  confirm text := 'select public.confirm_quote(%L, %L::uuid[])';
+  confirmed text := 'select case when confirmed_at is null then ''no'' else ''yes'' end from public.quotes where id = %L';
+begin
+  perform pg_temp.as_user(hana);
+  t := pg_temp.val(format('select public.create_tender(%L, %L, 1, p_name => ''Confirm Hall'', p_suburb => ''Carlton'', p_state => ''VIC'', p_category => ''CIVIL'')', d0, d0 + interval '30 days'))::uuid;
+  perform pg_temp.try(format('select public.save_package(%L, null, ''Slab'', ''CONCRETE'', '''', %L)', t, d0 + interval '10 days'));
+  perform pg_temp.as_admin();
+  update public.tenders set status = 'OPEN' where id = t;
+  select id into p from public.trade_packages where tender_id = t;
+  insert into public.package_trackings (organisation_id, trade_package_id, status)
+  values ((select organisation_id from public.users where id = sam), p, 'QUOTING');
+  perform pg_temp.as_user(sam);
+  perform pg_temp.try(format('select public.save_quote(%L, 100, '''', true, null)', p));
+  select id into q from public.quotes where trade_package_id = p;
+  perform pg_temp.rec(8, 'no addendum yet: nothing blocks it', 'OK', pg_temp.try(format(confirm, q, '{}')));
+
+  perform pg_temp.as_admin();
+  update public.quotes set submitted_at = now() - interval '1 hour', confirmed_at = null where id = q;
+  perform pg_temp.as_user(hana);
+  a := pg_temp.val(format('select public.save_addendum(%L, ''Change'', ''x'')', t))::uuid;
+  perform pg_temp.try(format('select public.issue_addendum(%1$L, %2$L, (select updated_at from public.addenda where id = %2$L))', t, a));
+
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(8, 'cannot set it directly', 'permission denied%', pg_temp.try(format('update public.quotes set confirmed_at = now() where id = %L', q)));
+  perform pg_temp.rec(8, 'an addendum not seen', 'Another addendum has been issued%', pg_temp.try(format(confirm, q, '{}')));
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(8, 'another company cannot', 'Quote not found%', pg_temp.try(format(confirm, q, array[a])));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(8, 'confirms after reading it', 'OK', pg_temp.try(format(confirm, q, array[a])));
+  perform pg_temp.rec(8, 'recorded', 'yes', pg_temp.val(format(confirmed, q)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(8, 'head contractor is told', 'yes', pg_temp.val(format('select case when confirmed_at is null then ''no'' else ''yes'' end from public.list_package_quotes(%L)', t)));
+  perform pg_temp.as_admin();
+  update public.trade_packages set quote_due_at = now() - interval '1 minute' where id = p;
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(8, 'not after quotes close', 'This package is no longer open%', pg_temp.try(format(confirm, q, array[a])));
+  perform pg_temp.as_admin();
+end $$;
+
 select n, test, expected, actual, pass from res order by n;
 select count(*) filter (where pass is not true) as failures, count(*) as total from res;
 rollback;

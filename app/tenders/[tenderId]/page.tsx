@@ -19,7 +19,8 @@ import {
   notQuotingReasonLabels,
   tradeLabels,
 } from "@/lib/format";
-import { getAddenda } from "@/lib/addenda";
+import { addendaAfterQuote, addendaForPackage, getAddenda } from "@/lib/addenda";
+import { currentQuote } from "@/lib/quotes/current";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import {
   getSubcontractorActivity,
@@ -94,14 +95,11 @@ async function TenderDetail({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const shownStatus = shownTenderStatus(tender, now);
-  // The addenda affecting a package: those naming it, and those for the whole tender.
-  const addendaFor = (packageId: string) =>
-    addenda.filter((a) => a.packageIds.length === 0 || a.packageIds.includes(packageId));
   // Issuing an addendum stamps its packages with the same time as the addendum itself. Such
   // a change is already explained by the addendum, so only others (a withdrawal, say) warn.
   const changedOutsideAddenda = (pkg: (typeof tradePackages)[number]) =>
     showsDocumentChange(tender, pkg) &&
-    !addendaFor(pkg.id).some((a) => a.issuedAt === pkg.documentsChangedAt);
+    !addendaForPackage(addenda, pkg.id).some((a) => a.issuedAt === pkg.documentsChangedAt);
   // ISO date-times in the same format sort as text, so the last one is the newest.
   const changed = tradePackages.filter(changedOutsideAddenda);
   const lastChange = changed.map((pkg) => pkg.documentsChangedAt!).sort().at(-1);
@@ -238,6 +236,8 @@ async function TenderDetail({
         <ul className="mt-3 flex flex-col gap-3">
           {tradePackages.map((pkg) => {
             const tracking = activity.trackingByPackageId.get(pkg.id);
+            const quotes = quotesByPackageId.get(pkg.id) ?? [];
+            const sinceQuote = addendaAfterQuote(addenda, pkg.id, currentQuote(quotes));
             return (
               <li
                 key={pkg.id}
@@ -258,7 +258,8 @@ async function TenderDetail({
                 <p className="mt-2 text-sm text-muted">{pkg.description}</p>
                 <PackageAddenda
                   packageId={pkg.id}
-                  addenda={addendaFor(pkg.id)}
+                  addenda={addendaForPackage(addenda, pkg.id)}
+                  sinceQuote={sinceQuote}
                   files={documents.byAddendumId}
                   currentRevisionIds={documents.currentRevisionIds}
                 />
@@ -318,7 +319,8 @@ async function TenderDetail({
                 <QuotePanel
                   tradePackageId={pkg.id}
                   trackingStatus={tracking?.status}
-                  quotes={quotesByPackageId.get(pkg.id) ?? []}
+                  quotes={quotes}
+                  sinceQuote={sinceQuote}
                   canRespond={canRespondToPackage(tender, pkg)}
                 />
               </li>

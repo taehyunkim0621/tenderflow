@@ -11,6 +11,7 @@ export type ReceivedQuote = {
   amount?: number; // excluding GST
   submittedAt: string;
   withdrawnAt?: string;
+  confirmedAt?: string;
   attachments: QuoteAttachment[];
 };
 
@@ -29,6 +30,7 @@ export async function getReceivedQuotes(tenderId: string): Promise<ReceivedQuote
     amount: number | null;
     submitted_at: string;
     withdrawn_at: string | null;
+    confirmed_at: string | null;
     attachments: QuoteAttachment[];
   }[];
   return rows.map((row) => ({
@@ -41,5 +43,6 @@ export async function getReceivedQuotes(tenderId: string): Promise<ReceivedQuote
     submittedAt: row.submitted_at,
     withdrawnAt: row.withdrawn_at ?? undefined,
     attachments: row.attachments,
+    confirmedAt: row.confirmed_at ?? undefined,
   }));
 }

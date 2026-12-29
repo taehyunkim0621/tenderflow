@@ -1,6 +1,6 @@
 # Iteration 2, feature 8: addenda and notifications
 
-Status: decisions agreed. Build steps 1 (draft, issue and list), 2 (documents) and 3 (notifications) are built; step 4 is not. Scope: `REQUIREMENTS.md` section 20.
+Status: decisions agreed. All four build steps are built. Scope: `REQUIREMENTS.md` section 20.
 
 ## Goal
 
@@ -36,6 +36,9 @@ An **addendum** is a numbered notice on one tender: "Addendum 2: revised electri
   user who can see the tender can read them.
 - Drafts and their files are invisible.
 - A company with a quote from before an addendum is told to check it and revise if needed.
+- It can instead choose "My price still stands": the amount and files are unchanged, and the
+  head contractor sees that the price was confirmed after the addendum. A later addendum asks
+  again. Only while the package is open for responses.
 
 ### Notifications
 

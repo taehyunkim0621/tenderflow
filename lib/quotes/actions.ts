@@ -123,3 +123,23 @@ export async function withdrawQuote(
   refreshTrackingPages();
   return { error: null };
 }
+
+// "My price still stands". The form sends the quote and the addenda the page was showing.
+export async function confirmQuote(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const quoteId = formData.get("quoteId");
+  if (!isUuid(quoteId)) throw new Error("Invalid quote id.");
+
+  await getCurrentSubcontractorId();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_quote", {
+    p_quote_id: quoteId,
+    p_addendum_ids: formData.getAll("addendumId").filter(isUuid),
+  });
+  if (error) return functionError(error);
+
+  refreshTrackingPages();
+  return { error: null };
+}

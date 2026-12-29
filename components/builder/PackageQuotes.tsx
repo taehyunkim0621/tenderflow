@@ -1,12 +1,18 @@
 import { AttachmentList } from "@/components/quotes/AttachmentList";
+import { addendaAfterQuote } from "@/lib/addenda";
+import { addendaNames } from "@/lib/addenda-names";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import { currentQuote } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
+import type { Addendum } from "@/types/addendum";
 
 const price = (amount?: number) => (amount === undefined ? "No amount" : formatCurrency(amount));
 
 // One package's quotes, one line per company, lowest current price first.
-export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
+export function PackageQuotes({ quotes, addenda }: {
+  quotes: ReceivedQuote[];
+  addenda: Addendum[]; // the tender's issued ones
+}) {
   if (quotes.length === 0) return null;
 
   const companies = [...new Set(quotes.map((quote) => quote.organisationId))].map((id) => {
@@ -20,7 +26,14 @@ export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
           quote.status === "WITHDRAWN" &&
           Date.parse(quote.submittedAt) > Date.parse(current.submittedAt),
       );
-    return { id, name: all[0].companyName, all, current, laterWithdrawn };
+    const missed = current ? addendaAfterQuote(addenda, current.packageId, current) : [];
+    // Issued after it was submitted, but covered by a later "my price still stands".
+    const confirmed = current?.confirmedAt
+      ? addendaAfterQuote(addenda, current.packageId, { submittedAt: current.submittedAt }).filter(
+          (a) => !missed.includes(a),
+        )
+      : [];
+    return { id, name: all[0].companyName, all, current, laterWithdrawn, missed, confirmed };
   });
 
   // Priced quotes by price, then quotes with no amount, then companies with nothing current.
@@ -31,8 +44,14 @@ export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
   return (
     <div className="mt-3 rounded-md border border-border p-3 text-sm">
       <h4 className="font-semibold">Quotes received (excluding GST)</h4>
+      {companies.some((company) => company.missed.length > 0) && (
+        <p className="mt-1 text-muted">
+          A price marked &quot;Submitted before&quot; an addendum may not allow for it, so compare
+          with care.
+        </p>
+      )}
       <ul className="mt-1 divide-y divide-border">
-        {companies.map(({ id, name, all, current, laterWithdrawn }) => {
+        {companies.map(({ id, name, all, current, laterWithdrawn, missed, confirmed }) => {
           const others = all.filter((quote) => quote !== current);
           return (
             <li key={id} className="py-2">
@@ -43,6 +62,16 @@ export function PackageQuotes({ quotes }: { quotes: ReceivedQuote[] }) {
                 </span>
               </div>
               {current && <p className="text-muted">Submitted {formatDateTime(current.submittedAt)}</p>}
+              {current && confirmed.length > 0 && (
+                <p className="text-xs font-medium text-status-quoted-fg">
+                  ✓ Price confirmed after {addendaNames(confirmed)}, {formatDateTime(current.confirmedAt!)}
+                </p>
+              )}
+              {missed.length > 0 && (
+                <p className="mt-1 inline-block rounded bg-status-closing-bg px-2 py-0.5 text-xs font-medium text-status-closing-fg">
+                  Submitted before {addendaNames(missed)}
+                </p>
+              )}
               {current && <AttachmentList attachments={current.attachments} />}
               {laterWithdrawn && (
                 <p className="font-medium text-status-closing-fg">

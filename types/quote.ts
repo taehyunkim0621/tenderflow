@@ -25,6 +25,8 @@ export type Quote = {
 
   // Set when the quote is submitted and kept if it is later withdrawn. Missing for a DRAFT.
   submittedAt?: string; // ISO 8601 date-time
+  // "My price still stands": covers the addenda issued up to then.
+  confirmedAt?: string;
   createdAt: string;
   updatedAt: string; // changes on every edit; used to spot a colleague's change
 };

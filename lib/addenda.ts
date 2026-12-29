@@ -41,3 +41,22 @@ export async function getAddenda(
     draft: all.find((addendum) => !addendum.issuedAt),
   };
 }
+
+// The addenda affecting a package: those naming it, and those for the whole tender.
+export function addendaForPackage(addenda: Addendum[], packageId: string) {
+  return addenda.filter((a) => a.packageIds.length === 0 || a.packageIds.includes(packageId));
+}
+
+// Those of them issued after a quote was submitted (or last confirmed), so the price may
+// not allow for them.
+export function addendaAfterQuote(
+  addenda: Addendum[],
+  packageId: string,
+  quote?: { submittedAt?: string; confirmedAt?: string },
+) {
+  const since = quote?.confirmedAt ?? quote?.submittedAt;
+  if (!since) return [];
+  return addendaForPackage(addenda, packageId).filter(
+    (a) => Date.parse(a.issuedAt!) > Date.parse(since),
+  );
+}

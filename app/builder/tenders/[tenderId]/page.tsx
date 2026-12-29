@@ -197,7 +197,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
                 <span className="text-muted">Quotes due: </span>
                 <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
               </p>
-              {!isDraft && <PackageQuotes quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
+              {!isDraft && <PackageQuotes addenda={addenda.issued} quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
               {!isDraft && (
                 <PackageCompanies
                   tenderId={tender.id}

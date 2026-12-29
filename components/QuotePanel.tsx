@@ -1,9 +1,11 @@
 import { ActionForm } from "@/components/ActionForm";
 import { AttachmentList } from "@/components/quotes/AttachmentList";
 import { AttachmentUpload } from "@/components/quotes/AttachmentUpload";
+import { addendaNames } from "@/lib/addenda-names";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-import { discardDraft, saveQuote, withdrawQuote } from "@/lib/quotes/actions";
+import { confirmQuote, discardDraft, saveQuote, withdrawQuote } from "@/lib/quotes/actions";
 import { currentQuote } from "@/lib/quotes/current";
+import type { Addendum } from "@/types/addendum";
 import type { PackageTrackingStatus } from "@/types/package-tracking";
 import type { Quote } from "@/types/quote";
 
@@ -12,6 +14,7 @@ type QuotePanelProps = {
   trackingStatus?: PackageTrackingStatus;
   quotes: Quote[]; // this package's quotes, newest first
   canRespond: boolean; // tender open AND package not past its quote due time
+  sinceQuote: Addendum[]; // addenda issued after the current quote was submitted
 };
 
 // "Current" and "Replaced" are both SUBMITTED in the database; see lib/quotes/current.ts.
@@ -36,6 +39,7 @@ export function QuotePanel({
   trackingStatus,
   quotes,
   canRespond,
+  sinceQuote,
 }: QuotePanelProps) {
   const draft = quotes.find((quote) => quote.status === "DRAFT");
   const history = quotes.filter((quote) => quote.status !== "DRAFT");
@@ -51,6 +55,50 @@ export function QuotePanel({
 
   return (
     <div className="mt-4 border-t border-border pt-4">
+      {current && sinceQuote.length > 0 && (
+        <div className="mb-4 rounded-md border border-status-closing-fg/40 bg-status-closing-bg p-3 text-sm">
+          <p className="font-semibold text-status-closing-fg">
+            {canRespond ? "Check your quote" : "Your quote does not include a later addendum"}
+          </p>
+          <p className="mt-1">
+            {addendaNames(sinceQuote)} {sinceQuote.length === 1 ? "was" : "were"} issued after you
+            {current.confirmedAt ? " confirmed " : " submitted "}
+            {current.amount !== undefined ? formatCurrency(current.amount) : "your quote"}.
+          </p>
+          <p className="mt-1 text-muted">
+            {!canRespond
+              ? "Quotes for this package have closed, so it can no longer be changed."
+              : canPrepare
+                ? "Read the addenda above, then choose one:"
+                : "Read the addenda above. To revise or confirm your price, set this package back to Quoting."}
+          </p>
+          {canPrepare && (
+            <div className="mt-2 flex flex-wrap items-start gap-2">
+              {/* Two steps, so nobody confirms a price by a stray click. */}
+              <details>
+                <summary className={`cursor-pointer list-none ${buttonClass}`}>
+                  My price still stands
+                </summary>
+                <p className="mt-2 max-w-md">
+                  Your amount and files stay as they are. The head contractor will see that you
+                  confirmed them after {addendaNames(sinceQuote)}.
+                </p>
+                <ActionForm action={confirmQuote} className="mt-2">
+                  <input type="hidden" name="quoteId" value={current.id} />
+                  {sinceQuote.map((a) => (
+                    <input key={a.id} type="hidden" name="addendumId" value={a.id} />
+                  ))}
+                  <button type="submit" className={buttonClass}>Confirm my price</button>
+                </ActionForm>
+              </details>
+              {/* A plain link that jumps to the amount box of the form below. */}
+              <a href={`#amount-${tradePackageId}`} className={buttonClass}>
+                Revise quote
+              </a>
+            </div>
+          )}
+        </div>
+      )}
       {canPrepare && (
         <div>
           <h4 className="text-sm font-semibold">
@@ -158,6 +206,11 @@ export function QuotePanel({
                       <span className="font-medium">
                         {amountText(quote)}
                       </span>
+                      {quote === current && sinceQuote.length > 0 && (
+                        <span className="text-xs font-medium text-status-closing-fg">
+                          Before {addendaNames(sinceQuote)}
+                        </span>
+                      )}
                     </div>
                     {/* A withdrawn quote keeps the time it was originally submitted. */}
                     {quote.submittedAt && (
@@ -166,6 +219,11 @@ export function QuotePanel({
                       </span>
                     )}
                   </div>
+                  {quote === current && quote.confirmedAt && sinceQuote.length === 0 && (
+                    <p className="mt-1 text-xs font-medium text-status-quoted-fg">
+                      ✓ You confirmed this price on {formatDateTime(quote.confirmedAt)}
+                    </p>
+                  )}
                   {quote.notes && <p className="mt-2 text-muted">{quote.notes}</p>}
                   <AttachmentList attachments={quote.attachments} />
                   {quote.status === "SUBMITTED" && canRespond && (
