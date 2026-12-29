@@ -3,11 +3,13 @@ import { formatFileSize } from "@/lib/format";
 // A file input that looks different once a file is chosen. The real <input> is visually
 // hidden ("sr-only") but still there: clicking anywhere in the box opens it, and the
 // keyboard can still reach it.
-export function FilePicker({ label, accept, file, onChange }: {
+export function FilePicker({ label, accept, file, onChange, bare = false }: {
   label: string;
   accept: string;
   file: File | null; // what is chosen now
   onChange: (file: File | null) => void;
+  // Set when the picker sits inside a form that must not send or require the file.
+  bare?: boolean;
 }) {
   return (
     <label className="block cursor-pointer">
@@ -19,8 +21,8 @@ export function FilePicker({ label, accept, file, onChange }: {
       >
         <input
           type="file"
-          name="file"
-          required
+          name={bare ? undefined : "file"}
+          required={!bare}
           accept={accept}
           className="sr-only"
           onChange={(event) => onChange(event.target.files?.[0] ?? null)}

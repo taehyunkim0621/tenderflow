@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { ProposalFiles } from "@/components/builder/ProposalFiles";
 import { SectionPicker } from "@/components/builder/SectionPicker";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAddenda } from "@/lib/addenda";
@@ -15,7 +16,7 @@ import { companyDocumentLabels } from "@/lib/company-document-types";
 import { getCompanyDocuments, type CompanyDocument } from "@/lib/company-documents";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
-import { getProposal, type Proposal } from "@/lib/proposals";
+import { getProposal, getProposalFiles, type Proposal, type ProposalFile } from "@/lib/proposals";
 import { getReceivedQuotes } from "@/lib/quotes/received";
 import { getSelections } from "@/lib/selections";
 import { isTenderOpen } from "@/lib/tenders";
@@ -45,7 +46,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
   const own = await getOwnTender(company.id, tenderId);
   if (!own || own.tender.status === "DRAFT" || own.tender.status === "CANCELLED") notFound();
 
-  const [proposal, { people, projects }, documents, quotes, selections, addenda, bid] = await Promise.all([
+  const [proposal, { people, projects }, documents, quotes, selections, addenda, bid, files] = await Promise.all([
     getProposal(tenderId),
     getCompanyDetails(company.id),
     getCompanyDocuments(company.id),
@@ -53,6 +54,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
     getSelections(tenderId),
     getAddenda(tenderId),
     getBid(tenderId),
+    getProposalFiles(tenderId),
   ]);
   const totals = calculateBid({
     packages: own.tender.tradePackages, quotes, selections, addenda: addenda.issued, bid,
@@ -71,7 +73,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
       : []),
     ...bidWarnings(totals),
   ];
-  const warnings = proposalWarnings(proposal, priceWarnings, totals.price, documents, replaced);
+  const warnings = proposalWarnings(proposal, priceWarnings, totals.price, documents, replaced, files);
 
   return (
     <>
@@ -141,6 +143,12 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
           items={listed.map((d) => ({ id: d.id, name: d.name, detail: documentDetail(d, replaced.has(d.id)) }))} />
 
         <section className={cardClass}>
+          <h2 className="text-lg font-semibold">Files for this proposal ({files.length})</h2>
+          <p className="mt-1 text-muted">These save as soon as you add them.</p>
+          <ProposalFiles tenderId={tenderId} files={files} />
+        </section>
+
+        <section className={cardClass}>
           <h2 className="text-lg font-semibold">Written text</h2>
           <div className="mt-3 flex flex-col gap-3">
             <Text label="Cover letter" name="coverLetter" rows={8} max={5000} value={proposal.coverLetter} />
@@ -157,12 +165,12 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
           </div>
         </section>
 
+        <p className="text-sm text-muted">
+          Add people, past projects and documents on your{" "}
+          <Link href="/builder/company" className="underline">Company page</Link>. Save first, so you do not lose changes here.
+        </p>
         <div><button type="submit" className={primaryClass}>Save proposal</button></div>
       </ActionForm>
-      <p className="mt-3 text-sm text-muted">
-        Add people, past projects and documents on your{" "}
-        <Link href="/builder/company" className="underline">Company page</Link>. Save first, so you do not lose changes here.
-      </p>
     </>
   );
 }
@@ -183,6 +191,7 @@ function proposalWarnings(
   price: number | undefined,
   documents: CompanyDocument[],
   replaced: Set<string | undefined>,
+  files: ProposalFile[],
 ) {
   const melbourne = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" });
   const start = proposal.proposalDate ?? melbourne.format(new Date());
@@ -206,6 +215,7 @@ function proposalWarnings(
     has("TEAM") && proposal.personIds.length === 0 && "No one is ticked for the project team",
     has("PAST_PROJECTS") && proposal.projectIds.length === 0 && "No past projects are ticked",
     has("INSURANCES") && proposal.documentIds.length === 0 && "No certificates are ticked",
+    ...files.filter((file) => !file.fileName).map((file) => `${file.title} has no file`),
   ].filter((warning): warning is string => Boolean(warning));
 }
 

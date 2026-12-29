@@ -49,3 +49,34 @@ export async function getProposal(tenderId: string): Promise<Proposal> {
     updatedAt: row?.updated_at ?? undefined,
   };
 }
+
+export type ProposalFile = {
+  id: string;
+  title: string;
+  fileName?: string; // missing = no file attached yet
+  url?: string; // a short-lived link to the private file
+};
+
+// The files for one proposal, in the order they were added (their order in the PDF).
+export async function getProposalFiles(tenderId: string): Promise<ProposalFile[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("proposal_files")
+    .select("id, title, storage_path, file_name")
+    .eq("tender_id", tenderId)
+    .order("created_at");
+  if (error) throw new Error(`Could not load your files: ${error.message}`);
+
+  const paths = data.flatMap((row) => (row.storage_path ? [row.storage_path as string] : []));
+  const links = paths.length
+    ? await supabase.storage.from("proposal-files").createSignedUrls(paths, 60 * 60)
+    : { data: [], error: null };
+  if (links.error) throw new Error(`Could not link your files: ${links.error.message}`);
+
+  return data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    fileName: row.file_name ?? undefined,
+    url: links.data.find((link) => link.path === row.storage_path)?.signedUrl ?? undefined,
+  }));
+}
