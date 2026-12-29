@@ -58,7 +58,9 @@ export function PackageCompanies({ tenderId, packageId, responses, invitations, 
               return (
                 <li key={response.organisationId} className="flex flex-wrap items-center gap-3 py-2">
                   <span className="grow">
-                    <span className="font-medium">{response.companyName}</span>
+                    <Link href={`/builder/subcontractors/${response.organisationId}`} className="font-medium hover:underline">
+                      {response.companyName}
+                    </Link>
                     <span className="block text-muted">
                       {invitation
                         ? `Invited ${formatDate(invitation.invitedAt)}${invitation.invitedBy ? ` by ${invitation.invitedBy}` : ""}`
