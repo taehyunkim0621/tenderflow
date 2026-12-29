@@ -675,6 +675,7 @@ Each step is small, usable on its own, and tested before the next one starts.
 7. Quote review and comparison, including quote attachments from subcontractors.
    Detail: `docs/iteration-2/07-quote-review.md`.
 8. Addenda and notifications.
+   Detail: `docs/iteration-2/08-addenda-and-notifications.md`.
 
 ### 20.5 Decisions
 
