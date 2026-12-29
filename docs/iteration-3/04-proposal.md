@@ -1,7 +1,6 @@
 # Proposal
 
-Status: **agreed.** Steps 1 to 4 of the build order are released.
-Step 5 is built, not yet released.
+Status: **agreed.** Every step of the build order is released.
 
 ## The problem
 
@@ -11,7 +10,7 @@ parts into one styled PDF, ready to send. It does not send it.
 
 ## The proposal page
 
-One page per tender, reached from **Your bid**. Choices are saved, so the PDF can be created again
+One page per tender, reached from **Your proposal** on the tender page. Choices are saved, so the PDF can be created again
 after a change.
 
 1. **Client:** name, contact person, address.
@@ -31,7 +30,8 @@ after a change.
 **Price, inclusions and exclusions are not edited here.** They come from the bid page.
 
 Before creating, it warns about: no margin set, packages with no quote, unconfirmed prices,
-missing files, certificates that expire before the price does, and files that cannot be combined.
+missing files and certificates that expire before the price does. Files that cannot be combined
+are named after the PDF is created.
 
 ## Data model
 
@@ -67,7 +67,7 @@ must not learn these details from them.
 - A protected or damaged PDF is reported by name and **never forced open**: forcing gave a blank
   page with no error in testing.
 - Subcontractor names come from the chosen quotes. Values are included only if ticked, with a
-  warning that the client can then work out the margin.
+  note showing how much of the price the client will see going to subcontractors.
 - The PDF is put together in the browser.
 
 ## How the page behaves
@@ -117,7 +117,6 @@ pages and `pdf-lib` joins the uploaded files to them, in the browser.
 
 ## Not yet known
 
-- Whether it builds inside Next.js. A simple bundle failed until it was built as a module.
 - Whether it works on a real phone.
 - Whether real certificates are often protected.
 
