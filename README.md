@@ -123,7 +123,7 @@ npm run build      # production build
 running, and they undo their own changes. A passing row shows `t`; look for any `f`.
 
 ```bash
-for test in closing_times contacts invitations quotes documents rules head_contractors draft_tenders tender_lifecycle document_uploads company_profiles quote_review addenda quote_selection bids head_contractor_profile company_documents past_projects; do
+for test in closing_times contacts invitations quotes documents rules head_contractors draft_tenders tender_lifecycle document_uploads company_profiles quote_review addenda quote_selection bids head_contractor_profile company_documents past_projects proposals; do
   docker exec -i supabase_db_tenderflow psql -U postgres -d postgres \
     -v ON_ERROR_STOP=1 -P pager=off < supabase/dev-tests/$test.sql
 done

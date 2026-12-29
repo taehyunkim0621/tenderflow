@@ -748,9 +748,9 @@ winning.
    Detail: `docs/iteration-3/02-bid-summary.md`.
 3. **Company profile and documents.** Company details, key people, insurances and licences,
    entered once and reused. Detail: `docs/iteration-3/03-company-documents.md`.
-4. **Submission pack.** Choose a template, sections, people, past projects and certificates, add
+4. **Proposal.** Choose a template, sections, people, past projects and certificates, add
    the files the client asks for, and create one PDF. No AI.
-   Detail: `docs/iteration-3/04-submission-pack.md`.
+   Detail: `docs/iteration-3/04-proposal.md`.
 5. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
    quoted whether it was successful, without showing anyone else's name or price.
    An up-to-date quote is awarded directly. If an addendum affecting the package was issued
@@ -765,7 +765,7 @@ winning.
 
 - **AI summary of quote attachments:** pull out inclusions and exclusions to help compare quotes.
   A person checks the result. It would send confidential quotes to an outside AI provider.
-- **AI help with submissions:** read the client's request, suggest the checklist and draft text
+- **AI help with proposals:** read the client's request, suggest the checklist and draft text
   from stored company data. A person checks everything.
 - **Outside lookups, after email:** confirm an ABN and business name against the Australian
   Business Register, and suggest addresses as they are typed. Both rely on an outside service.

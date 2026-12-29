@@ -1,5 +1,5 @@
 -- Iteration 3, feature 4 (step 1): past projects, and a head contractor's logo and colour.
--- See docs/iteration-3/04-submission-pack.md
+-- See docs/iteration-3/04-proposal.md
 --
 --   organisations ──0..1── company_profiles (+ brand_colour)
 --                 ──0..1── company_logos

@@ -1,4 +1,4 @@
-# Submission pack
+# Proposal
 
 Status: **agreed.** Step 1 of the build order is built, not yet released.
 
@@ -8,7 +8,7 @@ To bid, a head contractor assembles a proposal from their price, company details
 certificates and the client's forms. TenderFlow holds much of this. This feature puts the chosen
 parts into one styled PDF, ready to send. It does not send it.
 
-## The preparation page
+## The proposal page
 
 One page per tender, reached from **Your bid**. Choices are saved, so the PDF can be created again
 after a change.
@@ -37,30 +37,30 @@ missing files, certificates that expire before the price does, and files that ca
 Organisation ──< Past project
 Company profile: + logo, colour
 
-Tender ──0..1── Submission ──< Submission file (a checklist line, file optional)
-                Submission >──< Key person
-                Submission >──< Past project
-                Submission >──< Company document
+Tender ──0..1── Proposal ──< Proposal file (a checklist line, file optional)
+                Proposal >──< Key person
+                Proposal >──< Past project
+                Proposal >──< Company document
 ```
 
 **Past project:** name (required), client, location, value, year completed, description.
 
-**Submission:** client details, template, ordered sections, date, validity days, show values,
+**Proposal:** client details, template, ordered sections, date, validity days, show values,
 cover letter, approach, job notes.
 
-The three `>──<` links are **join tables**: one submission includes many people, and one person
-appears in many submissions.
+The three `>──<` links are **join tables**: one proposal includes many people, and one person
+appears in many proposals.
 
-**The client is stored on the submission, not the project.** Subcontractors can see projects, and
+**The client is stored on the proposal, not the project.** Subcontractors can see projects, and
 must not learn these details from them.
 
 ## Rules
 
-- Only the tender's own company can read or change a submission and its files. Any member can.
+- Only the tender's own company can read or change a proposal and its files. Any member can.
 - Only for a published tender that is not cancelled, the same as a bid.
-- A company document chosen in a submission cannot be removed. If it has been renewed since, the
+- A company document chosen in a proposal cannot be removed. If it has been renewed since, the
   page says so and offers the newer one.
-- Removing a person or past project also removes it from submissions.
+- Removing a person or past project also removes it from proposals.
 - PDF, PNG and JPEG go into the combined file. Word and Excel are offered as separate downloads.
 - A protected or damaged PDF is reported by name and **never forced open**: forcing gave a blank
   page with no error in testing.
@@ -73,7 +73,7 @@ must not learn these details from them.
 0. **Test** making a styled page and joining it to uploaded files in a browser, including on a
    phone. Choose the PDF library from the result.
 1. Past projects, logo and colour on the Company page.
-2. The preparation page and saved choices.
+2. The proposal page and saved choices.
 3. Files for this bid.
 4. Create the PDF with one template.
 5. More templates.

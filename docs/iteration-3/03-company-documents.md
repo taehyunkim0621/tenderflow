@@ -54,7 +54,7 @@ safety management plan, other.
   earlier bid can still be explained.
 - A document is **expired** after its expiry date and **expiring soon** in the 30 days before it
   (Melbourne dates). With no expiry date it is simply current.
-- A document added by mistake can be removed. Once submission packs exist, one used in a pack
+- A document added by mistake can be removed. Once proposals exist, one used in a proposal
   cannot.
 
 ## Screens
