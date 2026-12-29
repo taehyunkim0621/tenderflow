@@ -152,6 +152,64 @@ begin
   perform pg_temp.as_admin();
 end $$;
 
+-- 7. Who is notified
+do $$
+declare
+  hana uuid := '7add0000-0000-4000-8000-000000000001';  -- the same people as above
+  sam  uuid := '7add0000-0000-4000-8000-000000000004';  -- follows Slab
+  ivy  uuid := '7add0000-0000-4000-8000-000000000005';  -- invited to Footings
+  ned  uuid := '7add0000-0000-4000-8000-000000000006';  -- invited to Slab, not quoting it
+  cal  uuid := '7add0000-0000-4000-8000-000000000007';  -- invitation to Slab cancelled
+  t uuid; p1 uuid; p2 uuid; a uuid; n uuid;
+  d0 timestamp := date_trunc('minute', (now() - interval '1 hour') at time zone 'Australia/Melbourne');
+  who text := 'select coalesce(string_agg(split_part(u.email, ''@'', 1), '','' order by u.email), ''nobody'') from public.notifications x join auth.users u on u.id = x.user_id where x.addendum_id = %L';
+  issue text := 'select public.issue_addendum(%1$L, %2$L, (select updated_at from public.addenda where id = %2$L))';
+  org text := 'select organisation_id from public.users where id = %L';
+begin
+  perform pg_temp.signup(ivy, 'ivy@addenda.test', '{"company_name":"Ivy"}');
+  perform pg_temp.signup(ned, 'ned@addenda.test', '{"company_name":"Ned"}');
+  perform pg_temp.signup(cal, 'cal@addenda.test', '{"company_name":"Cal"}');
+  perform pg_temp.as_user(hana);
+  t := pg_temp.val(format('select public.create_tender(%L, %L, 1, p_name => ''Notify Hall'', p_suburb => ''Carlton'', p_state => ''VIC'', p_category => ''CIVIL'')', d0, d0 + interval '30 days'))::uuid;
+  perform pg_temp.try(format('select public.save_package(%L, null, ''Slab'', ''CONCRETE'', '''', %L)', t, d0 + interval '10 days'));
+  perform pg_temp.try(format('select public.save_package(%L, null, ''Footings'', ''CONCRETE'', '''', %L)', t, d0 + interval '10 days'));
+  perform pg_temp.as_admin();
+  update public.tenders set status = 'OPEN' where id = t;
+  select id into p1 from public.trade_packages where tender_id = t and name = 'Slab';
+  select id into p2 from public.trade_packages where tender_id = t and name = 'Footings';
+  insert into public.package_trackings (organisation_id, trade_package_id, status)
+  values (pg_temp.val(format(org, sam))::uuid, p1, 'INTERESTED'),
+         (pg_temp.val(format(org, ned))::uuid, p1, 'NOT_QUOTING');
+  insert into public.package_invitations (organisation_id, trade_package_id, cancelled_at)
+  values (pg_temp.val(format(org, ivy))::uuid, p2, null),
+         (pg_temp.val(format(org, ned))::uuid, p1, null),
+         (pg_temp.val(format(org, cal))::uuid, p1, now());
+
+  perform pg_temp.as_user(hana);
+  a := pg_temp.val(format('select public.save_addendum(%L, ''Slab'', ''x'', %L)', t, array[p1]))::uuid;
+  perform pg_temp.as_admin();
+  perform pg_temp.rec(7, 'a draft notifies nobody', 'nobody', pg_temp.val(format(who, a)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.try(format(issue, t, a));
+  perform pg_temp.as_admin();
+  perform pg_temp.rec(7, 'only followers of the package', 'sam', pg_temp.val(format(who, a)));
+  select id into n from public.notifications where addendum_id = a;
+
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(7, 'others cannot read it', '0', pg_temp.val('select count(*) from public.notifications'));
+  perform pg_temp.rec(7, 'or open it', 'Notification not found%', pg_temp.try(format('select public.open_notification(%L)', n)));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(7, 'no direct writes', 'permission denied%', pg_temp.try('update public.notifications set read_at = now()'));
+  perform pg_temp.rec(7, 'opening gives the tender', t::text, pg_temp.val(format('select public.open_notification(%L)', n)));
+  perform pg_temp.rec(7, 'and marks it read', '0', pg_temp.val('select count(*) from public.notifications where read_at is null'));
+
+  perform pg_temp.as_user(hana);
+  a := pg_temp.val(format('select public.save_addendum(%L, ''All'', ''x'')', t))::uuid;
+  perform pg_temp.try(format(issue, t, a));
+  perform pg_temp.as_admin();
+  perform pg_temp.rec(7, 'whole tender: invited and following', 'ivy,sam', pg_temp.val(format(who, a)));
+end $$;
+
 select n, test, expected, actual, pass from res order by n;
 select count(*) filter (where pass is not true) as failures, count(*) as total from res;
 rollback;

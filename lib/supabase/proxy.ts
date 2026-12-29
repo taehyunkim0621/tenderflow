@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Pages that need a login. "/tenders" also covers "/tenders/<id>".
-const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/documents", "/quote-files", "/team", "/builder", "/company", "/home"];
+const PROTECTED_PATHS = ["/tenders", "/my-tenders", "/notifications", "/documents", "/quote-files", "/team", "/builder", "/company", "/home"];
 
 // Pages that only make sense when you are NOT logged in.
 const SIGNED_OUT_PATHS = ["/login", "/signup"];

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { findCurrentOrganisation } from "@/lib/current-organisation";
+import { getUnreadCount } from "@/lib/notifications/queries";
 
 const subcontractorLinks = [
   { href: "/tenders", label: "Noticeboard" },
   { href: "/my-tenders", label: "My Tenders" },
+  { href: "/notifications", label: "Notifications" },
   { href: "/company", label: "Company" },
   { href: "/team", label: "Team" },
 ];
@@ -22,6 +24,10 @@ export async function NavLinks() {
   const isHeadContractor =
     typeof organisation !== "string" && organisation.type === "HEAD_CONTRACTOR";
 
+  // Only subcontractor companies are sent notifications.
+  const unread =
+    typeof organisation !== "string" && !isHeadContractor ? await getUnreadCount() : 0;
+
   return (isHeadContractor ? headContractorLinks : subcontractorLinks).map((link) => (
     <Link
       key={link.href}
@@ -29,6 +35,12 @@ export async function NavLinks() {
       className="rounded-md px-2 py-2 text-foreground hover:bg-surface-muted sm:px-4"
     >
       {link.label}
+      {link.href === "/notifications" && unread > 0 && (
+        <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
+          {unread}
+          <span className="sr-only"> unread</span>
+        </span>
+      )}
     </Link>
   ));
 }
