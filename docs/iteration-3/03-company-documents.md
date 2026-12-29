@@ -1,6 +1,6 @@
 # Company profile and documents
 
-Status: **agreed.** Built so far: the profile and key people.
+Status: **agreed.** Built so far: the profile, key people and the database for documents.
 
 ## The problem
 

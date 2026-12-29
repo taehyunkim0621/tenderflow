@@ -1,7 +1,7 @@
 -- DEV TEST (not a migration): company profile and key people. Who can write and read them.
 --
 --   podman exec -i supabase_db_tenderflow psql -U postgres -d postgres \
---     -v ON_ERROR_STOP=1 -P pager=off -A -F ' | ' < supabase/dev-tests/company_profile.sql
+--     -v ON_ERROR_STOP=1 -P pager=off -A -F ' | ' < supabase/dev-tests/head_contractor_profile.sql
 --
 -- Any `f` row is a failure. Everything runs in one transaction that ROLLS BACK.
 
