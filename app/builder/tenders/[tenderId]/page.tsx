@@ -270,13 +270,16 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
 
         {canEdit && (
           <div className={cardClass}>
-            <h3 className="font-semibold">Add a package</h3>
+            {/* Open to begin with only when there is nothing yet. */}
+            <details open={tradePackages.length === 0}>
+              <summary className={`inline-block cursor-pointer list-none ${buttonClass}`}>+ Add package</summary>
             {/* key: a new, empty form after a package has been added. */}
             <ActionForm resetKey={tradePackages.length} success="Package added." action={savePackage} className="mt-3 flex flex-col gap-3">
               <input type="hidden" name="tenderId" value={tender.id} />
               <PackageFields />
               <div><button type="submit" className={primaryClass}>Add package</button></div>
             </ActionForm>
+            </details>
           </div>
         )}
       </section>

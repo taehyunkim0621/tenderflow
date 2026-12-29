@@ -46,7 +46,7 @@ async function BuilderContent() {
         </p>
       ) : (
         <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full text-left text-sm">
+          <table className="w-full whitespace-nowrap text-left text-sm">
             <thead className="bg-surface-muted text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Project</th>

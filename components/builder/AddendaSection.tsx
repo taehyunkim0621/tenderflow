@@ -66,9 +66,12 @@ export function AddendaSection({ tenderId, issued, draft, packages, files, curre
         </div>
       )}
 
+      {/* Folded until wanted; a draft in progress starts open. */}
       {isLive ? (
-        <div className="mt-4">
-          <h3 className="font-semibold">{draft ? "Draft addendum" : "New addendum"}</h3>
+        <details open={Boolean(draft)} className="mt-4">
+          <summary className={`inline-block cursor-pointer list-none font-semibold ${buttonClass}`}>
+            {draft ? "Draft addendum" : "+ New addendum"}
+          </summary>
           <p className="mt-1 text-sm text-muted">
             Only your company can see a draft. Subcontractors see it once it is issued.
           </p>
@@ -137,7 +140,7 @@ export function AddendaSection({ tenderId, issued, draft, packages, files, curre
             ) : (
               <p className="mt-3 text-sm text-muted">An admin in your company can issue it.</p>
             ))}
-        </div>
+        </details>
       ) : (
         <p className="mt-2 text-sm text-muted">
           Addenda cannot be issued on a closed or cancelled tender.

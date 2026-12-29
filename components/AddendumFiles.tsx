@@ -15,9 +15,9 @@ export function AddendumFiles({ files, currentRevisionIds }: {
       {files.map(({ title, revision }) => (
         <li
           key={revision.id}
-          className="flex items-center justify-between gap-4 rounded-md bg-surface-muted px-3 py-2 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-muted px-3 py-2 text-sm"
         >
-          <div>
+          <div className="min-w-48 grow">
             <span className="mr-2 rounded border border-border bg-surface px-1.5 py-0.5 text-xs font-medium">
               {revision.sequence === 1 ? "New" : "Revised"}
             </span>

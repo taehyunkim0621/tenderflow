@@ -712,14 +712,14 @@ Settle each one before the feature shown in brackets.
 
 ## 21. Iteration 3: from quotes to outcome
 
-Status: **draft.** Agreed so far: the head contractor is always bidding to a client, and quote
-selection is built first. Where this differs from sections 16 and 20.3, this section applies.
+Status: **in progress.** Features 1 and 2 are released. Feature 3 is built but not yet released.
+The head contractor is always bidding to a client. Where this differs from sections 16 and 20.3, this section applies.
 
 ### 21.1 Objective
 
-A head contractor can choose the quotes behind their bid, produce a summary of it, record whether
-they won, and tell subcontractors the result. They also keep a private record of the companies
-they work with.
+A head contractor can choose the quotes behind their bid, price it, gather the documents the
+client asks for, record whether they won, and tell subcontractors the result. They also keep a
+private record of the companies they work with.
 
 ### 21.2 The workflow
 
@@ -744,8 +744,8 @@ winning.
    withdrawn, or an addendum is issued after it.
    Detail: `docs/iteration-3/01-quote-selection.md`.
 2. **Bid summary.** The selected quotes, the head contractor's own costs and margin, exclusions
-   and notes. Export for preparing the client submission. No AI: it is a calculation and a
-   template.
+   and notes. Printable client and internal pages. No AI: it is a calculation and a template.
+   Detail: `docs/iteration-3/02-bid-summary.md`.
 3. **Company profile and documents.** Company details, key people, insurances and licences,
    entered once and reused. Detail: `docs/iteration-3/03-company-documents.md`.
 4. **Submission pack.** A checklist of what the client asks for, filled from uploads, company
@@ -778,8 +778,8 @@ the bid to the client from inside TenderFlow.
 
 ### 21.6 Constraints
 
-- Selections, bid figures, notes and ratings are never readable by subcontractors, enforced by
-  the database.
+- Selections, bid figures, company details and documents, notes and ratings are never readable
+  by subcontractors, enforced by the database.
 - History is worked out from existing records, not copied into new ones.
 - A subcontractor learns only their own result.
 
@@ -787,8 +787,7 @@ the bid to the client from inside TenderFlow.
 
 | Decision | Recommendation |
 |---|---|
-| Can quotes be selected before the tender closes? | Yes, it is private and changeable |
-| Who can select and award? | Members select; admins award |
+| Who can award? | Admins (members already select quotes) |
 | Are unsuccessful companies told when the bid is lost? | Yes |
 | Can a subcontractor decline an award? | Only one based on a quote older than an addendum (agreed) |
-| Export format | A printable page first, spreadsheet later if needed |
+| Can the submission pack be one PDF? | Test combining files before specifying it |

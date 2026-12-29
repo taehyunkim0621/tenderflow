@@ -22,12 +22,12 @@ const headContractorLinks = [
 // checks access itself.
 export async function NavLinks() {
   const organisation = await findCurrentOrganisation();
-  const isHeadContractor =
-    typeof organisation !== "string" && organisation.type === "HEAD_CONTRACTOR";
+  // Signed out, or no company: every one of these pages would turn them away.
+  if (typeof organisation === "string") return null;
+  const isHeadContractor = organisation.type === "HEAD_CONTRACTOR";
 
   // Only subcontractor companies are sent notifications.
-  const unread =
-    typeof organisation !== "string" && !isHeadContractor ? await getUnreadCount() : 0;
+  const unread = isHeadContractor ? 0 : await getUnreadCount();
 
   return (isHeadContractor ? headContractorLinks : subcontractorLinks).map((link) => (
     <Link

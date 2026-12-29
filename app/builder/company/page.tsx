@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { CompanyDocuments } from "@/components/builder/CompanyDocuments";
-import { buttonClass, Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { buttonClass, Field, fieldClass } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
 import { deleteKeyPerson, saveCompanyProfile, saveKeyPerson } from "@/lib/builder/actions";
 import { getCompanyDetails, type KeyPerson } from "@/lib/company";
@@ -55,7 +55,7 @@ async function CompanyContent() {
             <Field label="Authorised signatory" name="signatory" maxLength={200} defaultValue={profile.signatory} />
           </div>
           <Field label="Business address" name="address" maxLength={500} defaultValue={profile.address} />
-          <div><button type="submit" className={primaryClass}>Save profile</button></div>
+          <div><button type="submit" className={buttonClass}>Save profile</button></div>
         </ActionForm>
       </section>
 

@@ -46,6 +46,7 @@ export const notQuotingReasonLabels: Record<NotQuotingReason, string> = {
 };
 
 function formatMillions(dollars: number): string {
+  if (dollars < 1_000_000) return `$${dollars.toLocaleString("en-AU")}`;
   return `$${dollars / 1_000_000}M`;
 }
 
