@@ -1,16 +1,29 @@
 import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { BrandPreview } from "@/components/builder/BrandPreview";
 import { CompanyDocuments } from "@/components/builder/CompanyDocuments";
 import { buttonClass, Field, fieldClass } from "@/components/builder/fields";
+import { LogoUploadForm } from "@/components/builder/LogoUploadForm";
 import { SiteHeader } from "@/components/SiteHeader";
-import { deleteKeyPerson, saveCompanyProfile, saveKeyPerson } from "@/lib/builder/actions";
-import { getCompanyDetails, type KeyPerson } from "@/lib/company";
+import {
+  deleteKeyPerson,
+  deletePastProject,
+  saveBrandColour,
+  saveCompanyProfile,
+  saveKeyPerson,
+  savePastProject,
+} from "@/lib/builder/actions";
+import { deleteLogo } from "@/lib/builder/company-logo-actions";
+import { getCompanyDetails, type KeyPerson, type PastProject } from "@/lib/company";
 import { getCompanyDocuments } from "@/lib/company-documents";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { formatCurrency } from "@/lib/format";
 
 export const metadata = {
   title: "Company | TenderFlow",
 };
+
+const DEFAULT_COLOUR = "#1b3a5c"; // the navy a proposal uses until a company picks its own
 
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6 text-sm";
 
@@ -30,7 +43,7 @@ export default function CompanyPage() {
 
 async function CompanyContent() {
   const company = await getCurrentHeadContractor(); // anyone else is sent away
-  const [{ profile, people }, documents] = await Promise.all([
+  const [{ profile, people, projects, branding }, documents] = await Promise.all([
     getCompanyDetails(company.id),
     getCompanyDocuments(company.id),
   ]);
@@ -56,6 +69,40 @@ async function CompanyContent() {
           </div>
           <Field label="Business address" name="address" maxLength={500} defaultValue={profile.address} />
           <div><button type="submit" className={buttonClass}>Save profile</button></div>
+        </ActionForm>
+      </section>
+
+      <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Logo</h2>
+        <p className="mt-1 text-muted">Shown on your proposals.</p>
+        {branding.logo && (
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            {/* A private file behind a link that expires, so next/image is not used. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={branding.logo.url} alt="Your logo" className="max-h-20 max-w-60 rounded-md border border-border bg-white p-2" />
+            <ActionForm action={deleteLogo}>
+              <button type="submit" className="text-xs underline">Remove logo</button>
+            </ActionForm>
+          </div>
+        )}
+        <LogoUploadForm replaces={Boolean(branding.logo)} />
+      </section>
+
+      <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Brand colour</h2>
+        <p className="mt-1 text-muted">
+          Colours the cover, headings and tables of your proposals. It does not change your logo.
+        </p>
+        <BrandPreview colour={branding.colour ?? DEFAULT_COLOUR} />
+        <ActionForm resetKey={branding.colour ?? ""} success="Colour saved." action={saveBrandColour} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="block">
+            <span className="mb-1 block text-muted">{branding.colour ? "Your colour" : "Using the default colour"}</span>
+            <input type="color" name="colour" defaultValue={branding.colour ?? DEFAULT_COLOUR} className="h-10 w-20 cursor-pointer rounded-md border border-border bg-surface p-1" />
+          </label>
+          <button type="submit" name="intent" value="save" className={buttonClass}>Save colour</button>
+          {branding.colour && (
+            <button type="submit" name="intent" value="default" className="pb-2 text-xs underline">Use the default</button>
+          )}
         </ActionForm>
       </section>
 
@@ -96,6 +143,48 @@ async function CompanyContent() {
       </section>
 
       <section className={cardClass}>
+        <h2 className="text-lg font-semibold">Past projects ({projects.length})</h2>
+        <p className="mt-1 text-muted">Finished jobs you can show a client.</p>
+        <div className="mt-3 flex flex-col gap-2">
+          {projects.map((project) => (
+            <details key={project.id} className="group rounded-md border border-border">
+              <summary className="flex cursor-pointer list-none items-center gap-3 p-3 hover:bg-surface-muted">
+                <span aria-hidden className="text-muted group-open:rotate-90">▸</span>
+                <span className="min-w-0">
+                  <span className="block font-medium">{project.name}</span>
+                  <span className="block text-muted">
+                    {[project.location, project.yearCompleted, project.value !== undefined && formatCurrency(project.value)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+              </summary>
+              <div className="border-t border-border p-3">
+                <ActionForm resetKey={project.updatedAt} success="Saved." action={savePastProject} className="flex flex-col gap-3">
+                  <input type="hidden" name="projectId" value={project.id} />
+                  <input type="hidden" name="updatedAt" value={project.updatedAt} />
+                  <ProjectFields project={project} />
+                  <div><button type="submit" className={buttonClass}>Save project</button></div>
+                </ActionForm>
+                <ActionForm action={deletePastProject} className="mt-2">
+                  <input type="hidden" name="projectId" value={project.id} />
+                  <button type="submit" className="text-xs underline">Remove {project.name}</button>
+                </ActionForm>
+              </div>
+            </details>
+          ))}
+        </div>
+        <details className="mt-3">
+          <summary className={`inline-block cursor-pointer list-none ${buttonClass}`}>+ Add past project</summary>
+          {/* resetKey: empty fields again once one has been added. */}
+          <ActionForm resetKey={projects.length} success="Project added." action={savePastProject} className="mt-3 flex flex-col gap-3">
+            <ProjectFields />
+            <div><button type="submit" className={buttonClass}>Add project</button></div>
+          </ActionForm>
+        </details>
+      </section>
+
+      <section className={cardClass}>
         <h2 className="text-lg font-semibold">Documents</h2>
         <p className="mt-1 text-muted">Insurances, licences and plans. None is compulsory.</p>
         <CompanyDocuments documents={documents} now={new Date()} />
@@ -113,6 +202,21 @@ function PersonFields({ person }: { person?: KeyPerson }) {
       </div>
       <Text label="Qualifications (optional)" name="qualifications" max={1000} value={person?.qualifications} />
       <Text label="Experience (optional)" name="experience" max={3000} value={person?.experience} />
+    </>
+  );
+}
+
+function ProjectFields({ project }: { project?: PastProject }) {
+  return (
+    <>
+      <Field label="Project name" name="name" required maxLength={200} defaultValue={project?.name} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Client (optional)" name="client" maxLength={200} defaultValue={project?.client} />
+        <Field label="Location (optional)" name="location" maxLength={200} defaultValue={project?.location} />
+        <Field label="Value, $ (optional)" name="value" inputMode="numeric" defaultValue={project?.value} />
+        <Field label="Year completed (optional)" name="yearCompleted" inputMode="numeric" maxLength={4} defaultValue={project?.yearCompleted} />
+      </div>
+      <Text label="Description (optional)" name="description" max={2000} value={project?.description} />
     </>
   );
 }

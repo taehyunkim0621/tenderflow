@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 // our own server code may call it, with paths the database returned.
 export async function removeFiles(
   paths: unknown,
-  bucket: "tender-documents" | "company-documents" = "tender-documents",
+  bucket: "tender-documents" | "company-documents" | "company-logos" = "tender-documents",
 ) {
   if (!Array.isArray(paths) || paths.length === 0) return;
   const supabase = await createClient();

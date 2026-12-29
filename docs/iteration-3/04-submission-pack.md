@@ -1,6 +1,6 @@
 # Submission pack
 
-Status: **agreed.** Nothing is built.
+Status: **agreed.** Step 1 of the build order is built, not yet released.
 
 ## The problem
 

@@ -349,3 +349,40 @@ export async function deleteKeyPerson(_previous: ActionState, formData: FormData
   }));
   return { error };
 }
+
+// Add a past project (no "projectId") or change one.
+export async function savePastProject(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_past_project", () => {
+    const year = optionalText(formData, "yearCompleted");
+    if (year && !/^(19|20)\d\d$/.test(year)) throw new FormError("Enter the year as four digits, like 2025.");
+    return {
+      p_name: requiredText(formData, "name", "name", 200),
+      p_client: optionalText(formData, "client"),
+      p_location: optionalText(formData, "location"),
+      p_value: optionalDollars(formData, "value", "value"),
+      p_year_completed: year ? Number(year) : null,
+      p_description: optionalText(formData, "description"),
+      p_project_id: formData.has("projectId") ? id(formData, "projectId") : null,
+      p_seen_updated_at: seen(formData),
+    };
+  });
+  return { error };
+}
+
+export async function deletePastProject(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_past_project", () => ({
+    p_project_id: id(formData, "projectId"),
+  }));
+  return { error };
+}
+
+// The "intent" button says whether to keep the picked colour or go back to the default.
+export async function saveBrandColour(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_brand_colour", () => {
+    if (formData.get("intent") === "default") return { p_colour: "" };
+    const colour = optionalText(formData, "colour");
+    if (!/^#[0-9a-fA-F]{6}$/.test(colour)) throw new FormError("Choose a colour.");
+    return { p_colour: colour };
+  });
+  return { error };
+}

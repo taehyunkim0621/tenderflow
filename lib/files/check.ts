@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 //
 // The caller must already have checked that this path belongs to the signed-in user.
 export async function checkUploadedFile(
-  bucket: "tender-documents" | "quote-attachments" | "company-documents",
+  bucket: "tender-documents" | "quote-attachments" | "company-documents" | "company-logos",
   path: string,
   fileName: string,
 ): Promise<"ok" | "missing" | "rejected"> {
