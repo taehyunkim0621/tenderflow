@@ -29,6 +29,7 @@ tenders never count.
   their latest submitted price, and the result (awarded, waiting, declined, withdrawn, not
   selected). Newest first. Worked out from existing records, never copied.
 - A directory company you have not dealt with has a page too, with an empty history.
+- A company you have noted or rated keeps its page, even if it later leaves the directory.
 
 ## Rating
 
