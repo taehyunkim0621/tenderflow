@@ -84,10 +84,20 @@ AI drafting (a later feature that fills the written text), filling in a client's
 TenderFlow, converting Word or Excel, photos of past projects, digital signatures and sending
 the bid.
 
+## Step 0 result
+
+Tested in headless Chromium, outside the app. **It works:** `@react-pdf/renderer` makes the styled
+pages and `pdf-lib` joins the uploaded files to them, in the browser.
+
+- A font file must be included. The built-in PDF fonts silently garbled names such as "Nguyễn".
+- With line spacing set on the whole page, the footer disappeared. Set it on the text.
+- 5 styled and 22 attached pages took under 2 seconds with the processor slowed 6 times.
+- The code is about 670 KB compressed, plus 800 KB of fonts. Load it only when creating a PDF.
+
 ## Not yet known
 
-- Whether the styled pages can look like the mock-up. The mock-up was not made the way the app
-  would make it.
+- Whether it builds inside Next.js. A simple bundle failed until it was built as a module.
+- Whether it works on a real phone.
 - Whether real certificates are often protected.
 
 ## Decided
