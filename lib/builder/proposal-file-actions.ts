@@ -44,6 +44,20 @@ export async function deleteProposalFile(_previous: ActionState, formData: FormD
   return { error: null };
 }
 
+export async function moveProposalFile(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  await getCurrentHeadContractor();
+  const fileId = String(formData.get("fileId"));
+  if (!isUuid(fileId)) return { error: "Reload the page and try again." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("move_proposal_file", {
+    p_file_id: fileId,
+    p_up: formData.get("direction") === "up",
+  });
+  if (error) return problem(error, "move the file");
+  revalidatePath("/builder", "layout");
+  return { error: null };
+}
+
 // The same two halves as other uploads: the file goes from the browser straight to Storage
 // between them (see ProposalUploadForm).
 export async function startProposalUpload(fileId: string, fileName: string): Promise<StartedUpload> {

@@ -1,8 +1,8 @@
+import { textOn } from "@/lib/brand";
+
 // A tiny picture of where the brand colour appears on a proposal.
 export function BrandPreview({ colour }: { colour: string }) {
-  // White text disappears on a pale colour, so use dark text there.
-  const [r, g, b] = [1, 3, 5].map((start) => parseInt(colour.slice(start, start + 2), 16));
-  const text = r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#17202b" : "#ffffff";
+  const text = textOn(colour);
   const filled = { backgroundColor: colour, color: text };
 
   return (

@@ -6,11 +6,16 @@ import { PROPOSAL_SECTIONS, proposalSectionLabels, type ProposalSection } from "
 // A client component because the list reorders as you click, before anything is saved.
 // The form sends the ticked "section" boxes in the order they appear on screen.
 export function SectionPicker({ included }: { included: ProposalSection[] }) {
-  // The included ones first, in their saved order; then the rest.
-  const [order, setOrder] = useState<ProposalSection[]>(() => [
-    ...included,
-    ...PROPOSAL_SECTIONS.filter((section) => !included.includes(section)),
-  ]);
+  // The included ones in their saved order, with each other one slotted back in after the
+  // section it usually follows.
+  const [order, setOrder] = useState<ProposalSection[]>(() => {
+    const all = [...included];
+    PROPOSAL_SECTIONS.forEach((section, usual) => {
+      if (all.includes(section)) return;
+      all.splice(all.indexOf(PROPOSAL_SECTIONS[usual - 1]) + 1, 0, section);
+    });
+    return all;
+  });
 
   function move(index: number, by: -1 | 1) {
     const next = [...order];

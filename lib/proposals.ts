@@ -57,14 +57,14 @@ export type ProposalFile = {
   url?: string; // a short-lived link to the private file
 };
 
-// The files for one proposal, in the order they were added (their order in the PDF).
+// The files for one proposal, in their order in the PDF.
 export async function getProposalFiles(tenderId: string): Promise<ProposalFile[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("proposal_files")
     .select("id, title, storage_path, file_name")
     .eq("tender_id", tenderId)
-    .order("created_at");
+    .order("position");
   if (error) throw new Error(`Could not load your files: ${error.message}`);
 
   const paths = data.flatMap((row) => (row.storage_path ? [row.storage_path as string] : []));

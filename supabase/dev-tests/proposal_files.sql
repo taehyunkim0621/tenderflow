@@ -68,7 +68,7 @@ declare
   finish text := 'select public.finish_proposal_upload(%L)::text';
   del text := 'select public.delete_proposal_file(%L)::text';
   gone text := 'with d as (delete from storage.objects where bucket_id = ''proposal-files'' and name = %L returning 1) select count(*) from d';
-  state text := 'select coalesce((select string_agg(title || '':'' || coalesce(file_name, ''missing''), '','' order by created_at) from public.proposal_files), ''none'') || ''|'' || (select count(*) from storage.objects where bucket_id = ''proposal-files'')';
+  state text := 'select coalesce((select string_agg(title || '':'' || coalesce(file_name, ''missing''), '','' order by position) from public.proposal_files), ''none'') || ''|'' || (select count(*) from storage.objects where bucket_id = ''proposal-files'')';
 begin
   perform pg_temp.signup(hana, 'hana@pfile.test', '{"company_name":"x"}');
   perform pg_temp.signup(ben, 'ben@pfile.test', '{"company_name":"y"}');
@@ -93,6 +93,18 @@ begin
   perform pg_temp.rec(1, 'starts missing', 'Program:missing|0', pg_temp.val(state));
   select id into line from public.proposal_files;
   perform pg_temp.rec(1, 'no direct writes', 'permission denied%', pg_temp.try('update public.proposal_files set title = ''x'''));
+
+  -- Order
+  perform pg_temp.try(format(add, t, 'Form'));
+  perform pg_temp.rec(1, 'move to the top', 'OK', pg_temp.try(format('select public.move_proposal_file((select id from public.proposal_files where title = ''Form''), true)')));
+  perform pg_temp.rec(1, 'order changed', 'Form:missing,Program:missing|0', pg_temp.val(state));
+  perform pg_temp.rec(1, 'nothing above the top', 'OK', pg_temp.try('select public.move_proposal_file((select id from public.proposal_files where title = ''Form''), true)'));
+  perform pg_temp.rec(1, 'and back down', 'OK', pg_temp.try('select public.move_proposal_file((select id from public.proposal_files where title = ''Form''), false)'));
+  perform pg_temp.rec(1, 'original order', 'Program:missing,Form:missing|0', pg_temp.val(state));
+  perform pg_temp.as_user(ben);
+  perform pg_temp.rec(1, 'another builder cannot move it', 'File not found%', pg_temp.try(format('select public.move_proposal_file(%L, true)', line)));
+  perform pg_temp.as_user(mo);
+  perform pg_temp.try('select public.delete_proposal_file((select id from public.proposal_files where title = ''Form''))');
 
   -- 2. Attaching a file
   perform pg_temp.rec(2, 'wrong type', 'ERR: That file type%', pg_temp.val(format(start, line, 'a.exe')));

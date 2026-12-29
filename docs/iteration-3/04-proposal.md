@@ -68,6 +68,15 @@ must not learn these details from them.
   warning that the client can then work out the margin.
 - The PDF is put together in the browser.
 
+## How the page behaves
+
+- The **Sections** list decides what is in the PDF. Ticking a person, project or certificate
+  switches its section on. A card whose section is off says so.
+- A new proposal leaves out the team, experience or insurances section if there is nothing to tick.
+- The checks update as the user types and ticks, and turn green when all pass. Quoting still
+  being open is a note, not a check.
+- Files can be reordered. They go at the end of the PDF.
+
 ## Build order
 
 0. **Test** making a styled page and joining it to uploaded files in a browser, including on a

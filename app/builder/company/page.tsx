@@ -14,6 +14,7 @@ import {
   savePastProject,
 } from "@/lib/builder/actions";
 import { deleteLogo } from "@/lib/builder/company-logo-actions";
+import { DEFAULT_BRAND_COLOUR } from "@/lib/brand";
 import { getCompanyDetails, type KeyPerson, type PastProject } from "@/lib/company";
 import { getCompanyDocuments } from "@/lib/company-documents";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
@@ -22,8 +23,6 @@ import { formatCurrency } from "@/lib/format";
 export const metadata = {
   title: "Company | TenderFlow",
 };
-
-const DEFAULT_COLOUR = "#1b3a5c"; // the navy a proposal uses until a company picks its own
 
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6 text-sm";
 
@@ -93,11 +92,11 @@ async function CompanyContent() {
         <p className="mt-1 text-muted">
           Colours the cover, headings and tables of your proposals. It does not change your logo.
         </p>
-        <BrandPreview colour={branding.colour ?? DEFAULT_COLOUR} />
+        <BrandPreview colour={branding.colour ?? DEFAULT_BRAND_COLOUR} />
         <ActionForm resetKey={branding.colour ?? ""} success="Colour saved." action={saveBrandColour} className="mt-3 flex flex-wrap items-end gap-3">
           <label className="block">
             <span className="mb-1 block text-muted">{branding.colour ? "Your colour" : "Using the default colour"}</span>
-            <input type="color" name="colour" defaultValue={branding.colour ?? DEFAULT_COLOUR} className="h-10 w-20 cursor-pointer rounded-md border border-border bg-surface p-1" />
+            <input type="color" name="colour" defaultValue={branding.colour ?? DEFAULT_BRAND_COLOUR} className="h-10 w-20 cursor-pointer rounded-md border border-border bg-surface p-1" />
           </label>
           <button type="submit" name="intent" value="save" className={buttonClass}>Save colour</button>
           {branding.colour && (

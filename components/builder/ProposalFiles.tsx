@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { ProposalUpload } from "@/components/builder/ProposalUpload";
-import { addProposalFile, deleteProposalFile } from "@/lib/builder/proposal-file-actions";
+import { addProposalFile, deleteProposalFile, moveProposalFile } from "@/lib/builder/proposal-file-actions";
 import type { ProposalFile } from "@/lib/proposals";
 import type { ActionState } from "@/types/action-state";
 
@@ -40,7 +40,7 @@ export function ProposalFiles({ tenderId, files }: { tenderId: string; files: Pr
   return (
     <>
       <ul className="mt-3 flex flex-col gap-2">
-        {files.map((file) => (
+        {files.map((file, index) => (
           <li key={file.id} className="rounded-md border border-border p-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="min-w-40 grow">
@@ -59,6 +59,22 @@ export function ProposalFiles({ tenderId, files }: { tenderId: string; files: Pr
               >
                 {file.fileName ? "Attached" : "Missing"}
               </span>
+              {files.length > 1 && (
+                <span className="flex gap-1">
+                  {(["up", "down"] as const).map((direction) => (
+                    <button
+                      key={direction}
+                      type="button"
+                      disabled={isPending || index === (direction === "up" ? 0 : files.length - 1)}
+                      onClick={() => run(moveProposalFile, { fileId: file.id, direction })}
+                      aria-label={`Move ${file.title} ${direction}`}
+                      className="h-8 w-8 rounded-md border border-border hover:bg-surface-muted disabled:opacity-30"
+                    >
+                      {direction === "up" ? "↑" : "↓"}
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
             <details className="mt-2">
               <summary className="cursor-pointer text-muted hover:text-foreground">
