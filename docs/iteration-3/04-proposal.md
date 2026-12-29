@@ -1,6 +1,6 @@
 # Proposal
 
-Status: **agreed.** Step 1 of the build order is built, not yet released.
+Status: **agreed.** Steps 1 and 2 of the build order are built, not yet released.
 
 ## The problem
 

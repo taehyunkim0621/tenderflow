@@ -16,6 +16,7 @@ import {
   optionalDollars,
   packageFields,
   projectFields,
+  proposalFields,
   wordingFields,
 } from "@/lib/builder/form";
 import { removeFiles } from "@/lib/builder/files";
@@ -384,5 +385,14 @@ export async function saveBrandColour(_previous: ActionState, formData: FormData
     if (!/^#[0-9a-fA-F]{6}$/.test(colour)) throw new FormError("Choose a colour.");
     return { p_colour: colour };
   });
+  return { error };
+}
+
+export async function saveProposal(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_proposal", () => ({
+    p_tender_id: id(formData, "tenderId"),
+    ...proposalFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
   return { error };
 }

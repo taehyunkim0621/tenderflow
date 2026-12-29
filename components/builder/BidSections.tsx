@@ -103,7 +103,7 @@ export function BidSections({ tenderId, bid, totals }: {
       </section>
 
       <section className={cardClass}>
-        <h2 className="text-lg font-semibold">Client submission</h2>
+        <h2 className="text-lg font-semibold">Wording for the client</h2>
         <ActionForm resetKey={bid.savedAt} success="Wording saved." action={saveBid} className="mt-3 flex flex-col gap-3">
           {tender}
           <input type="hidden" name="savedAt" value={bid.savedAt ?? ""} />
@@ -115,7 +115,7 @@ export function BidSections({ tenderId, bid, totals }: {
         </ActionForm>
         <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
           <Link href={`/builder/tenders/${tenderId}/bid/client`} className={primaryClass}>
-            Printable page for the client
+            Printable price page
           </Link>
           <Link href={`/builder/tenders/${tenderId}/bid/internal`} className={buttonClass}>
             Internal summary

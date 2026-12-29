@@ -33,6 +33,7 @@ import {
   updateTender,
 } from "@/lib/builder/actions";
 import { getAddenda } from "@/lib/addenda";
+import { getProposal } from "@/lib/proposals";
 import { getSelections } from "@/lib/selections";
 import { getOwnTender } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
@@ -42,6 +43,7 @@ import { getReceivedQuotes } from "@/lib/quotes/received";
 import { getDocumentsForTender } from "@/lib/documents";
 import {
   categoryLabels,
+  formatDate,
   formatDateTime,
   formatValueRange,
   toMelbourneInput,
@@ -79,12 +81,13 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
-  const [invitations, responses, quotes, addenda, selections] = await Promise.all([
+  const [invitations, responses, quotes, addenda, selections, proposal] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
     getReceivedQuotes(tender.id),
     getAddenda(tender.id),
     getSelections(tender.id),
+    getProposal(tender.id),
   ]);
   const isDraft = tender.status === "DRAFT";
   const chosenCount = tradePackages.filter((pkg) =>
@@ -336,18 +339,32 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       )}
 
       {!isDraft && tender.status !== "CANCELLED" && (
-        <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
-          <div>
-            <h2 className="text-lg font-semibold">Your bid</h2>
-            <p className="mt-1 text-sm text-muted">
-              Quote chosen for {chosenCount} of {tradePackages.length}{" "}
-              {tradePackages.length === 1 ? "package" : "packages"}.
-            </p>
-          </div>
-          <Link href={`/builder/tenders/${tender.id}/bid`} className={primaryClass}>
-            Prepare your bid →
-          </Link>
-        </section>
+        <>
+          <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
+            <div>
+              <h2 className="text-lg font-semibold">Your bid</h2>
+              <p className="mt-1 text-sm text-muted">
+                Your price. Quote chosen for {chosenCount} of {tradePackages.length}{" "}
+                {tradePackages.length === 1 ? "package" : "packages"}.
+              </p>
+            </div>
+            <Link href={`/builder/tenders/${tender.id}/bid`} className={primaryClass}>
+              Prepare your bid →
+            </Link>
+          </section>
+          <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
+            <div>
+              <h2 className="text-lg font-semibold">Your proposal</h2>
+              <p className="mt-1 text-sm text-muted">
+                What your client reads.{" "}
+                {proposal.updatedAt ? `Last saved ${formatDate(proposal.updatedAt)}.` : "Not started."}
+              </p>
+            </div>
+            <Link href={`/builder/tenders/${tender.id}/proposal`} className={buttonClass}>
+              Prepare your proposal →
+            </Link>
+          </section>
+        </>
       )}
 
       {isDraft && (

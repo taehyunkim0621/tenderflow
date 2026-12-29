@@ -1,4 +1,5 @@
 import { isValidAbn, isValidAcn } from "@/lib/business-numbers";
+import { PROPOSAL_SECTIONS } from "@/lib/proposal-sections";
 import { isUuid } from "@/lib/uuid";
 import { AUSTRALIAN_STATES, PROJECT_CATEGORIES } from "@/types/project";
 import { TRADES } from "@/types/trade-package";
@@ -175,3 +176,44 @@ export function companyFields(formData: FormData) {
     p_signatory: text(formData, "signatory"),
   };
 }
+
+// Everything on the proposal page, named as save_proposal expects.
+export function proposalFields(formData: FormData) {
+  const limited = (name: string, label: string, max: number) => {
+    const value = text(formData, name);
+    if (value.length > max) throw new FormError(`The ${label} must be ${max} characters or fewer.`);
+    return value;
+  };
+  // A list of ticked boxes that share one name.
+  const ticked = (name: string) => {
+    const values = formData.getAll(name).map(String);
+    if (!values.every(isUuid)) throw new FormError("Reload the page and try again.");
+    return values;
+  };
+  const date = text(formData, "proposalDate");
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new FormError("Enter a valid date.");
+  const days = text(formData, "validityDays");
+  if (!/^\d{1,3}$/.test(days) || Number(days) < 1 || Number(days) > 365) {
+    throw new FormError("The price can stay valid for 1 to 365 days.");
+  }
+  const sections = formData.getAll("section").map(String);
+  if (!sections.every((s) => (PROPOSAL_SECTIONS as readonly string[]).includes(s))) {
+    throw new FormError("Reload the page and try again.");
+  }
+  return {
+    p_client_name: limited("clientName", "client name", 200),
+    p_client_contact: limited("clientContact", "contact person", 200),
+    p_client_address: limited("clientAddress", "client address", 500),
+    p_sections: sections,
+    p_proposal_date: date || null,
+    p_validity_days: Number(days),
+    p_show_values: formData.has("showValues"),
+    p_cover_letter: limited("coverLetter", "cover letter", 5000),
+    p_approach: limited("approach", "approach", 10000),
+    p_job_notes: limited("jobNotes", "notes", 5000),
+    p_person_ids: ticked("personId"),
+    p_project_ids: ticked("projectId"),
+    p_document_ids: ticked("documentId"),
+  };
+}
+
