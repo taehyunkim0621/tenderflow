@@ -1,3 +1,4 @@
+import { isValidAbn, isValidAcn } from "@/lib/business-numbers";
 import { isUuid } from "@/lib/uuid";
 import { AUSTRALIAN_STATES, PROJECT_CATEGORIES } from "@/types/project";
 import { TRADES } from "@/types/trade-package";
@@ -138,5 +139,39 @@ export function contactFields(formData: FormData) {
     p_email: email,
     p_job_title: jobTitle,
     p_phone: phone,
+  };
+}
+
+// "89 000 000 019" -> "89000000019"; "" -> "".
+function businessNumber(
+  formData: FormData, name: string, label: string, digits: number,
+  isValid: (value: string) => boolean,
+) {
+  const cleaned = text(formData, name).replace(/\s/g, "");
+  if (cleaned && !new RegExp(`^\\d{${digits}}$`).test(cleaned)) {
+    throw new FormError(`The ${label} has ${digits} digits.`);
+  }
+  if (cleaned && !isValid(cleaned)) {
+    throw new FormError(`That is not a real ${label}. Check the digits.`);
+  }
+  return cleaned;
+}
+
+// The same rules as the company_profiles table, so the message can say which box is wrong.
+export function companyFields(formData: FormData) {
+  const email = text(formData, "email");
+  if (email && !/^[^@\s?&]+@[^@\s?&]+$/.test(email)) throw new FormError("Enter a valid email address.");
+  const phone = text(formData, "phone");
+  if (phone && !/^\+?[0-9 ()-]{6,30}$/.test(phone)) {
+    throw new FormError("Enter the phone number using digits, spaces, brackets or dashes.");
+  }
+  return {
+    p_abn: businessNumber(formData, "abn", "ABN", 11, isValidAbn),
+    p_acn: businessNumber(formData, "acn", "ACN", 9, isValidAcn),
+    p_address: text(formData, "address"),
+    p_phone: phone,
+    p_email: email,
+    p_directors: text(formData, "directors"),
+    p_signatory: text(formData, "signatory"),
   };
 }

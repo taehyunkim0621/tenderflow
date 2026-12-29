@@ -13,6 +13,7 @@ const subcontractorLinks = [
 const headContractorLinks = [
   { href: "/builder", label: "Dashboard" },
   { href: "/builder/subcontractors", label: "Subcontractors" },
+  { href: "/builder/company", label: "Company" },
   { href: "/team", label: "Team" },
 ];
 

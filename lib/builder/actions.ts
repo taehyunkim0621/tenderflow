@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   addendumFields,
+  companyFields,
   contactFields,
   dateTime,
   FormError,
@@ -317,6 +318,34 @@ export async function deleteOtherCost(_previous: ActionState, formData: FormData
   const { error } = await call("delete_other_cost", () => ({
     p_tender_id: id(formData, "tenderId"),
     p_cost_id: id(formData, "costId"),
+  }));
+  return { error };
+}
+
+export async function saveCompanyProfile(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_company_profile", () => ({
+    ...companyFields(formData),
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+// Add a key person (no "personId") or change one.
+export async function saveKeyPerson(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("save_key_person", () => ({
+    p_name: requiredText(formData, "name", "name", 200),
+    p_position: requiredText(formData, "position", "position", 100),
+    p_qualifications: optionalText(formData, "qualifications"),
+    p_experience: optionalText(formData, "experience"),
+    p_person_id: formData.has("personId") ? id(formData, "personId") : null,
+    p_seen_updated_at: seen(formData),
+  }));
+  return { error };
+}
+
+export async function deleteKeyPerson(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_key_person", () => ({
+    p_person_id: id(formData, "personId"),
   }));
   return { error };
 }

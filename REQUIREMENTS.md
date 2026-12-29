@@ -766,6 +766,9 @@ winning.
   A person checks the result. It would send confidential quotes to an outside AI provider.
 - **AI help with submissions:** read the client's request, suggest the checklist and draft text
   from stored company data. A person checks everything.
+- **Outside lookups, after email:** confirm an ABN and business name against the Australian
+  Business Register, and suggest addresses as they are typed. Both rely on an outside service.
+- **Virus scanning** of uploaded files, before real companies share files.
 - **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
 
 ### 21.5 Still out of scope

@@ -1,6 +1,6 @@
 # Company profile and documents
 
-Status: **draft, for review.** Nothing is built.
+Status: **agreed.** Built so far: the profile and key people.
 
 ## The problem
 
@@ -47,6 +47,8 @@ safety management plan, other.
 - Only the company that owns them can read the profile, people, documents and files.
   Subcontractors never can.
 - Any member of the company can add, change and remove them.
+- ABN and ACN must pass their check digits, in the form and in the database. This
+  does not show the number exists.
 - The profile is its own table, so these details are not shown wherever the company name is.
 - **Renewing adds a new document** that points to the one it replaces. The old one is kept, so an
   earlier bid can still be explained.
