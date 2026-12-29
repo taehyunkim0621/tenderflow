@@ -712,7 +712,7 @@ Settle each one before the feature shown in brackets.
 
 ## 21. Iteration 3: from quotes to outcome
 
-Status: **in progress.** Features 1 and 2 are released. Feature 3 is built but not yet released.
+Status: **in progress.** Features 1 to 3 are released.
 The head contractor is always bidding to a client. Where this differs from sections 16 and 20.3, this section applies.
 
 ### 21.1 Objective
@@ -748,8 +748,9 @@ winning.
    Detail: `docs/iteration-3/02-bid-summary.md`.
 3. **Company profile and documents.** Company details, key people, insurances and licences,
    entered once and reused. Detail: `docs/iteration-3/03-company-documents.md`.
-4. **Submission pack.** A checklist of what the client asks for, filled from uploads, company
-   documents and generated pages, and exported as one PDF or separate files. Not yet specified.
+4. **Submission pack.** Choose a template, sections, people, past projects and certificates, add
+   the files the client asks for, and create one PDF. No AI.
+   Detail: `docs/iteration-3/04-submission-pack.md`.
 5. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
    quoted whether it was successful, without showing anyone else's name or price.
    An up-to-date quote is awarded directly. If an addendum affecting the package was issued
@@ -790,4 +791,3 @@ the bid to the client from inside TenderFlow.
 | Who can award? | Admins (members already select quotes) |
 | Are unsuccessful companies told when the bid is lost? | Yes |
 | Can a subcontractor decline an award? | Only one based on a quote older than an addendum (agreed) |
-| Can the submission pack be one PDF? | Test combining files before specifying it |

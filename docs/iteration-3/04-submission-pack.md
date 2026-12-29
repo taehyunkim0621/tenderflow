@@ -1,0 +1,97 @@
+# Submission pack
+
+Status: **agreed.** Nothing is built.
+
+## The problem
+
+To bid, a head contractor assembles a proposal from their price, company details, past work,
+certificates and the client's forms. TenderFlow holds much of this. This feature puts the chosen
+parts into one styled PDF, ready to send. It does not send it.
+
+## The preparation page
+
+One page per tender, reached from **Your bid**. Choices are saved, so the PDF can be created again
+after a change.
+
+1. **Client:** name, contact person, address.
+2. **Template:** one at first.
+3. **Sections:** which to include, and their order: cover letter, price, team, past projects,
+   approach, proposed subcontractors, insurances and licences. The cover page is always first.
+4. **People:** from key people.
+5. **Past projects:** from the company's list.
+6. **Certificates:** from company documents.
+7. **Files for this bid:** what the client asks for that is not held elsewhere, such as the
+   program or a signed form. A line can be added before its file exists, and then shows as
+   missing. This is the checklist.
+8. **Options:** date, days the price stays valid (90), show subcontractor values (off).
+9. **Written text:** cover letter and approach, typed by the user. Notes about the job.
+
+**Price, inclusions and exclusions are not edited here.** They come from the bid page.
+
+Before creating, it warns about: no margin set, packages with no quote, unconfirmed prices,
+missing files, certificates that expire before the price does, and files that cannot be combined.
+
+## Data model
+
+```text
+Organisation ──< Past project
+Company profile: + logo, colour
+
+Tender ──0..1── Submission ──< Submission file (a checklist line, file optional)
+                Submission >──< Key person
+                Submission >──< Past project
+                Submission >──< Company document
+```
+
+**Past project:** name (required), client, location, value, year completed, description.
+
+**Submission:** client details, template, ordered sections, date, validity days, show values,
+cover letter, approach, job notes.
+
+The three `>──<` links are **join tables**: one submission includes many people, and one person
+appears in many submissions.
+
+**The client is stored on the submission, not the project.** Subcontractors can see projects, and
+must not learn these details from them.
+
+## Rules
+
+- Only the tender's own company can read or change a submission and its files. Any member can.
+- Only for a published tender that is not cancelled, the same as a bid.
+- A company document chosen in a submission cannot be removed. If it has been renewed since, the
+  page says so and offers the newer one.
+- Removing a person or past project also removes it from submissions.
+- PDF, PNG and JPEG go into the combined file. Word and Excel are offered as separate downloads.
+- A protected or damaged PDF is reported by name and **never forced open**: forcing gave a blank
+  page with no error in testing.
+- Subcontractor names come from the chosen quotes. Values are included only if ticked, with a
+  warning that the client can then work out the margin.
+- The PDF is put together in the browser.
+
+## Build order
+
+0. **Test** making a styled page and joining it to uploaded files in a browser, including on a
+   phone. Choose the PDF library from the result.
+1. Past projects, logo and colour on the Company page.
+2. The preparation page and saved choices.
+3. Files for this bid.
+4. Create the PDF with one template.
+5. More templates.
+
+## Not in this feature
+
+AI drafting (a later feature that fills the written text), filling in a client's form inside
+TenderFlow, converting Word or Excel, photos of past projects, digital signatures and sending
+the bid.
+
+## Not yet known
+
+- Whether the styled pages can look like the mock-up. The mock-up was not made the way the app
+  would make it.
+- Whether real certificates are often protected.
+
+## Decided
+
+- No copy of each created PDF is kept, at first.
+- The checklist is the "Files for this bid" lines only, not every client requirement.
+- The user types the written text. AI drafting comes later and fills the same boxes.
