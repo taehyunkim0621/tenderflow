@@ -751,11 +751,10 @@ winning.
 4. **Proposal.** Choose a template, sections, people, past projects and certificates, add
    the files the client asks for, and create one PDF. No AI.
    Detail: `docs/iteration-3/04-proposal.md`.
-5. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
-   quoted whether it was successful, without showing anyone else's name or price.
-   An up-to-date quote is awarded directly. If an addendum affecting the package was issued
-   after the quote was submitted or confirmed, the award is pending until the company accepts
-   it at that price, or declines.
+5. **Outcome and award.** Record won or lost. If won, award packages one at a time; if lost,
+   optionally tell the companies that quoted. A quote older than an addendum must be accepted by
+   the company before the award stands. Nobody sees anyone else's name or price.
+   Detail: `docs/iteration-3/05-outcome-and-award.md`.
 6. **Subcontractor records.** On each company: profile and contacts, history with us
    (invitations, responses, quotes, awards), and private notes and ratings.
 7. **Email.** Invitations, addenda, outcomes, and email confirmation.
@@ -788,6 +787,6 @@ the bid to the client from inside TenderFlow.
 
 | Decision | Recommendation |
 |---|---|
-| Who can award? | Admins (members already select quotes) |
-| Are unsuccessful companies told when the bid is lost? | Yes |
+| Who can award? | Admins (agreed) |
+| Are unsuccessful companies told when the bid is lost? | Only if the builder chooses to (agreed) |
 | Can a subcontractor decline an award? | Only one based on a quote older than an addendum (agreed) |
