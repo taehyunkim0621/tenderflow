@@ -85,6 +85,8 @@ async function ResultContent({ params }: { params: PageProps<"/builder/tenders/[
         result={result}
         told={awards.length > 0 || !!result?.notifiedAt}
         isAdmin={isAdmin}
+        // A Set keeps each company once, however many packages it quoted.
+        quoters={new Set(quotes.filter((q) => q.status === "SUBMITTED").map((q) => q.organisationId)).size}
       />
 
       {result?.result === "WON" && (

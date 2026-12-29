@@ -423,3 +423,10 @@ export async function withdrawAward(_previous: ActionState, formData: FormData):
   }));
   return { error };
 }
+
+export async function notifyUnsuccessful(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("notify_tender_unsuccessful", () => ({
+    p_tender_id: id(formData, "tenderId"),
+  }));
+  return { error };
+}

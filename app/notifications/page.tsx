@@ -3,11 +3,30 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import { formatDateTime } from "@/lib/format";
 import { openNotification } from "@/lib/notifications/actions";
-import { getNotifications } from "@/lib/notifications/queries";
+import { getNotifications, type Notification } from "@/lib/notifications/queries";
 
 export const metadata = {
   title: "Notifications | TenderFlow",
 };
+
+// The sentence for each kind. A "switch" picks the line that matches the value.
+function headline(item: Notification) {
+  const { headContractorName: builder, projectName: project, packageName } = item;
+  switch (item.kind) {
+    case "ADDENDUM":
+      return `${builder} issued Addendum ${item.addendumNumber} on ${project}`;
+    case "AWARDED":
+      return `${builder} awarded you ${packageName} on ${project}`;
+    case "PLEASE_ACCEPT":
+      return `${builder} offered you ${packageName} on ${project}. Accept or decline`;
+    case "NOT_SELECTED":
+      return `You were not selected for ${packageName} on ${project}`;
+    case "AWARD_WITHDRAWN":
+      return `${builder} withdrew your award of ${packageName} on ${project}`;
+    case "TENDER_LOST":
+      return `${builder}'s tender for ${project} was unsuccessful`;
+  }
+}
 
 export default function NotificationsPage() {
   return (
@@ -15,7 +34,7 @@ export default function NotificationsPage() {
       <SiteHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">Notifications</h1>
-        <p className="mt-2 text-muted">Addenda issued on packages your company is invited to or following.</p>
+        <p className="mt-2 text-muted">Addenda, awards and outcomes for the packages your company follows.</p>
         <Suspense fallback={<p className="mt-8 text-muted">Loading notifications…</p>}>
           <NotificationList />
         </Suspense>
@@ -56,10 +75,11 @@ async function NotificationList() {
               <span>
                 <span className={`block ${item.isRead ? "" : "font-semibold"}`}>
                   {!item.isRead && <span className="sr-only">Unread: </span>}
-                  {item.headContractorName} issued Addendum {item.addendumNumber} on {item.projectName}
+                  {headline(item)}
                 </span>
                 <span className="block text-sm text-muted">
-                  {item.addendumTitle} · {formatDateTime(item.createdAt)}
+                  {item.addendumTitle && `${item.addendumTitle} · `}
+                  {formatDateTime(item.createdAt)}
                 </span>
               </span>
             </button>

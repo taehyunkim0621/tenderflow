@@ -68,6 +68,10 @@ declare
   extend text := 'select public.extend_tender(%1$L, %2$L, ''{}'', (select updated_at from public.tenders where id = %1$L), array(select updated_at from public.trade_packages where tender_id = %1$L))';
   cancel text := 'select public.cancel_tender(%1$L, (select updated_at from public.tenders where id = %1$L))';
   org text := 'select organisation_id from public.users where id = %L';
+  -- The signed-in person's award notifications for one package, sorted by kind.
+  heard text := 'select coalesce(string_agg(kind::text, '','' order by kind), ''none'') from public.notifications where trade_package_id = %L';
+  tell text := 'select public.notify_tender_unsuccessful(%L)';
+  note_id uuid;
 begin
   perform pg_temp.signup(hana, 'hana@award.test', '{"company_name":"x"}');
   perform pg_temp.signup(ben, 'ben@award.test', '{"company_name":"y"}');
@@ -194,6 +198,60 @@ begin
   perform pg_temp.rec(4, 'not selected', 'NOT_SELECTED', pg_temp.val(format(told, p2)));
   perform pg_temp.as_anon();
   perform pg_temp.rec(4, 'visitors get nothing', 'ERR: permission denied%', pg_temp.val('select count(*) from public.list_my_results()'));
+
+  -- 5. Notifications of awards. So far on Power: Sam was asked and declined; Ivy was
+  --    awarded, withdrawn and awarded again.
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(5, 'asked to accept; not also "not selected"', 'PLEASE_ACCEPT', pg_temp.val(format(heard, p1)));
+  perform pg_temp.rec(5, 'the other package', 'NOT_SELECTED', pg_temp.val(format(heard, p2)));
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(5, 'awarded, withdrawn, awarded', 'AWARDED,AWARDED,AWARD_WITHDRAWN', pg_temp.val(format(heard, p1)));
+
+  perform pg_temp.as_admin();
+  delete from public.awards where trade_package_id = p1;
+  delete from public.notifications where trade_package_id = p1;
+  perform pg_temp.as_user(hana);
+  a1 := pg_temp.val(format(give, p1, sam_q, null, null))::uuid;
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(5, 'others hear nothing while undecided', 'none', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.try(format(answer, a1, true));
+  perform pg_temp.rec(5, 'no message about their own answer', 'PLEASE_ACCEPT', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(5, 'others told once accepted', 'NOT_SELECTED', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_admin();
+  delete from public.awards where trade_package_id = p1;
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(5, 'award again', 'OK', pg_temp.try(format(give, p1, sam_q, null, null)));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.try(format(answer, (select id from public.list_my_results() r, lateral (select r.award_id as id) x where r.trade_package_id = p1), true));
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(5, '"not selected" only once', 'NOT_SELECTED', pg_temp.val(format(heard, p1)));
+
+  -- 6. Notify subcontractors of an unsuccessful tender
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(6, 'not when successful', 'Subcontractors have already been notified, or%', pg_temp.try(format(tell, t)));
+  perform pg_temp.as_admin();
+  delete from public.awards where trade_package_id in (p1, p2);
+  delete from public.notifications where tender_id = t;
+  update public.tender_results set result = 'LOST' where tender_id = t;
+  perform pg_temp.as_user(mo);
+  perform pg_temp.rec(6, 'not a member', 'Only an admin%', pg_temp.try(format(tell, t)));
+  perform pg_temp.as_user(ben);
+  perform pg_temp.rec(6, 'not another builder', 'Tender not found%', pg_temp.try(format(tell, t)));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(6, 'not a subcontractor', 'Only%', pg_temp.try(format(tell, t)));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(6, 'notify', 'OK', pg_temp.try(format(tell, t)));
+  perform pg_temp.rec(6, 'only once', 'Subcontractors have already%', pg_temp.try(format(tell, t)));
+  perform pg_temp.rec(6, 'then fixed', 'Companies have already%', pg_temp.try(format(res_, t, null, 'LOST')));
+  perform pg_temp.as_user(sam);
+  -- Two packages quoted, one message.
+  perform pg_temp.rec(6, 'one each', '1', pg_temp.val('select count(*) from public.notifications where kind = ''TENDER_LOST'''));
+  select id into note_id from public.notifications where kind = 'TENDER_LOST';
+  perform pg_temp.rec(6, 'opens the tender', t::text, pg_temp.val(format('select public.open_notification(%L)', note_id)));
+  perform pg_temp.as_user(ivy);
+  perform pg_temp.rec(6, 'cannot open another''s', 'ERR: Notification not found%', pg_temp.val(format('select public.open_notification(%L)', note_id)));
   perform pg_temp.as_admin();
 end $$;
 

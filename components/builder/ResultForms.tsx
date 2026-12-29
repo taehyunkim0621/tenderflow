@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/ActionForm";
 import { buttonClass, primaryClass } from "@/components/builder/fields";
-import { setTenderResult } from "@/lib/builder/actions";
+import { notifyUnsuccessful, setTenderResult } from "@/lib/builder/actions";
 import type { TenderResult } from "@/lib/awards";
 import { formatDateTime } from "@/lib/format";
 
@@ -11,11 +11,12 @@ const outcomeLabels: Record<Outcome, string> = { WON: "Successful", LOST: "Unsuc
 
 // The tender's outcome. "told" = a company has heard something, so the database will refuse
 // a change.
-export function ResultForms({ tenderId, result, told, isAdmin }: {
+export function ResultForms({ tenderId, result, told, isAdmin, quoters }: {
   tenderId: string;
   result?: TenderResult;
   told: boolean;
   isAdmin: boolean;
+  quoters: number; // companies with a current quote
 }) {
   // What the page is showing, sent along so a colleague's change is not overwritten.
   const hidden = (
@@ -55,6 +56,23 @@ export function ResultForms({ tenderId, result, told, isAdmin }: {
           <span className="font-semibold">{outcomeLabels[result.result]}</span>
           <span className="text-muted"> · recorded {formatDateTime(result.recordedAt)}</span>
         </p>
+      )}
+      {result?.notifiedAt && (
+        <p className="mt-2 text-muted">Subcontractors notified on {formatDateTime(result.notifiedAt)}.</p>
+      )}
+      {isAdmin && result?.result === "LOST" && !result.notifiedAt && quoters > 0 && (
+        <details className="mt-3">
+          <summary className={`inline-block cursor-pointer ${primaryClass}`}>Notify subcontractors</summary>
+          <p className="mt-2 max-w-md text-muted">
+            {quoters === 1 ? "1 company that quoted" : `${quoters} companies that quoted`} will be
+            notified that your tender was unsuccessful. This can only be done once, and the outcome
+            can&apos;t be changed afterwards.
+          </p>
+          <ActionForm action={notifyUnsuccessful} className="mt-2">
+            <input type="hidden" name="tenderId" value={tenderId} />
+            <button type="submit" className={buttonClass}>Send notification</button>
+          </ActionForm>
+        </details>
       )}
       {!isAdmin ? (
         <p className="mt-2 text-muted">

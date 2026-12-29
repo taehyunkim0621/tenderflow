@@ -1,6 +1,6 @@
 # Outcome and award
 
-Status: **agreed.** Nothing is built.
+Status: **built.** Not yet released.
 
 ## The problem
 
@@ -25,9 +25,9 @@ Tender closed, proposal sent outside TenderFlow
 - **Successful** or **Unsuccessful** (stored as won or lost). Only after the tender has closed, and not if it was cancelled.
 - Admins only.
 - Recording tells nobody.
-- After **Unsuccessful**, an optional **Tell them** button notifies every company with a submitted
+- After **Unsuccessful**, an optional **Notify subcontractors** button notifies every company with a submitted
   quote, after a confirmation that says how many. It can be pressed once.
-- The result can be changed or removed until someone has been told (Tell them, or any award).
+- The result can be changed or removed until someone has been told (Notify subcontractors, or any award).
 - While a result is recorded, the tender cannot be extended (which reopens it) or cancelled.
 
 ## Awarding
@@ -59,7 +59,7 @@ is kept, and the package can be awarded again.
 | Awarded to them | **Awarded**, their price and the builder's contact |
 | Waiting for them | **Accept or decline**, with the addendum linked |
 | Awarded to another company | **Not selected** |
-| Lost, and Tell them pressed | **Builder's tender was unsuccessful** |
+| Unsuccessful, and subcontractors notified | **Builder's tender was unsuccessful** |
 | Their award withdrawn | **Award withdrawn** |
 | They declined it | **Declined** |
 | Nothing decided | **Quoted**, as now |
@@ -118,7 +118,7 @@ tender lost) and a link to the award or tender, since not every one is about an 
 1. Database: tender result and awards, with tests.
 2. Head contractor: record the result, award and withdraw.
 3. Subcontractor: see results, accept and decline.
-4. Notifications, including Tell them.
+4. Notifications, including Notify subcontractors.
 
 It is released once, after step 4, so nobody is awarded work they cannot be told about.
 
