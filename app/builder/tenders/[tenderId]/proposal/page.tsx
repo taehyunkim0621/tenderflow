@@ -20,6 +20,7 @@ import { getCompanyDocuments, type CompanyDocument } from "@/lib/company-documen
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { formatCurrency, formatDate, formatDateTime } from "@/lib/format";
 import type { ProposalFacts, ProposalFormValues } from "@/lib/proposal-checks";
+import { proposalContent } from "@/lib/pdf/content";
 import { getProposal, getProposalFiles } from "@/lib/proposals";
 import { getReceivedQuotes } from "@/lib/quotes/received";
 import { getSelections } from "@/lib/selections";
@@ -55,7 +56,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
   const own = await getOwnTender(company.id, tenderId);
   if (!own || own.tender.status === "DRAFT" || own.tender.status === "CANCELLED") notFound();
 
-  const [proposal, { people, projects, branding }, documents, quotes, selections, addenda, bid, files] = await Promise.all([
+  const [proposal, { profile, people, projects, branding }, documents, quotes, selections, addenda, bid, files] = await Promise.all([
     getProposal(tenderId),
     getCompanyDetails(company.id),
     getCompanyDocuments(company.id),
@@ -120,15 +121,20 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
       </p>
       <CreatePdfButton
         fileName={`${own.tender.project.name.replace(/[^\p{L}\p{N} -]/gu, "")} proposal.pdf`}
-        details={{
+        content={proposalContent({
           companyName: company.name,
-          projectName: own.tender.project.name,
-          clientName: proposal.clientName,
-          place: `${own.tender.project.suburb} ${own.tender.project.state}`,
-          date: formatDate(proposal.proposalDate ?? new Date().toISOString()),
-          validityDays: proposal.validityDays,
+          profile,
+          project: own.tender.project,
+          proposal,
+          totals,
+          bid,
+          tradePackages: own.tender.tradePackages,
+          people,
+          projects,
+          documents,
           colour: branding.colour ?? DEFAULT_BRAND_COLOUR,
-        }}
+          logoUrl: branding.logo?.url,
+        })}
       />
 
       {/* One form and one Save: the database stores the fields and every tick together. */}
