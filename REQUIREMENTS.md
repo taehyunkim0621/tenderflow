@@ -727,6 +727,7 @@ they work with.
 Tender closes (automatically, at its closing time)
   -> Select a preferred quote for each package     private
   -> Add own costs and margin, export the summary  private
+  -> Gather the documents the client asks for      private
   -> Submit the bid to the client                  outside TenderFlow
   -> Record the outcome: won or lost
   -> If won: award each package                    subcontractors are told
@@ -745,20 +746,26 @@ winning.
 2. **Bid summary.** The selected quotes, the head contractor's own costs and margin, exclusions
    and notes. Export for preparing the client submission. No AI: it is a calculation and a
    template.
-3. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
+3. **Company profile and documents.** Company details, key people, insurances and licences,
+   entered once and reused. Detail: `docs/iteration-3/03-company-documents.md`.
+4. **Submission pack.** A checklist of what the client asks for, filled from uploads, company
+   documents and generated pages, and exported as one PDF or separate files. Not yet specified.
+5. **Outcome and award.** Record won or lost. If won, award packages. Tell each company that
    quoted whether it was successful, without showing anyone else's name or price.
    An up-to-date quote is awarded directly. If an addendum affecting the package was issued
    after the quote was submitted or confirmed, the award is pending until the company accepts
    it at that price, or declines.
-4. **Subcontractor records.** On each company: profile and contacts, history with us
+6. **Subcontractor records.** On each company: profile and contacts, history with us
    (invitations, responses, quotes, awards), and private notes and ratings.
-5. **Email.** Invitations, addenda, outcomes, and email confirmation.
-6. **OAuth.** Google sign-in.
+7. **Email.** Invitations, addenda, outcomes, and email confirmation.
+8. **OAuth.** Google sign-in.
 
 ### 21.4 Later, only if needed
 
 - **AI summary of quote attachments:** pull out inclusions and exclusions to help compare quotes.
   A person checks the result. It would send confidential quotes to an outside AI provider.
+- **AI help with submissions:** read the client's request, suggest the checklist and draft text
+  from stored company data. A person checks everything.
 - **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
 
 ### 21.5 Still out of scope

@@ -63,7 +63,7 @@ async function Summary({ params }: { params: PageProps<"/builder/tenders/[tender
       )}
 
       {internal && <p className="font-bold uppercase">Internal. Do not send to the client.</p>}
-      <h1 className="text-2xl font-bold">{internal ? "Bid summary" : "Tender submission"}</h1>
+      <h1 className="text-2xl font-bold">{internal ? "Bid summary" : "Price summary"}</h1>
       <p className="mt-1">
         {project.name}, {project.suburb} {project.state}
         <br />
