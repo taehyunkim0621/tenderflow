@@ -1,15 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/builder/fields";
 import type { Skipped } from "@/lib/pdf/attachments";
 import type { ProposalContent } from "@/lib/pdf/content";
 
-// Makes the PDF in the browser and downloads it.
+// Everything the form would send if saved now, in order, as one string to compare.
+const snapshot = (form: HTMLFormElement) => JSON.stringify([...new FormData(form)]);
+
+// Makes the PDF in the browser and downloads it. It sits inside the proposal form, and waits
+// while the form differs from what is saved, because the PDF prints the saved version.
 export function CreatePdfButton({ content, fileName }: { content: ProposalContent; fileName: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<Skipped[]>([]);
+  const [unsaved, setUnsaved] = useState(false);
+  const marker = useRef<HTMLDivElement>(null);
+
+  // An effect because we subscribe to the form's own events. Saving starts the form's fields
+  // again (see resetKey), so this runs again and remembers the newly saved version.
+  useEffect(() => {
+    const form = marker.current?.closest("form");
+    if (!form) return;
+    const saved = snapshot(form);
+    // "setTimeout" waits for the screen to update first, such as a section moving up.
+    const compare = () => setTimeout(() => setUnsaved(snapshot(form) !== saved));
+    const events = ["input", "change", "click"];
+    events.forEach((event) => form.addEventListener(event, compare));
+    return () => events.forEach((event) => form.removeEventListener(event, compare));
+  }, []);
 
   async function create() {
     setBusy(true);
@@ -36,11 +55,15 @@ export function CreatePdfButton({ content, fileName }: { content: ProposalConten
   }
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-      <button type="button" onClick={create} disabled={busy} className={buttonClass}>
+    <div ref={marker} className="flex flex-wrap items-center gap-3 text-sm">
+      {/* "data-keeps-saved": pressing this changes nothing, so "Proposal saved" stays. */}
+      <button type="button" data-keeps-saved onClick={create} disabled={busy || unsaved}
+        className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-40`}>
         {busy ? "Creating…" : "Create PDF"}
       </button>
-      <span className="text-muted">Uses what you have saved.</span>
+      <span className={unsaved ? "font-semibold text-status-closing-fg" : "text-muted"}>
+        {unsaved ? "Save your changes first (button at the bottom)." : "Uses what you have saved."}
+      </span>
       {error && <p role="alert" className="w-full text-xs text-status-closing-fg">{error}</p>}
       {skipped.length > 0 && (
         <div role="alert" className="w-full rounded-md bg-status-closing-bg px-3 py-2 text-status-closing-fg">

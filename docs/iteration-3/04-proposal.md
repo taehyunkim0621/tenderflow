@@ -1,6 +1,7 @@
 # Proposal
 
-Status: **agreed.** Steps 1 to 4 of the build order are built, not yet released.
+Status: **agreed.** Steps 1 to 4 of the build order are released.
+Step 5 is built, not yet released.
 
 ## The problem
 
@@ -14,7 +15,8 @@ One page per tender, reached from **Your bid**. Choices are saved, so the PDF ca
 after a change.
 
 1. **Client:** name, contact person, address.
-2. **Template:** one at first.
+2. **Template:** Classic, Compact or Formal. The same information, laid out differently. The
+   database stores only which was picked; the layouts are settings in the code.
 3. **Sections:** which to include, and their order: cover letter, price, team, past projects,
    approach, proposed subcontractors, insurances and licences. The cover page is always first.
 4. **People:** from key people.
@@ -76,6 +78,7 @@ must not learn these details from them.
 - The checks update as the user types and ticks, and turn green when all pass. Quoting still
   being open is a note, not a check.
 - Files can be reordered. They go at the end of the PDF.
+- The PDF prints the saved proposal, so **Create PDF** waits while there are unsaved changes.
 
 ## Attachments
 

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { addAttachments, loadAttachments, type Skipped } from "@/lib/pdf/attachments";
 import type { ProposalContent } from "@/lib/pdf/content";
 import { proposalSectionLabels, type ProposalSection } from "@/lib/proposal-sections";
+import { proposalTemplates } from "@/lib/proposal-templates";
 
 // Runs in the browser. Only load this file when a PDF is wanted: the library is large.
 
@@ -31,6 +32,10 @@ const styles = StyleSheet.create({
   page: { fontFamily: "Liberation", padding: "20mm 18mm 24mm", fontSize: 10.5, color: INK },
   h2: { fontSize: 19, fontWeight: "bold" },
   h2bar: { width: "30mm", height: 6, marginTop: 5, marginBottom: 18 },
+  band: { margin: "-20mm -18mm 22px", padding: "14mm 18mm 8mm" },
+  bandLogo: { alignSelf: "flex-start", backgroundColor: "#ffffff", padding: 6, borderRadius: 3, marginBottom: 10 },
+  smallLogo: { maxWidth: 110, maxHeight: 42, objectFit: "contain" },
+  centred: { fontFamily: "Liberation", padding: "28mm 22mm", justifyContent: "space-between", alignItems: "center", textAlign: "center", color: INK },
   attachmentHead: { position: "absolute", top: "8mm", left: "18mm", right: "18mm" },
   attachmentTitle: { fontSize: 14, fontWeight: "bold", maxLines: 1, textOverflow: "ellipsis" },
   attachmentBar: { width: "30mm", height: 5, marginTop: 5 },
@@ -183,56 +188,128 @@ function Overlays({ content: c, titles }: { content: ProposalContent; titles: st
   );
 }
 
+// The three covers. "full" and "centred" are a page of their own; "band" is only the top of
+// the first page, with the sections following underneath.
+function Cover({ content: c }: { content: ProposalContent }) {
+  const { cover } = proposalTemplates[c.template];
+  const validity = `${c.date} | Price valid for ${c.validityDays} days`;
+  const details = [validity, c.companyLines.join(" | ")].filter(Boolean).join("\n");
+  const preparedFor = c.client.name ? `Prepared for ${c.client.name}\n` : "";
+
+  if (cover === "band") {
+    return (
+      <View style={[styles.band, { backgroundColor: c.colour, color: c.textOnColour }]}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image has no alt */}
+        {c.logoUrl ? <View style={styles.bandLogo}><Image src={c.logoUrl} style={styles.smallLogo} /></View> : null}
+        <Text style={{ fontSize: 11, fontWeight: "bold" }}>{c.companyName}</Text>
+        <Text style={{ fontSize: 22, fontWeight: "bold", marginTop: 8, marginBottom: 8 }}>{c.projectName} Tender Proposal</Text>
+        <Text style={styles.text}>{preparedFor}{c.place}</Text>
+        <Text style={{ fontSize: 8.5, lineHeight: 1.5, marginTop: 8 }}>{details}</Text>
+      </View>
+    );
+  }
+  if (cover === "centred") {
+    return (
+      <Page size="A4" style={styles.centred}>
+        <View style={{ alignItems: "center" }}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image has no alt */}
+          {c.logoUrl ? <Image src={c.logoUrl} style={[styles.logo, { marginBottom: 12 }]} /> : null}
+          <Text style={{ fontSize: 14, fontWeight: "bold" }}>{c.companyName}</Text>
+        </View>
+        <View style={{ alignItems: "center" }}>
+          <Text style={[styles.title, { fontSize: 30, textAlign: "center" }]}>{c.projectName}{"\n"}Tender Proposal</Text>
+          <View style={{ width: "60mm", height: 2, backgroundColor: c.colour, marginBottom: 18 }} />
+          <Text style={{ fontSize: 13, textAlign: "center" }}>{preparedFor}{c.place}</Text>
+        </View>
+        <Text style={[styles.muted, { textAlign: "center" }]}>{details}</Text>
+      </Page>
+    );
+  }
+  return (
+    <Page size="A4" style={[styles.cover, { backgroundColor: c.colour, color: c.textOnColour }]}>
+      <View>
+        {/* The white box keeps a dark logo readable on a dark colour. */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image has no alt */}
+        {c.logoUrl ? <View style={styles.logoBox}><Image src={c.logoUrl} style={styles.logo} /></View> : null}
+        <Text style={{ fontSize: 14, fontWeight: "bold" }}>{c.companyName}</Text>
+      </View>
+      <View>
+        <Text style={styles.title}>{c.projectName}{"\n"}Tender Proposal</Text>
+        <View style={[styles.bar, { backgroundColor: c.textOnColour }]} />
+        <Text style={{ fontSize: 13 }}>{preparedFor}{c.place}</Text>
+      </View>
+      <Text style={{ fontSize: 10, lineHeight: 1.5 }}>{details}</Text>
+    </Page>
+  );
+}
+
+// Small enough to be sure it fits on one page. Anything longer must be allowed to break.
+function isShort(section: ProposalSection, c: ProposalContent) {
+  const length = (texts: string[]) => texts.join("").length;
+  switch (section) {
+    case "PRICE":
+      return length([c.price?.inclusions ?? "", c.price?.exclusions ?? ""]) < 600;
+    case "TEAM":
+      return c.team.length <= 3 && length(c.team.map((p) => p.experience)) < 900;
+    case "PAST_PROJECTS":
+      return c.projects.length <= 3 && length(c.projects.map((p) => p.description)) < 900;
+    case "SUBCONTRACTORS":
+      return c.subcontractors.length <= 15;
+    case "INSURANCES":
+      return c.insurances.length <= 15;
+    default:
+      return false;
+  }
+}
+
 // <Page>, <View> and <Text> are the PDF versions of <div> and <p>.
 function Proposal({ content: c, attached }: { content: ProposalContent; attached: string[] }) {
-  const pages: { key: string; content: ReactNode }[] = c.sections.flatMap((section) => {
+  const layout = proposalTemplates[c.template];
+  const parts = c.sections.flatMap((section) => {
     const content = body(section, c);
-    if (!content) return [];
-    return [{
-      key: section as string,
-      content: (
-        <View>
-          <Text style={[styles.h2, { color: onWhite(c) }]}>{proposalSectionLabels[section]}</Text>
-          <View style={[styles.h2bar, { backgroundColor: c.colour }]} />
-          {content}
-        </View>
-      ),
-    }];
+    return content ? [{ section, content }] : [];
   });
+
+  const sections = parts.map(({ section, content }, i) => {
+    // A short section moves to the next page whole, heading and all.
+    const short = !layout.newPageEachSection && isShort(section, c);
+    return (
+      <View key={section} wrap={!short} style={!layout.newPageEachSection && i > 0 ? { marginTop: 22 } : {}}>
+        {/* The heading is never split, and "minPresenceAhead" stops it being left alone at
+            the bottom of a page. */}
+        <View wrap={false} minPresenceAhead={90}>
+          <Text style={[styles.h2, { color: onWhite(c) }]}>
+            {layout.numberedHeadings ? `${i + 1}. ` : ""}{proposalSectionLabels[section]}
+          </Text>
+          <View style={[styles.h2bar, { backgroundColor: c.colour }]} />
+        </View>
+        {content}
+      </View>
+    );
+  });
+
+  // The list of what follows goes after the last section.
+  const list = attached.length > 0 ? (
+    <View wrap={false} style={{ marginTop: 24 }}>
+      <Text style={[styles.h3, { color: onWhite(c) }]}>Attachments</Text>
+      {attached.map((title, n) => <Text key={n} style={styles.text}>{n + 1}. {title}</Text>)}
+    </View>
+  ) : null;
+
+  // One page per section, or everything on one long page that the library breaks up.
+  const pages = layout.newPageEachSection
+    ? sections.map((section, i) => [section, i === sections.length - 1 ? list : null])
+    : [[...sections, list]];
   // With no sections there is still somewhere to list the attachments.
-  if (pages.length === 0 && attached.length > 0) pages.push({ key: "ATTACHMENTS", content: null });
+  if (layout.newPageEachSection && sections.length === 0 && list) pages.push([list]);
 
   return (
     <Document title={`${c.projectName} proposal`} author={c.companyName}>
-      <Page size="A4" style={[styles.cover, { backgroundColor: c.colour, color: c.textOnColour }]}>
-        <View>
-          {/* The white box keeps a dark logo readable on a dark colour. */}
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image has no alt */}
-          {c.logoUrl ? <View style={styles.logoBox}><Image src={c.logoUrl} style={styles.logo} /></View> : null}
-          <Text style={{ fontSize: 14, fontWeight: "bold" }}>{c.companyName}</Text>
-        </View>
-        <View>
-          <Text style={styles.title}>{c.projectName}{"\n"}Tender Proposal</Text>
-          <View style={[styles.bar, { backgroundColor: c.textOnColour }]} />
-          <Text style={{ fontSize: 13 }}>
-            {c.client.name ? `Prepared for ${c.client.name}\n` : ""}{c.place}
-          </Text>
-        </View>
-        <Text style={{ fontSize: 10, lineHeight: 1.5 }}>
-          {[`${c.date} | Price valid for ${c.validityDays} days`, c.companyLines.join(" | ")].filter(Boolean).join("\n")}
-        </Text>
-      </Page>
-
-      {pages.map(({ key, content }, i) => (
-        <Page key={key} size="A4" style={styles.page}>
+      {layout.cover !== "band" && <Cover content={c} />}
+      {pages.map((content, i) => (
+        <Page key={i} size="A4" style={styles.page}>
+          {layout.cover === "band" && <Cover content={c} />}
           {content}
-          {/* The list of what follows goes at the end of the last section. */}
-          {i === pages.length - 1 && attached.length > 0 ? (
-            <View wrap={false} style={{ marginTop: 24 }}>
-              <Text style={[styles.h3, { color: onWhite(c) }]}>Attachments</Text>
-              {attached.map((title, n) => <Text key={n} style={styles.text}>{n + 1}. {title}</Text>)}
-            </View>
-          ) : null}
           <Footer content={c} />
         </Page>
       ))}

@@ -1,5 +1,6 @@
 import { isValidAbn, isValidAcn } from "@/lib/business-numbers";
 import { PROPOSAL_SECTIONS } from "@/lib/proposal-sections";
+import { PROPOSAL_TEMPLATES } from "@/lib/proposal-templates";
 import { isUuid } from "@/lib/uuid";
 import { AUSTRALIAN_STATES, PROJECT_CATEGORIES } from "@/types/project";
 import { TRADES } from "@/types/trade-package";
@@ -196,6 +197,9 @@ export function proposalFields(formData: FormData) {
   if (!/^\d{1,3}$/.test(days) || Number(days) < 1 || Number(days) > 365) {
     throw new FormError("The price can stay valid for 1 to 365 days.");
   }
+  if (!(PROPOSAL_TEMPLATES as readonly string[]).includes(String(formData.get("template")))) {
+    throw new FormError("Choose a template.");
+  }
   const sections = formData.getAll("section").map(String);
   if (!sections.every((s) => (PROPOSAL_SECTIONS as readonly string[]).includes(s))) {
     throw new FormError("Reload the page and try again.");
@@ -205,6 +209,7 @@ export function proposalFields(formData: FormData) {
     p_client_contact: limited("clientContact", "contact person", 200),
     p_client_address: limited("clientAddress", "client address", 500),
     p_sections: sections,
+    p_template: String(formData.get("template")),
     p_proposal_date: date || null,
     p_validity_days: Number(days),
     p_show_values: formData.has("showValues"),

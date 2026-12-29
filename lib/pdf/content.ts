@@ -6,6 +6,7 @@ import type { CompanyDocument } from "@/lib/company-documents";
 import { formatCurrency, formatDate, tradeLabels } from "@/lib/format";
 import type { Attachment } from "@/lib/pdf/attachments";
 import type { ProposalSection } from "@/lib/proposal-sections";
+import type { ProposalTemplate } from "@/lib/proposal-templates";
 import type { Proposal, ProposalFile } from "@/lib/proposals";
 import type { TradePackage } from "@/types/trade-package";
 
@@ -24,6 +25,7 @@ export type ProposalContent = {
   textOnColour: string;
   logoUrl?: string;
   sections: ProposalSection[];
+  template: ProposalTemplate;
   coverLetter: string;
   approach: string;
   price?: { excludingGst: string; gst: string; includingGst: string; inclusions: string; exclusions: string };
@@ -68,6 +70,7 @@ export function proposalContent({ companyName, profile, project, proposal, total
     textOnColour: textOn(colour),
     logoUrl,
     sections: proposal.sections,
+    template: proposal.template,
     coverLetter: proposal.coverLetter,
     approach: proposal.approach,
     price:

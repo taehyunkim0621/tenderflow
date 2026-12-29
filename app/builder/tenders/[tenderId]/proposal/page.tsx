@@ -6,6 +6,7 @@ import { CreatePdfButton } from "@/components/builder/CreatePdfButton";
 import { Field, fieldClass, primaryClass } from "@/components/builder/fields";
 import { ProposalChecks } from "@/components/builder/ProposalChecks";
 import { ProposalFiles } from "@/components/builder/ProposalFiles";
+import { TemplatePicker } from "@/components/builder/TemplatePicker";
 import { SectionPicker } from "@/components/builder/SectionPicker";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAddenda } from "@/lib/addenda";
@@ -119,29 +120,30 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
       <p className="mt-1 text-muted">
         {own.tender.project.name}. Nothing is sent from TenderFlow.
       </p>
-      <CreatePdfButton
-        fileName={`${own.tender.project.name.replace(/[^\p{L}\p{N} -]/gu, "")} proposal.pdf`}
-        content={proposalContent({
-          companyName: company.name,
-          profile,
-          project: own.tender.project,
-          proposal,
-          totals,
-          bid,
-          tradePackages: own.tender.tradePackages,
-          people,
-          projects,
-          documents,
-          files,
-          colour: branding.colour ?? DEFAULT_BRAND_COLOUR,
-          logoUrl: branding.logo?.url,
-        })}
-      />
 
       {/* One form and one Save: the database stores the fields and every tick together. */}
       <ActionForm resetKey={proposal.updatedAt} success="Proposal saved." action={saveProposal} className="group mt-6 flex flex-col gap-6">
         <input type="hidden" name="tenderId" value={tenderId} />
         <input type="hidden" name="updatedAt" value={proposal.updatedAt ?? ""} />
+
+        <CreatePdfButton
+          fileName={`${own.tender.project.name.replace(/[^\p{L}\p{N} -]/gu, "")} proposal.pdf`}
+          content={proposalContent({
+            companyName: company.name,
+            profile,
+            project: own.tender.project,
+            proposal,
+            totals,
+            bid,
+            tradePackages: own.tender.tradePackages,
+            people,
+            projects,
+            documents,
+            files,
+            colour: branding.colour ?? DEFAULT_BRAND_COLOUR,
+            logoUrl: branding.logo?.url,
+          })}
+        />
 
         <ProposalChecks saved={saved} facts={facts} />
 
@@ -155,6 +157,12 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
           <div className="mt-3">
             <Field label="Address" name="clientAddress" maxLength={500} defaultValue={proposal.clientAddress} />
           </div>
+        </section>
+
+        <section className={cardClass}>
+          <h2 className="text-lg font-semibold">Template</h2>
+          <p className="mt-1 mb-3 text-muted">How your PDF looks. All three print the same information.</p>
+          <TemplatePicker chosen={proposal.template} colour={branding.colour ?? DEFAULT_BRAND_COLOUR} />
         </section>
 
         <section className={cardClass}>

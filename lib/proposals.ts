@@ -1,4 +1,5 @@
 import { PROPOSAL_SECTIONS, type ProposalSection } from "@/lib/proposal-sections";
+import type { ProposalTemplate } from "@/lib/proposal-templates";
 import { createClient } from "@/lib/supabase/server";
 
 export type Proposal = {
@@ -6,6 +7,7 @@ export type Proposal = {
   clientContact: string;
   clientAddress: string;
   sections: ProposalSection[]; // the included ones, in order
+  template: ProposalTemplate;
   proposalDate?: string; // "YYYY-MM-DD"; missing = the day the PDF is created
   validityDays: number;
   showSubcontractorValues: boolean;
@@ -37,6 +39,7 @@ export async function getProposal(tenderId: string): Promise<Proposal> {
     clientContact: row?.client_contact ?? "",
     clientAddress: row?.client_address ?? "",
     sections: row?.sections ?? [...PROPOSAL_SECTIONS],
+    template: row?.template ?? "CLASSIC",
     proposalDate: row?.proposal_date ?? undefined,
     validityDays: row?.validity_days ?? 90,
     showSubcontractorValues: row?.show_subcontractor_values ?? false,

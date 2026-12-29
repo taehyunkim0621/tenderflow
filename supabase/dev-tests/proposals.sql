@@ -97,7 +97,12 @@ begin
   perform pg_temp.as_user(mo);
   perform pg_temp.rec(2, 'member saves with ticks', 'OK', pg_temp.try(format(save, t, ' School ', '{TEAM,PRICE}', 60, array[person, person], array[project], array[doc], null)));
   perform pg_temp.rec(2, 'order kept, trimmed, no double ticks', 'School|TEAM,PRICE|60|111', pg_temp.val(got));
+  perform pg_temp.rec(2, 'classic unless chosen', 'CLASSIC', pg_temp.val('select template from public.proposals'));
   select updated_at into seen from public.proposals;
+  perform pg_temp.rec(2, 'picks another design', 'OK', pg_temp.try(format('select public.save_proposal(%L, ''School'', '''', '''', ''{TEAM,PRICE}'', null, 60, false, '''', '''', '''', %L, %L, %L, %L, ''FORMAL'')', t, array[person], array[project], array[doc], seen)));
+  perform pg_temp.rec(2, 'and it is stored', 'FORMAL', pg_temp.val('select template from public.proposals'));
+  select updated_at into seen from public.proposals;
+  perform pg_temp.rec(2, 'an unknown design is refused', '%proposals_template_check%', pg_temp.try(format('select public.save_proposal(%L, ''School'', '''', '''', ''{PRICE}'', null, 60, false, '''', '''', '''', ''{}'', ''{}'', ''{}'', %L, ''FANCY'')', t, seen)));
   perform pg_temp.rec(2, 'stale save', 'Someone in your company%', pg_temp.try(format(save, t, 'Old', '{PRICE}', 90, '{}', '{}', '{}', null)));
   perform pg_temp.rec(2, 'unknown section', '%check constraint%', pg_temp.try(format(save, t, 'x', '{NOPE}', 90, '{}', '{}', '{}', seen)));
   perform pg_temp.rec(2, 'section twice', 'A section is listed twice%', pg_temp.try(format(save, t, 'x', '{PRICE,PRICE}', 90, '{}', '{}', '{}', seen)));

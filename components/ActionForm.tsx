@@ -35,7 +35,7 @@ export function ActionForm({ action, className, success, resetKey, children }: A
       onChange={() => setEdited(true)}
       // A plain button (not a submit) rearranges the form, which is an edit too.
       onClick={(event) => {
-        if ((event.target as Element).closest('button[type="button"]')) setEdited(true);
+        if ((event.target as Element).closest('button[type="button"]:not([data-keeps-saved])')) setEdited(true);
       }}
       // React empties a form after its action runs, even when the action returns an
       // error, which would throw away what the user typed. So we send the form
