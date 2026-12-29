@@ -1,6 +1,6 @@
 # Subcontractor records
 
-Status: **agreed.** Nothing is built.
+Status: **built.** Not yet released.
 
 ## The problem
 
@@ -29,16 +29,16 @@ tenders never count.
   their latest submitted price, and the result (awarded, waiting, declined, withdrawn, not
   selected). Newest first. Worked out from existing records, never copied.
 - A directory company you have not dealt with has a page too, with an empty history.
-- A company you have noted or rated keeps its page, even if it later leaves the directory.
+- A company you have noted keeps its page, even if it later leaves the directory.
 
 ## Rating
 
-- One rating, 1 to 5, per company, shared by your team. It can be changed or cleared.
-- **Only for a company with an accepted award from you.** A rating is about having given them
-  work. Quoting alone is not enough.
-- An award is only possible on a closed, successful tender, so no separate check is needed.
-- If that award is later withdrawn and they have no other, the rating is kept but cannot be
-  changed, only cleared.
+- Each **accepted award** can be rated 1 to 5, on its line in the company's history. One rating
+  per awarded package, shared by your team, with an optional written **review** (up to 1000
+  characters) and who wrote it. It can be changed or deleted.
+- The company's score is the **average** of those ratings, worked out, never stored.
+- An offer still waiting, or declined, cannot be rated.
+- If an award is withdrawn, its rating stops counting.
 
 ## Notes
 
@@ -53,14 +53,15 @@ tenders never count.
 ## Data model
 
 ```text
-Head contractor ──< Company rating >── Subcontractor     at most one per pair
-Head contractor ──< Company note   >── Subcontractor     many per pair
+Award ──0..1── Award rating                                  one per awarded package
+Head contractor ──< Company note >── Subcontractor           many per pair
 ```
 
-**Company rating:** the two companies, 1 to 5, who set it and when.
+**Award rating:** the award, 1 to 5, the review text, who set it and when. The award already says which builder,
+company and package.
 **Company note:** the two companies, the text (up to 2000 characters), who wrote it and when.
 
-These are the only new tables. "Has an accepted award" is checked by the database when a rating
+These are the only new tables. "The award is accepted" is checked by the database when a rating
 is saved, not only hidden on screen.
 
 ## Build order

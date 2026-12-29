@@ -59,14 +59,17 @@ declare
   ivy  uuid := '6b6b0000-0000-4000-8000-000000000005';  -- invited only
   nia  uuid := '6b6b0000-0000-4000-8000-000000000006';  -- no dealings, not listed
   lee  uuid := '6b6b0000-0000-4000-8000-000000000007';  -- no dealings, listed
-  tok text; t uuid; d uuid; p1 uuid; p2 uuid; q uuid; aw uuid; note uuid;
+  tok text; t uuid; d uuid; p1 uuid; p2 uuid; q uuid; q2 uuid; aw uuid; aw2 uuid; note uuid;
   s uuid; i uuid; n uuid; l uuid;  -- their companies
   d0 timestamp := date_trunc('minute', (now() - interval '1 hour') at time zone 'Australia/Melbourne');
   mine text := 'select coalesce(string_agg(name || '':'' || packages || '':'' || awards || '':'' || coalesce(rating::text, ''-''), '','' order by name), ''none'') from public.list_my_subcontractors()';
-  rate text := 'select public.set_company_rating(%L, %L, %L)';
+  rate text := 'select public.set_award_review(%L, %L, null, %L)';
+  again text := 'select public.set_award_review(%1$L, %2$L, %3$L, (select set_at from public.award_ratings where award_id = %1$L))';
+  words text := 'select coalesce(string_agg(package_name || '':'' || rating || '':'' || coalesce(review, ''-'') || '':'' || reviewed_by, '','' order by package_name), ''none'') from public.list_company_history(%L) where rating is not null';
+  score text := 'select coalesce(rating::text, ''-'') || ''|'' || rated from public.get_company_record(%L)';
   add text := 'select public.add_company_note(%L, %L)';
   del text := 'select public.delete_company_note(%L)';
-  rec_ text := 'select coalesce(email, ''-'') || ''|'' || coalesce(rating::text, ''-'') || ''|'' || can_rate from public.get_company_record(%L)';
+  rec_ text := 'select coalesce(email, ''-'') || ''|'' || coalesce(rating::text, ''-'') || ''|'' || rated from public.get_company_record(%L)';
   hist text := 'select coalesce(string_agg(package_name || '':'' || invited || '':'' || coalesce(status::text, ''-'') || '':'' || coalesce(amount::text, ''-'') || '':'' || coalesce(result, ''-''), '','' order by package_name), ''none'') from public.list_company_history(%L)';
   org text := 'select organisation_id from public.users where id = %L';
 begin
@@ -116,8 +119,8 @@ begin
   perform pg_temp.rec(1, 'only companies dealt with', 'Ivy Electric:1:0:-,Sam Sparks:2:0:-', pg_temp.val(mine));
   perform pg_temp.rec(1, 'history, no draft price', 'Lights:false:QUOTING:-:-,Power:false:QUOTED:100.00:-', pg_temp.val(format(hist, s)));
   perform pg_temp.rec(1, 'invited, no response', 'Lights:true:-:-:-', pg_temp.val(format(hist, i)));
-  perform pg_temp.rec(1, 'unlisted but dealt with: contact shown', 'sam@sparks.test|-|false', pg_temp.val(format(rec_, s)));
-  perform pg_temp.rec(1, 'listed, no dealings: page', 'lee@listed.test|-|false', pg_temp.val(format(rec_, l)));
+  perform pg_temp.rec(1, 'unlisted but dealt with: contact shown', 'sam@sparks.test|-|0', pg_temp.val(format(rec_, s)));
+  perform pg_temp.rec(1, 'listed, no dealings: page', 'lee@listed.test|-|0', pg_temp.val(format(rec_, l)));
   perform pg_temp.rec(1, 'and empty history', 'none', pg_temp.val(format(hist, l)));
   perform pg_temp.rec(1, 'unlisted, no dealings (draft only)', 'ERR: Company not found%', pg_temp.val(format(rec_, n)));
   perform pg_temp.as_user(ben);
@@ -126,32 +129,44 @@ begin
   perform pg_temp.as_user(sam);
   perform pg_temp.rec(1, 'not a subcontractor', 'ERR: Only a head contractor%', pg_temp.val(mine));
 
-  -- 2. Rating needs an accepted award
-  perform pg_temp.as_user(mo);
-  perform pg_temp.rec(2, 'not before an award', 'You can rate a company once%', pg_temp.try(format(rate, s, 4, null)));
+  -- 2. Each accepted award is rated; the company's score is the average
   perform pg_temp.as_admin();
   update public.tenders set status = 'CLOSED' where id = t;
+  update public.quotes set status = 'SUBMITTED', submitted_at = now()
+  where organisation_id = s and trade_package_id = p2 returning id into q2;
   insert into public.awards (trade_package_id, quote_id, amount, status)
   values (p1, q, 100, 'AWAITING_ACCEPTANCE') returning id into aw;
   perform pg_temp.as_user(mo);
-  perform pg_temp.rec(2, 'not while waiting', 'You can rate a company once%', pg_temp.try(format(rate, s, 4, null)));
+  perform pg_temp.rec(2, 'not while waiting', 'Only an accepted award%', pg_temp.try(format(rate, aw, 4, null)));
   perform pg_temp.as_admin();
   update public.awards set status = 'AWARDED' where id = aw;
+  insert into public.awards (trade_package_id, quote_id, amount, status)
+  values (p2, q2, 999, 'AWARDED') returning id into aw2;
   perform pg_temp.as_user(mo);
-  perform pg_temp.rec(2, 'out of range', 'Choose a rating%', pg_temp.try(format(rate, s, 6, null)));
-  perform pg_temp.rec(2, 'a member rates', 'OK', pg_temp.try(format(rate, s, 4, null)));
-  perform pg_temp.rec(2, 'stale page', 'Someone in your company%', pg_temp.try(format(rate, s, 2, null)));
-  perform pg_temp.rec(2, 'change it', 'OK', pg_temp.try(format(rate, s, 5, 4)));
-  perform pg_temp.rec(2, 'shown', 'sam@sparks.test|5|true', pg_temp.val(format(rec_, s)));
-  perform pg_temp.rec(2, 'in the list', 'Ivy Electric:1:0:-,Sam Sparks:2:1:5', pg_temp.val(mine));
-  perform pg_temp.rec(2, 'awarded in history', '%Power:false:QUOTED:100.00:AWARDED', pg_temp.val(format(hist, s)));
-  perform pg_temp.rec(2, 'no direct writes', 'permission denied%', pg_temp.try('update public.company_ratings set rating = 1'));
+  perform pg_temp.rec(2, 'out of range', 'Choose a rating%', pg_temp.try(format(rate, aw, 6, null)));
+  perform pg_temp.rec(2, 'a member rates one', 'OK', pg_temp.try(format(rate, aw, 5, null)));
+  perform pg_temp.rec(2, 'and the other', 'OK', pg_temp.try(format(rate, aw2, 2, null)));
+  perform pg_temp.rec(2, 'average of two', '3.5|2', pg_temp.val(format(score, s)));
+  perform pg_temp.rec(2, 'stale page', 'Someone in your company%', pg_temp.try(format(rate, aw, 1, '2000-01-01')));
+  perform pg_temp.rec(2, 'change one, add words', 'OK', pg_temp.try(format(again, aw, 4, '  Finished early.  ')));
+  perform pg_temp.rec(2, 'average follows', '3.0|2', pg_temp.val(format(score, s)));
+  perform pg_temp.rec(2, 'in the list', 'Ivy Electric:1:0:-,Sam Sparks:2:2:3.0', pg_temp.val(mine));
+  perform pg_temp.rec(2, 'on each history line', 'Lights:2,Power:4', pg_temp.val(format('select string_agg(package_name || '':'' || rating, '','' order by package_name) from public.list_company_history(%L)', s)));
+  perform pg_temp.rec(2, 'the review on its line', 'Lights:2:-:mo@rec.test,Power:4:Finished early.:mo@rec.test', pg_temp.val(format(words, s)));
+  perform pg_temp.rec(2, 'not too long', 'Keep the review%', pg_temp.try(format(again, aw, 4, repeat('x', 1001))));
+  perform pg_temp.rec(2, 'no direct writes', 'permission denied%', pg_temp.try('update public.award_ratings set rating = 1'));
+  perform pg_temp.as_user(ben);
+  perform pg_temp.rec(2, 'another builder cannot rate', 'Award not found%', pg_temp.try(format(rate, aw, 1, null)));
+  perform pg_temp.rec(2, 'or read', '0', pg_temp.val('select count(*) from public.award_ratings'));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.rec(2, 'the company cannot read', '0', pg_temp.val('select count(*) from public.award_ratings'));
   perform pg_temp.as_admin();
   update public.awards set status = 'WITHDRAWN', withdrawn_at = now() where id = aw;
   perform pg_temp.as_user(mo);
-  perform pg_temp.rec(2, 'withdrawn: kept', 'sam@sparks.test|5|false', pg_temp.val(format(rec_, s)));
-  perform pg_temp.rec(2, 'but not changed', 'You can rate a company once%', pg_temp.try(format(rate, s, 1, 5)));
-  perform pg_temp.rec(2, 'only cleared', 'OK', pg_temp.try(format(rate, s, null, 5)));
+  perform pg_temp.rec(2, 'withdrawn stops counting', '2.0|1', pg_temp.val(format(score, s)));
+  perform pg_temp.rec(2, 'and cannot be rated', 'Only an accepted award%', pg_temp.try(format(again, aw, 1, '')));
+  perform pg_temp.rec(2, 'delete one', 'OK', pg_temp.try(format(again, aw2, null, '')));
+  perform pg_temp.rec(2, 'no score left', '-|0', pg_temp.val(format(score, s)));
 
   -- 3. Notes
   perform pg_temp.rec(3, 'on a company never awarded', 'OK', pg_temp.try(format(add, i, '  Never replied.  ')));
@@ -169,7 +184,6 @@ begin
   perform pg_temp.rec(3, 'or delete', 'Note not found%', pg_temp.try(format(del, note)));
   perform pg_temp.as_user(ivy);
   perform pg_temp.rec(3, 'the company cannot read them', '0', pg_temp.val('select count(*) from public.company_notes'));
-  perform pg_temp.rec(3, 'or ratings', '0', pg_temp.val('select count(*) from public.company_ratings'));
   perform pg_temp.as_anon();
   perform pg_temp.rec(3, 'visitors get nothing', 'permission denied%', pg_temp.try('select * from public.company_notes'));
   perform pg_temp.as_user(hana);

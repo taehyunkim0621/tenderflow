@@ -430,3 +430,30 @@ export async function notifyUnsuccessful(_previous: ActionState, formData: FormD
   }));
   return { error };
 }
+
+// Our rating and review of one awarded package. An empty "rating" deletes them.
+export async function setAwardReview(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("set_award_review", () => ({
+    p_award_id: id(formData, "awardId"),
+    // The database checks the range; "|| null" turns a missing value into "none".
+    p_rating: formData.get("delete") ? null : Number(formData.get("rating")) || null,
+    p_comment: optionalText(formData, "comment"),
+    p_seen_at: formData.get("seenAt") || null,
+  }));
+  return { error };
+}
+
+export async function addCompanyNote(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("add_company_note", () => ({
+    p_company: id(formData, "organisationId"),
+    p_body: optionalText(formData, "body"),
+  }));
+  return { error };
+}
+
+export async function deleteCompanyNote(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const { error } = await call("delete_company_note", () => ({
+    p_note_id: id(formData, "noteId"),
+  }));
+  return { error };
+}

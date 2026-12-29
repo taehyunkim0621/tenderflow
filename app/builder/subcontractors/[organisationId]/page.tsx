@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/Badge";
+import { CompanyNotes } from "@/components/directory/CompanyNotes";
+import { AwardReview } from "@/components/directory/AwardReview";
 import { trackingStyles } from "@/components/PackageActivityBadge";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getCompanyHistory, getCompanyRecord, type HistoryEntry, type HistoryResult } from "@/lib/company-records";
+import { getCompanyHistory, getCompanyNotes, getCompanyRecord, scoreText, type HistoryEntry, type HistoryResult } from "@/lib/company-records";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { formatCurrency, tradeLabels } from "@/lib/format";
 
@@ -48,7 +50,10 @@ async function CompanyContent({ params }: { params: PageProps<"/builder/subcontr
   await getCurrentHeadContractor(); // subcontractors are sent away
   const company = await getCompanyRecord(organisationId);
   if (!company) notFound(); // unknown, or nothing to do with this builder
-  const history = await getCompanyHistory(organisationId);
+  const [history, notes] = await Promise.all([
+    getCompanyHistory(organisationId),
+    getCompanyNotes(organisationId),
+  ]);
 
   return (
     <>
@@ -66,7 +71,15 @@ async function CompanyContent({ params }: { params: PageProps<"/builder/subcontr
         </p>
       )}
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      {company.rating && (
+        <p className="mt-3 font-semibold">
+          <span aria-hidden className="text-amber-500">★ </span>
+          Average {scoreText(company.rating, company.rated)}
+        </p>
+      )}
+      <p className="mt-6 text-sm text-muted">Only your company sees your ratings and notes.</p>
+
+      <section className="mt-3 rounded-card border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">History with you</h2>
         {history.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Nothing yet: you have not dealt with this company.</p>
@@ -86,11 +99,14 @@ async function CompanyContent({ params }: { params: PageProps<"/builder/subcontr
                   </span>
                 )}
                 <Badge className={badge(entry).className}>{badge(entry).label}</Badge>
+                {entry.awardId && <AwardReview awardId={entry.awardId} entry={entry} />}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <CompanyNotes organisationId={organisationId} notes={notes} />
     </>
   );
 }

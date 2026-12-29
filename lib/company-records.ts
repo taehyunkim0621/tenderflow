@@ -12,7 +12,8 @@ export type MySubcontractor = {
   name: string;
   trades: Trade[];
   states: AustralianState[];
-  rating?: number;
+  rating?: number; // average over rated awards
+  rated: number; // how many awards are rated
   packages: number; // packages they were invited to or responded on
   awards: number; // accepted awards
 };
@@ -29,6 +30,7 @@ export async function getMySubcontractors(): Promise<MySubcontractor[]> {
     trades: Trade[];
     states: AustralianState[];
     rating: number | null;
+    rated: number;
     packages: number;
     awards: number;
   }[];
@@ -38,6 +40,7 @@ export async function getMySubcontractors(): Promise<MySubcontractor[]> {
     trades: row.trades,
     states: row.states,
     rating: row.rating ?? undefined,
+    rated: row.rated,
     packages: row.packages,
     awards: row.awards,
   }));
@@ -50,6 +53,8 @@ export type CompanyRecord = {
   description?: string;
   email?: string;
   phone?: string;
+  rating?: number; // average over rated awards
+  rated: number; // how many awards are rated
 };
 
 // undefined = no page for this company (the caller shows "not found").
@@ -68,6 +73,8 @@ export async function getCompanyRecord(organisationId: string): Promise<CompanyR
     description: string | null;
     email: string | null;
     phone: string | null;
+    rating: number | null;
+    rated: number;
   }[];
   return row && {
     name: row.name,
@@ -76,6 +83,8 @@ export async function getCompanyRecord(organisationId: string): Promise<CompanyR
     description: row.description ?? undefined,
     email: row.email ?? undefined,
     phone: row.phone ?? undefined,
+    rating: row.rating ?? undefined,
+    rated: row.rated,
   };
 }
 
@@ -95,7 +104,16 @@ export type HistoryEntry = {
   quoted: boolean; // they have a current quote
   amount?: number; // excluding GST; missing for a files-only quote
   result?: HistoryResult;
+  awardId?: string; // set for an accepted award, which can be rated
+  rating?: number; // ours, 1 to 5
+  review?: string;
+  reviewedAt?: string; // set whenever there is a rating
+  reviewedBy?: string; // a colleague's email
 };
+
+// "3.5 of 5 from 2 packages"
+export const scoreText = (rating: number, rated: number) =>
+  `${rating} of 5 from ${rated} ${rated === 1 ? "package" : "packages"}`;
 
 // One entry per package, newest first.
 export async function getCompanyHistory(organisationId: string): Promise<HistoryEntry[]> {
@@ -112,6 +130,11 @@ export async function getCompanyHistory(organisationId: string): Promise<History
     quoted: boolean;
     amount: number | null;
     result: HistoryResult | null;
+    award_id: string | null;
+    rating: number | null;
+    review: string | null;
+    reviewed_at: string | null;
+    reviewed_by: string | null;
   }[];
   return rows.map((row) => ({
     tenderId: row.tender_id,
@@ -122,5 +145,40 @@ export async function getCompanyHistory(organisationId: string): Promise<History
     quoted: row.quoted,
     amount: row.amount ?? undefined,
     result: row.result ?? undefined,
+    awardId: row.award_id ?? undefined,
+    rating: row.rating ?? undefined,
+    review: row.review ?? undefined,
+    reviewedAt: row.reviewed_at ?? undefined,
+    reviewedBy: row.reviewed_by ?? undefined,
+  }));
+}
+
+export type CompanyNote = {
+  id: string;
+  body: string;
+  author?: string; // missing if they have left
+  createdAt: string;
+  canDelete: boolean; // the author, or an admin
+};
+
+// Our notes about one company, newest first.
+export async function getCompanyNotes(organisationId: string): Promise<CompanyNote[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("list_company_notes", { p_company: organisationId });
+  if (error) throw new Error(`Could not load your notes: ${error.message}`);
+
+  const rows = (data ?? []) as {
+    id: string;
+    body: string;
+    author: string | null;
+    created_at: string;
+    can_delete: boolean;
+  }[];
+  return rows.map((row) => ({
+    id: row.id,
+    body: row.body,
+    author: row.author ?? undefined,
+    createdAt: row.created_at,
+    canDelete: row.can_delete,
   }));
 }

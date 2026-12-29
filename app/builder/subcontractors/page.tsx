@@ -4,7 +4,7 @@ import { AutoSubmitForm, ClearFiltersButton } from "@/components/AutoSubmitForm"
 import { fieldClass } from "@/components/builder/fields";
 import { SubcontractorTabs } from "@/components/directory/SubcontractorTabs";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getMySubcontractors } from "@/lib/company-records";
+import { getMySubcontractors, scoreText } from "@/lib/company-records";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { tradeLabels } from "@/lib/format";
 import { firstValue } from "@/lib/search-params";
@@ -69,7 +69,12 @@ async function MyList({ searchParams }: { searchParams: PageProps<"/builder/subc
                   {company.name}
                 </Link>
               </h2>
-              {company.rating && <span className="text-sm font-medium">Rated {company.rating} of 5</span>}
+              {company.rating && (
+                <span className="text-sm font-medium">
+                  <span aria-hidden className="text-amber-500">★ </span>
+                  {scoreText(company.rating, company.rated)}
+                </span>
+              )}
             </div>
             {company.trades.length > 0 && (
               <p className="mt-1 text-sm">
