@@ -253,6 +253,50 @@ begin
   perform pg_temp.as_user(ivy);
   perform pg_temp.rec(6, 'cannot open another''s', 'ERR: Notification not found%', pg_temp.val(format('select public.open_notification(%L)', note_id)));
   perform pg_temp.as_admin();
+
+  -- 7. Head contractor's admins hear the answer
+  perform pg_temp.as_admin();
+  delete from public.awards where trade_package_id in (p1, p2);
+  update public.tender_results set result = 'WON', notified_at = null where tender_id = t;
+  delete from public.notifications where tender_id = t;
+  update public.users set role = 'ADMIN' where id = mo;  -- two admins, for "every admin"
+  perform pg_temp.as_user(hana);
+  a1 := pg_temp.val(format(give, p1, sam_q, null, null))::uuid;
+  perform pg_temp.rec(7, 'nothing while waiting', 'none', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_user(sam);
+  perform pg_temp.try(format(answer, a1, false));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(7, 'told of a decline', 'AWARD_DECLINED', pg_temp.val(format(heard, p1)));
+  select id into note_id from public.notifications where award_id = a1;
+  perform pg_temp.rec(7, 'names the company', 'Sam Sparks', pg_temp.val(format('select company_name from public.list_my_answer_companies() where notification_id = %L', note_id)));
+  perform pg_temp.rec(7, 'opens the tender', t::text, pg_temp.val(format('select public.open_notification(%L)', note_id)));
+  perform pg_temp.as_user(mo);
+  perform pg_temp.rec(7, 'the other admin too', 'AWARD_DECLINED', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_user(ben);
+  perform pg_temp.rec(7, 'not another builder', '0', pg_temp.val('select count(*) from public.list_my_answer_companies()'));
+  perform pg_temp.as_anon();
+  perform pg_temp.rec(7, 'visitors get nothing', 'ERR: permission denied%', pg_temp.val('select count(*) from public.list_my_answer_companies()'));
+
+  perform pg_temp.as_admin();
+  update public.users set role = 'MEMBER' where id = mo;
+  delete from public.awards where trade_package_id = p1;  -- takes its notifications with it
+  perform pg_temp.as_user(hana);
+  a2 := pg_temp.val(format(give, p2, sam_q2, null, null))::uuid;
+  perform pg_temp.rec(7, 'awarded at once: nothing to answer', 'none', pg_temp.val(format(heard, p2)));
+  a1 := pg_temp.val(format(give, p1, sam_q, null, null))::uuid;
+  perform pg_temp.as_user(sam);
+  perform pg_temp.try(format(answer, a1, true));
+  perform pg_temp.as_user(hana);
+  perform pg_temp.rec(7, 'told of an acceptance', 'AWARD_ACCEPTED', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_user(mo);
+  perform pg_temp.rec(7, 'members are not told', 'none', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_admin();
+  delete from public.awards where trade_package_id = p1;
+  perform pg_temp.as_user(hana);
+  a1 := pg_temp.val(format(give, p1, sam_q, null, null))::uuid;
+  perform pg_temp.try(format(take, a1));
+  perform pg_temp.rec(7, 'withdrawing says nothing to us', 'none', pg_temp.val(format(heard, p1)));
+  perform pg_temp.as_admin();
 end $$;
 
 select n, test, expected, actual, pass from res order by n;

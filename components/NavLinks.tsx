@@ -13,6 +13,7 @@ const subcontractorLinks = [
 const headContractorLinks = [
   { href: "/builder", label: "Dashboard" },
   { href: "/builder/subcontractors", label: "Subcontractors" },
+  { href: "/notifications", label: "Notifications" },
   { href: "/builder/company", label: "Company" },
   { href: "/team", label: "Team" },
 ];
@@ -26,8 +27,7 @@ export async function NavLinks() {
   if (typeof organisation === "string") return null;
   const isHeadContractor = organisation.type === "HEAD_CONTRACTOR";
 
-  // Only subcontractor companies are sent notifications.
-  const unread = isHeadContractor ? 0 : await getUnreadCount();
+  const unread = await getUnreadCount();
 
   return (isHeadContractor ? headContractorLinks : subcontractorLinks).map((link) => (
     <Link
