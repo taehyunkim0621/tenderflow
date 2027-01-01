@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
@@ -124,6 +124,26 @@ export async function login(
   // "??" means: use the right-hand side if there is no page to go back to.
   const next = safeNextPath(readText(formData, "next"));
   redirect(next ?? homePathFor((await getCurrentOrganisation()).type));
+}
+
+// The "Continue with Google" button. Supabase gives us the address of Google's page, and
+// Google sends the person back to /auth/callback.
+export async function signInWithGoogle(formData: FormData): Promise<void> {
+  const callback = new URL("/auth/callback", (await headers()).get("origin") ?? process.env.APP_URL);
+  const next = safeNextPath(readText(formData, "next"));
+  if (next) callback.searchParams.set("next", next);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    // "select_account": let the person pick which Google account to use.
+    options: { redirectTo: callback.toString(), queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) {
+    console.error("Google sign-in failed to start:", error?.message);
+    redirect("/login?error=google");
+  }
+  redirect(data.url);
 }
 
 // Sends the sign-up link again. The answer is the same whether or not the address is

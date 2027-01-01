@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { GoogleButton } from "@/components/GoogleButton";
 import { login, signup } from "@/lib/auth/actions";
 import type { AuthFormState } from "@/types/auth";
 
@@ -28,7 +29,14 @@ export function AuthForm({ mode, invite, next }: AuthFormProps) {
     initialState,
   );
 
+  // Someone invited comes back to the invite link, where they press "Join company".
+  const googleNext = invite ? `/signup?invite=${encodeURIComponent(invite.token)}` : next;
+
   return (
+    // <>...</> groups two forms without adding an element. A form cannot go inside a form.
+    <>
+    <GoogleButton next={googleNext} />
+    <p className="my-4 text-center text-sm text-muted">or</p>
     <form action={formAction} className="flex flex-col gap-4">
       {state.error && (
         <p
@@ -108,5 +116,6 @@ export function AuthForm({ mode, invite, next }: AuthFormProps) {
         {isPending ? "Please wait…" : isSignup ? "Create account" : "Log in"}
       </button>
     </form>
+    </>
   );
 }

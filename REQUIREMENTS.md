@@ -760,6 +760,7 @@ winning.
 7. **Email.** Invitations, addenda, outcomes, and email confirmation.
    Detail: `docs/iteration-3/07-email.md` (step 1), `07b-invitation-email.md` (step 2), `07c-email-confirmation.md` (step 3), `07d-password-reset.md` (added after).
 8. **OAuth.** Google sign-in.
+   Detail: `docs/iteration-3/11-google-sign-in.md`.
 
 ### 21.4 Later, only if needed
 

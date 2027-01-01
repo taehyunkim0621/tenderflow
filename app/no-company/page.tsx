@@ -6,19 +6,20 @@ export const metadata = {
   title: "No company | TenderFlow",
 };
 
-// Where a signed-in person lands after an admin removes them from their company.
+// For a signed-in person with no company: new through Google, or removed by an admin.
 export default function NoCompanyPage() {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
-        <h1 className="text-3xl font-bold">You&apos;re no longer part of a company</h1>
+        <h1 className="text-3xl font-bold">You&apos;re not part of a company yet</h1>
         <p className="mt-3 text-muted">
-          An admin removed your access. If they send you a new invite link, open it to join again.
+          If you were invited to a company, open your invite link to join it. This also applies
+          if an admin removed you and sends a new link.
         </p>
 
         <div className="mt-8 rounded-card border border-border bg-surface p-6">
-          <h2 className="text-lg font-semibold">Or start your own</h2>
+          <h2 className="text-lg font-semibold">Or set up your company</h2>
           <ActionForm action={createCompany} className="mt-3 flex flex-col gap-3">
             <div>
               <label htmlFor="companyName" className="mb-1 block text-sm text-muted">
@@ -38,7 +39,7 @@ export default function NoCompanyPage() {
               type="submit"
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
             >
-              Create my own company
+              Create company
             </button>
           </ActionForm>
         </div>

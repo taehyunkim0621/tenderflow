@@ -36,6 +36,16 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 }
 
 async function LoginForm({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const next = safeNextPath(firstValue((await searchParams).next));
-  return <AuthForm mode="login" next={next ?? undefined} />;
+  const { next: wanted, error } = await searchParams;
+  const next = safeNextPath(firstValue(wanted));
+  return (
+    <>
+      {firstValue(error) === "google" && (
+        <p role="alert" className="mb-4 rounded-md bg-status-closing-bg px-3 py-2 text-sm text-status-closing-fg">
+          Google sign-in did not finish. Please try again.
+        </p>
+      )}
+      <AuthForm mode="login" next={next ?? undefined} />
+    </>
+  );
 }
