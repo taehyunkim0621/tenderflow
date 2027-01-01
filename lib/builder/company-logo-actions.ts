@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { StartedUpload } from "@/lib/builder/document-actions";
 import { removeFiles } from "@/lib/builder/files";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { checkUploadedFile } from "@/lib/files/check";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -21,10 +22,7 @@ export async function startLogoUpload(fileName: string): Promise<StartedUpload> 
   const { data, error } = await supabase
     .rpc("start_logo_upload", { p_file_name: fileName })
     .single<{ upload_id: string; storage_path: string }>();
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not start the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not start the upload") };
   const signed = await supabase.storage.from("company-logos").createSignedUploadUrl(data.storage_path);
   if (signed.error) throw new Error(`Could not prepare the upload: ${signed.error.message}`);
   return { error: null, uploadId: data.upload_id, path: data.storage_path, token: signed.data.token };
@@ -49,10 +47,7 @@ export async function finishLogoUpload(uploadId: string): Promise<{ error: strin
     return { error: "That file's contents do not match its type, so it was not accepted." };
   }
   const { data, error } = await supabase.rpc("finish_logo_upload", { p_upload_id: uploadId });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not finish the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not finish the upload") };
   await removeFiles(data, "company-logos"); // the logo this one replaced
   revalidatePath("/builder", "layout");
   return { error: null };
@@ -62,10 +57,7 @@ export async function deleteLogo(): Promise<ActionState> {
   await getCurrentHeadContractor();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("delete_company_logo");
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not remove the logo: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not remove the logo") };
   await removeFiles(data, "company-logos");
   revalidatePath("/builder", "layout");
   return { error: null };

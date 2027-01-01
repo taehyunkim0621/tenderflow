@@ -5,6 +5,7 @@ import { removeFiles } from "@/lib/builder/files";
 import { FormError, id, optionalText, requiredText } from "@/lib/builder/form";
 import { contentTypeFor } from "@/lib/builder/upload-types";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { checkUploadedFile } from "@/lib/files/check";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/action-state";
@@ -66,10 +67,7 @@ export async function startUpload(formData: FormData): Promise<StartedUpload> {
   const { data, error } = await supabase
     .rpc(revision ? "start_revision_upload" : "start_document_upload", args)
     .single<{ upload_id: string; storage_path: string }>();
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not start the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not start the upload") };
 
   // A link for writing ONE file to ONE path. Storage allows us to create it only because
   // the database just recorded that path for our company.
@@ -107,10 +105,7 @@ export async function finishUpload(tenderId: string, uploadId: string): Promise<
     p_tender_id: tenderId,
     p_upload_id: uploadId,
   });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not finish the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not finish the upload") };
   revalidatePath("/builder", "layout");
   return { error: null };
 }
@@ -122,10 +117,7 @@ export async function deleteDocument(_previous: ActionState, formData: FormData)
     p_tender_id: id(formData, "tenderId"),
     p_document_id: id(formData, "documentId"),
   });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not delete the document: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not delete the document") };
   await removeFiles(data);
   revalidatePath("/builder", "layout");
   return { error: null };
@@ -148,10 +140,7 @@ export async function editDocument(_previous: ActionState, formData: FormData): 
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("edit_document", args);
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not save the document: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not save the document") };
   revalidatePath("/builder", "layout");
   return { error: null };
 }
@@ -165,10 +154,7 @@ export async function withdrawDocument(_previous: ActionState, formData: FormDat
     // Empty = the whole document.
     p_revision_id: formData.get("revisionId") ? id(formData, "revisionId") : null,
   });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not withdraw the document: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not withdraw the document") };
   revalidatePath("/builder", "layout");
   return { error: null };
 }

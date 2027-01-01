@@ -22,6 +22,7 @@ import {
 } from "@/lib/builder/form";
 import { removeFiles } from "@/lib/builder/files";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { sendNotificationEmails } from "@/lib/notifications/email";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -62,9 +63,8 @@ async function call(
 }
 
 function message(error: DatabaseError): string {
-  if (error.code === "P0001") return error.message; // raised by our own functions
   if (error.code === "23514") return "One of the values is not allowed. Check the form.";
-  throw new Error(`Tender action failed: ${error.message}`);
+  return userMessage(error, "Tender action failed");
 }
 
 export async function createTender(_previous: ActionState, formData: FormData): Promise<ActionState> {

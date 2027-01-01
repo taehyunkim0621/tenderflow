@@ -2,6 +2,7 @@
 
 import { contentTypeFor } from "@/lib/builder/upload-types";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { checkUploadedFile } from "@/lib/files/check";
 import { QUOTE_BUCKET, removeQuoteFiles } from "@/lib/quotes/files";
 import { createClient } from "@/lib/supabase/server";
@@ -42,10 +43,7 @@ export async function startAttachment(
       p_submit: false,
       p_seen_updated_at: null, // "there was no draft": refused if a colleague just made one
     });
-    if (saved.error) {
-      if (saved.error.code === "P0001") return { error: saved.error.message };
-      throw new Error(`Could not start a draft: ${saved.error.message}`);
-    }
+    if (saved.error) return { error: userMessage(saved.error, "Could not start a draft") };
     refreshTrackingPages(); // the page now has a draft, even if the file turns out to be bad
     const draft = await supabase
       .from("quotes")
@@ -60,10 +58,7 @@ export async function startAttachment(
   const { data, error } = await supabase
     .rpc("start_quote_upload", { p_quote_id: quoteId, p_file_name: fileName })
     .single<{ upload_id: string; storage_path: string }>();
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not start the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not start the upload") };
 
   const signed = await supabase.storage.from(QUOTE_BUCKET).createSignedUploadUrl(data.storage_path);
   if (signed.error) throw new Error(`Could not prepare the upload: ${signed.error.message}`);
@@ -92,10 +87,7 @@ export async function finishAttachment(uploadId: string): Promise<{ error: strin
   }
 
   const { error } = await supabase.rpc("finish_quote_upload", { p_upload_id: uploadId });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not finish the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not finish the upload") };
   refreshTrackingPages();
   return { error: null };
 }
@@ -108,10 +100,7 @@ export async function removeAttachment(_previous: ActionState, formData: FormDat
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("remove_quote_attachment", { p_attachment_id: attachmentId });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not remove the file: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not remove the file") };
   await removeQuoteFiles([data as string]);
   refreshTrackingPages();
   return { error: null };

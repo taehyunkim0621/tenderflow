@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getCurrentHeadContractor, getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { sendNotificationEmails } from "@/lib/notifications/email";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -18,11 +19,7 @@ function text(formData: FormData, name: string) {
 async function run(name: string, args: Record<string, unknown>): Promise<ActionState> {
   const supabase = await createClient();
   const { error } = await supabase.rpc(name, args);
-  if (error) {
-    // P0001 = a message our own function raised, which is safe to show.
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`${name} failed: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, `${name} failed`) };
   after(sendNotificationEmails);
   // "layout" rebuilds every page under the address.
   revalidatePath("/tenders", "layout");

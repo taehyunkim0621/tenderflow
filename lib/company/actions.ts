@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { FormError, optionalText } from "@/lib/builder/form";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionState } from "@/types/action-state";
 import { AUSTRALIAN_STATES } from "@/types/project";
@@ -22,10 +23,7 @@ export async function saveProfile(_previous: ActionState, formData: FormData): P
   // Who may save (an admin) and for which company is decided by the database.
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_subcontractor_profile", args);
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not save the profile: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not save the profile") };
   revalidatePath("/company");
   return { error: null };
 }

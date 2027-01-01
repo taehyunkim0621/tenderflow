@@ -7,6 +7,7 @@ import type { StartedUpload } from "@/lib/builder/document-actions";
 import { contentTypeFor } from "@/lib/builder/upload-types";
 import { COMPANY_DOCUMENT_TYPES } from "@/lib/company-document-types";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { checkUploadedFile } from "@/lib/files/check";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -55,10 +56,7 @@ export async function startCompanyUpload(formData: FormData): Promise<StartedUpl
   const { data, error } = await supabase
     .rpc("start_company_upload", args)
     .single<{ upload_id: string; storage_path: string }>();
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not start the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not start the upload") };
   const signed = await supabase.storage.from("company-documents").createSignedUploadUrl(data.storage_path);
   if (signed.error) throw new Error(`Could not prepare the upload: ${signed.error.message}`);
   return { error: null, uploadId: data.upload_id, path: data.storage_path, token: signed.data.token };
@@ -83,10 +81,7 @@ export async function finishCompanyUpload(uploadId: string): Promise<{ error: st
     return { error: "That file's contents do not match its type, so it was not accepted." };
   }
   const { error } = await supabase.rpc("finish_company_upload", { p_upload_id: uploadId });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not finish the upload: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not finish the upload") };
   revalidatePath("/builder", "layout");
   return { error: null };
 }
@@ -106,10 +101,7 @@ export async function editCompanyDocument(_previous: ActionState, formData: Form
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("edit_company_document", args);
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not save the document: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not save the document") };
   revalidatePath("/builder", "layout");
   return { error: null };
 }
@@ -120,10 +112,7 @@ export async function deleteCompanyDocument(_previous: ActionState, formData: Fo
   const { data, error } = await supabase.rpc("delete_company_document", {
     p_document_id: id(formData, "documentId"),
   });
-  if (error) {
-    if (error.code === "P0001") return { error: error.message };
-    throw new Error(`Could not remove the document: ${error.message}`);
-  }
+  if (error) return { error: userMessage(error, "Could not remove the document") };
   await removeFiles(data, "company-documents");
   revalidatePath("/builder", "layout");
   return { error: null };

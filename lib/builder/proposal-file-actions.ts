@@ -5,6 +5,7 @@ import type { StartedUpload } from "@/lib/builder/document-actions";
 import { removeFiles } from "@/lib/builder/files";
 import { contentTypeFor } from "@/lib/builder/upload-types";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { checkUploadedFile } from "@/lib/files/check";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
@@ -13,9 +14,8 @@ import type { ActionState } from "@/types/action-state";
 // The list of files for a proposal. WHO may do what is enforced by the database functions.
 
 function problem(error: { code?: string; message: string }, doing: string) {
-  if (error.code === "P0001") return { error: error.message }; // raised by our own functions
   if (error.code === "23514") return { error: "Enter a name of up to 200 characters." };
-  throw new Error(`Could not ${doing}: ${error.message}`);
+  return { error: userMessage(error, `Could not ${doing}`) };
 }
 
 export async function addProposalFile(_previous: ActionState, formData: FormData): Promise<ActionState> {

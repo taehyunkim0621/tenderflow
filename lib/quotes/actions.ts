@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { userMessage } from "@/lib/database-error";
 import { sendNotificationEmails } from "@/lib/notifications/email";
 import { removeQuoteFiles } from "@/lib/quotes/files";
 import { createClient } from "@/lib/supabase/server";
@@ -20,14 +21,6 @@ function parseAmount(raw: FormDataEntryValue | null): string | null | undefined 
   if (cleaned === "") return null;
   const pattern = new RegExp(`^\\d{1,${MAX_AMOUNT_DIGITS}}(\\.\\d{1,2})?$`);
   return pattern.test(cleaned) ? cleaned : undefined;
-}
-
-// The quote functions in the database stop with a plain message
-// (e.g. "This package is no longer open for responses."). P0001 is Postgres's
-// code for "an exception raised by our own function": safe to show to the user.
-function functionError(error: { code?: string; message: string }): ActionState {
-  if (error.code === "P0001") return { error: error.message };
-  throw new Error(`Quote action failed: ${error.message}`);
 }
 
 // Save the draft quote, and optionally submit it straight away.
@@ -68,7 +61,7 @@ export async function saveQuote(
     p_submit: intent === "submit",
     p_seen_updated_at: typeof seen === "string" && seen !== "" ? seen : null,
   });
-  if (error) return functionError(error);
+  if (error) return { error: userMessage(error, "Quote action failed") };
 
   refreshTrackingPages();
   return { error: null };
@@ -120,7 +113,7 @@ export async function withdrawQuote(
   await getCurrentSubcontractorId(); // subcontractors only
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_quote", { p_quote_id: quoteId });
-  if (error) return functionError(error);
+  if (error) return { error: userMessage(error, "Quote action failed") };
 
   refreshTrackingPages();
   return { error: null };
@@ -140,7 +133,7 @@ export async function confirmQuote(
     p_quote_id: quoteId,
     p_addendum_ids: formData.getAll("addendumId").filter(isUuid),
   });
-  if (error) return functionError(error);
+  if (error) return { error: userMessage(error, "Quote action failed") };
 
   refreshTrackingPages();
   return { error: null };
@@ -162,7 +155,7 @@ export async function respondToAward(
     p_award_id: awardId,
     p_accept: answer === "accept",
   });
-  if (error) return functionError(error);
+  if (error) return { error: userMessage(error, "Quote action failed") };
   after(sendNotificationEmails);
 
   refreshTrackingPages();
