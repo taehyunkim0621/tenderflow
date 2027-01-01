@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import {
   addendumFields,
   companyFields,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/builder/form";
 import { removeFiles } from "@/lib/builder/files";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
+import { sendNotificationEmails } from "@/lib/notifications/email";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/uuid";
 import type { ActionState } from "@/types/action-state";
@@ -240,6 +242,7 @@ export async function issueAddendum(_previous: ActionState, formData: FormData):
     p_addendum_id: id(formData, "addendumId"),
     p_seen_updated_at: seen(formData),
   }));
+  if (!error) after(sendNotificationEmails); // runs once the page has its answer
   return { error };
 }
 
@@ -414,6 +417,7 @@ export async function awardPackage(_previous: ActionState, formData: FormData): 
     p_amount: optionalAmount(formData, "amount"),
     p_reason: optionalText(formData, "reason").slice(0, 500),
   }));
+  if (!error) after(sendNotificationEmails); // runs once the page has its answer
   return { error };
 }
 
@@ -421,6 +425,7 @@ export async function withdrawAward(_previous: ActionState, formData: FormData):
   const { error } = await call("withdraw_award", () => ({
     p_award_id: id(formData, "awardId"),
   }));
+  if (!error) after(sendNotificationEmails); // runs once the page has its answer
   return { error };
 }
 
@@ -428,6 +433,7 @@ export async function notifyUnsuccessful(_previous: ActionState, formData: FormD
   const { error } = await call("notify_tender_unsuccessful", () => ({
     p_tender_id: id(formData, "tenderId"),
   }));
+  if (!error) after(sendNotificationEmails); // runs once the page has its answer
   return { error };
 }
 

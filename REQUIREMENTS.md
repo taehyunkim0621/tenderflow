@@ -758,6 +758,7 @@ winning.
 6. **Subcontractor records.** On each company: profile and contacts, history with us
    (invitations, responses, quotes, awards), and private notes and ratings.
 7. **Email.** Invitations, addenda, outcomes, and email confirmation.
+   Detail: `docs/iteration-3/07-email.md` (step 1).
 8. **OAuth.** Google sign-in.
 
 ### 21.4 Later, only if needed

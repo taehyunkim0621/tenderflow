@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
+import { sendNotificationEmails } from "@/lib/notifications/email";
 import { removeQuoteFiles } from "@/lib/quotes/files";
 import { createClient } from "@/lib/supabase/server";
 import { refreshTrackingPages } from "@/lib/tracking/shared";
@@ -161,6 +163,7 @@ export async function respondToAward(
     p_accept: answer === "accept",
   });
   if (error) return functionError(error);
+  after(sendNotificationEmails);
 
   refreshTrackingPages();
   return { error: null };

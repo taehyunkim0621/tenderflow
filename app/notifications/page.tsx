@@ -3,34 +3,12 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { formatDateTime } from "@/lib/format";
 import { openNotification } from "@/lib/notifications/actions";
-import { getNotifications, type Notification } from "@/lib/notifications/queries";
+import { headline } from "@/lib/notifications/headline";
+import { getNotifications } from "@/lib/notifications/queries";
 
 export const metadata = {
   title: "Notifications | TenderFlow",
 };
-
-// The sentence for each kind. A "switch" picks the line that matches the value.
-function headline(item: Notification) {
-  const { headContractorName: builder, projectName: project, packageName } = item;
-  switch (item.kind) {
-    case "ADDENDUM":
-      return `${builder} issued Addendum ${item.addendumNumber} on ${project}`;
-    case "AWARDED":
-      return `${builder} awarded you ${packageName} on ${project}`;
-    case "PLEASE_ACCEPT":
-      return `${builder} offered you ${packageName} on ${project}. Accept or decline`;
-    case "NOT_SELECTED":
-      return `You were not selected for ${packageName} on ${project}`;
-    case "AWARD_WITHDRAWN":
-      return `${builder} withdrew your award of ${packageName} on ${project}`;
-    case "TENDER_LOST":
-      return `${builder}'s tender for ${project} was unsuccessful`;
-    case "AWARD_ACCEPTED":
-      return `${item.companyName} accepted ${packageName} on ${project}`;
-    case "AWARD_DECLINED":
-      return `${item.companyName} declined ${packageName} on ${project}`;
-  }
-}
 
 export default function NotificationsPage() {
   return (
