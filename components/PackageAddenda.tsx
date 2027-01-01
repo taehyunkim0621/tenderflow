@@ -14,8 +14,9 @@ export function PackageAddenda({ packageId, addenda, files, currentRevisionIds, 
 }) {
   if (addenda.length === 0) return null;
   return (
-    <details className="mt-3 rounded-md border border-status-closing-fg/40">
-      <summary className="cursor-pointer rounded-md bg-status-closing-bg px-3 py-2 text-sm font-medium text-status-closing-fg">
+    // Red only when something was issued after your quote, so that the colour means "act".
+    <details className={`mt-3 rounded-md border ${sinceQuote.length > 0 ? "border-status-closing-fg/40" : "border-border"}`}>
+      <summary className={`cursor-pointer rounded-md px-3 py-2 text-sm font-medium ${sinceQuote.length > 0 ? "bg-status-closing-bg text-status-closing-fg" : "bg-surface-muted"}`}>
         {addenda.length === 1 ? "1 addendum" : `${addenda.length} addenda`} for this package
         <span className="font-normal">
           {" "}·{" "}

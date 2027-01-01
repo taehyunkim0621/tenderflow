@@ -5,9 +5,10 @@ import { PackageAddenda } from "@/components/PackageAddenda";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
 import { PackageResult } from "@/components/PackageResult";
 import { QuotePanel } from "@/components/QuotePanel";
+import { summaryClass } from "@/components/styles";
 import { addendaAfterQuote, addendaForPackage, type getAddenda } from "@/lib/addenda";
 import type { getDocumentsForTender } from "@/lib/documents";
-import { formatDateTime, notQuotingReasonLabels, tradeLabels } from "@/lib/format";
+import { formatCurrency, formatDateTime, notQuotingReasonLabels, timeLeft, tradeLabels } from "@/lib/format";
 import { currentQuote } from "@/lib/quotes/current";
 import type { getQuotesByPackage } from "@/lib/quotes/queries";
 import type { getMyResults } from "@/lib/results";
@@ -26,32 +27,58 @@ type TradePackageCardProps = {
   documents: Awaited<ReturnType<typeof getDocumentsForTender>>;
   shownStatus: ReturnType<typeof shownTenderStatus>;
   documentsChanged: boolean; // changed by something other than an addendum
+  now: number;
 };
 
 // One trade package on the subcontractor's tender page: what it is, and what you can do.
 export function TradePackageCard({
-  pkg, tender, activity, quotes, result, addenda, documents, shownStatus, documentsChanged,
+  pkg, tender, activity, quotes, result, addenda, documents, shownStatus, documentsChanged, now,
 }: TradePackageCardProps) {
   const tracking = activity.trackingByPackageId.get(pkg.id);
   const sinceQuote = addendaAfterQuote(addenda, pkg.id, currentQuote(quotes));
+
+  const canRespond = canRespondToPackage(tender, pkg);
+  const current = currentQuote(quotes);
+  const documentCount = (documents.byPackageId.get(pkg.id) ?? []).length;
 
   return (
     <li
       className="rounded-card border border-border bg-surface p-5"
     >
-      <div className="flex items-start justify-between gap-4">
-        <h3 className="font-semibold">{pkg.name}</h3>
-        <div className="flex shrink-0 items-center gap-2">
-          <PackageActivityBadge
-            invited={activity.invitedPackageIds.has(pkg.id)}
-            status={tracking?.status}
-          />
-          <span className="rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium">
-            {tradeLabels[pkg.trade]}
-          </span>
+      {/* Name and due date on the left; your price on the right, once you have sent one. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold">{pkg.name}</h3>
+            <span className="rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium">
+              {tradeLabels[pkg.trade]}
+            </span>
+            <PackageActivityBadge
+              invited={activity.invitedPackageIds.has(pkg.id)}
+              status={tracking?.status}
+            />
+          </div>
+          <p className="mt-1 text-sm text-muted">
+            Quotes due {formatDateTime(pkg.quoteDueAt)} ·{" "}
+            {canRespond
+              ? `in ${timeLeft(pkg.quoteDueAt, now).toLowerCase()}`
+              : shownStatus === "UPCOMING"
+                ? "not taking responses yet"
+                : "no longer taking responses"}
+          </p>
         </div>
+        {current && (
+          <div className="sm:text-right">
+            <p className="text-xl font-bold">
+              {current.amount === undefined ? "Quoted" : formatCurrency(current.amount)}
+            </p>
+            <p className="text-sm text-muted">
+              your current quote{current.amount === undefined ? "" : ", ex GST"}
+            </p>
+          </div>
+        )}
       </div>
-      <p className="mt-2 text-sm text-muted">{pkg.description}</p>
+      {pkg.description && <p className="mt-3 text-sm">{pkg.description}</p>}
       {result && (
         <PackageResult
           packageId={pkg.id}
@@ -86,49 +113,41 @@ export function TradePackageCard({
           </span>
         </p>
       )}
-      <p className="mt-3 text-sm">
-        <span className="text-muted">Quotes due: </span>
-        <span className="font-medium">
-          {formatDateTime(pkg.quoteDueAt)}
-        </span>
-      </p>
-      {!canRespondToPackage(tender, pkg) && (
-        <p className="mt-1 text-sm text-muted">
-          {shownStatus === "UPCOMING"
-            ? "This package is not taking responses yet."
-            : "This package is no longer taking responses."}
-        </p>
-      )}
-      {/* Only shown when it is someone other than the tender's contact. */}
-      {pkg.contact && pkg.contact.id !== tender.contact?.id && (
-        <div className="mt-3">
-          <p className="mb-1 text-sm text-muted">Contact for this package</p>
-          <ContactDetails contact={pkg.contact} />
-        </div>
-      )}
-      <div className="mt-3">
+      <div className="mt-3 empty:hidden">
         <PackageResponseForm
           tradePackageId={pkg.id}
           invited={activity.invitedPackageIds.has(pkg.id)}
           status={tracking?.status}
-          canRespond={canRespondToPackage(tender, pkg)}
+          canRespond={canRespond}
           hasQuoteHistory={quotes.length > 0}
         />
       </div>
-      {(documents.byPackageId.get(pkg.id) ?? []).length > 0 && (
-        <div className="mt-4 border-t border-border pt-4">
-          <h4 className="mb-2 text-sm font-semibold">Package documents</h4>
-          <DocumentList documents={documents.byPackageId.get(pkg.id) ?? []} />
-        </div>
-      )}
       <QuotePanel
         tradePackageId={pkg.id}
         trackingStatus={tracking?.status}
         quotes={quotes}
         // Once there is an outcome, the "check your quote" warning has nothing to add.
         sinceQuote={result ? [] : sinceQuote}
-        canRespond={canRespondToPackage(tender, pkg)}
+        canRespond={canRespond}
       />
+      {/* Things to look up, folded away. <details> opens and closes without any JavaScript. */}
+      {documentCount > 0 && (
+        <details className="mt-3 border-t border-border pt-3">
+          <summary className={summaryClass}>Documents ({documentCount})</summary>
+          <div className="mt-2">
+            <DocumentList documents={documents.byPackageId.get(pkg.id) ?? []} />
+          </div>
+        </details>
+      )}
+      {/* Only shown when it is someone other than the tender's contact. */}
+      {pkg.contact && pkg.contact.id !== tender.contact?.id && (
+        <details className="mt-3">
+          <summary className={summaryClass}>Contact for this package</summary>
+          <div className="mt-2">
+            <ContactDetails contact={pkg.contact} />
+          </div>
+        </details>
+      )}
     </li>
   );
 }

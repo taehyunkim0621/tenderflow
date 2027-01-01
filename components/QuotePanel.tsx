@@ -8,7 +8,7 @@ import { currentQuote } from "@/lib/quotes/current";
 import type { Addendum } from "@/types/addendum";
 import type { PackageTrackingStatus } from "@/types/package-tracking";
 import type { Quote } from "@/types/quote";
-import { buttonClass, fieldClass } from "@/components/styles";
+import { buttonClass, fieldClass, summaryClass } from "@/components/styles";
 
 type QuotePanelProps = {
   tradePackageId: string;
@@ -182,9 +182,15 @@ export function QuotePanel({
         </div>
       )}
 
+      {current?.confirmedAt && sinceQuote.length === 0 && (
+        <p className="mt-2 text-sm font-medium text-status-quoted-fg">
+          ✓ You confirmed this price on {formatDateTime(current.confirmedAt)}
+        </p>
+      )}
+
       {history.length > 0 && (
-        <div className={canPrepare ? "mt-5" : ""}>
-          <h4 className="text-sm font-semibold">Previous quotes</h4>
+        <details className="mt-3">
+          <summary className={summaryClass}>Quote history ({history.length})</summary>
           <ul className="mt-2 flex flex-col gap-2">
             {history.map((quote) => {
               const badge =
@@ -216,11 +222,6 @@ export function QuotePanel({
                       </span>
                     )}
                   </div>
-                  {quote === current && quote.confirmedAt && sinceQuote.length === 0 && (
-                    <p className="mt-1 text-xs font-medium text-status-quoted-fg">
-                      ✓ You confirmed this price on {formatDateTime(quote.confirmedAt)}
-                    </p>
-                  )}
                   {quote.notes && <p className="mt-2 text-muted">{quote.notes}</p>}
                   <AttachmentList attachments={quote.attachments} />
                   {quote.status === "SUBMITTED" && canRespond && (
@@ -248,7 +249,7 @@ export function QuotePanel({
               );
             })}
           </ul>
-        </div>
+        </details>
       )}
     </div>
   );

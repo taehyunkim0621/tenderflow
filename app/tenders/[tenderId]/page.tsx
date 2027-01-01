@@ -279,6 +279,7 @@ async function TenderDetail({ params, searchParams }: PageProps<"/tenders/[tende
               documents={documents}
               shownStatus={shownStatus}
               documentsChanged={changedOutsideAddenda(pkg)}
+              now={now}
             />
           ))}
         </ul>

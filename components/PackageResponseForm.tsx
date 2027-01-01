@@ -10,7 +10,7 @@ import { FORWARD_STEPS } from "@/lib/tracking/steps";
 import { notQuotingReasonLabels } from "@/lib/format";
 import type { ActionState } from "@/types/action-state";
 import { NOT_QUOTING_REASONS, type PackageTrackingStatus } from "@/types/package-tracking";
-import { buttonClass } from "@/components/styles";
+import { buttonClass, primaryClass } from "@/components/styles";
 
 type PackageResponseFormProps = {
   tradePackageId: string;
@@ -29,11 +29,13 @@ function ActionButton({
   tradePackageId,
   label,
   fields = {},
+  primary = false,
 }: {
   action: Action;
   tradePackageId: string;
   label: string;
   fields?: Record<string, string>;
+  primary?: boolean; // the step that moves things forward
 }) {
   return (
     <ActionForm action={action}>
@@ -41,7 +43,7 @@ function ActionButton({
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <button type="submit" className={buttonClass}>
+      <button type="submit" className={primary ? primaryClass : buttonClass}>
         {label}
       </button>
     </ActionForm>
@@ -117,6 +119,7 @@ export function PackageResponseForm({
           action={advancePackage}
           tradePackageId={tradePackageId}
           label={step.label}
+          primary
           fields={{ to: step.to }}
         />
         {/* Removing the row is refused while any quote exists (the database keeps quote
@@ -141,6 +144,7 @@ export function PackageResponseForm({
         action={setPackageInterest}
         tradePackageId={tradePackageId}
         label={invited ? "Interested" : "Show interest"}
+        primary
         fields={{ interested: "true" }}
       />
       {invited && <DeclineForm tradePackageId={tradePackageId} />}
