@@ -61,7 +61,8 @@ export DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock
    The secret key is used only by the server, to check uploaded files. It bypasses the
    database's access rules: never give it a `NEXT_PUBLIC_` name, and never commit this file.
 
-4. Start the app, open <http://localhost:3000> and sign up. Each signup creates a new
+4. Start the app, open <http://localhost:3000> and sign up. Then open the local test inbox at
+   <http://127.0.0.1:54324> and click the confirmation link. Each signup creates a new
    subcontractor company.
 
    ```bash

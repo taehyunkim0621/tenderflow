@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { getInvitationPreview } from "@/lib/team/queries";
+import type { ActionState } from "@/types/action-state";
 import type { AuthFormState } from "@/types/auth";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -13,6 +14,11 @@ const MAX_COMPANY_NAME_LENGTH = 200; // same limit as the database
 function readText(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+// encodeURIComponent makes the address safe inside a URL ("+" and "@" have other meanings).
+function checkEmailPath(email: string): string {
+  return `/auth/check-email?email=${encodeURIComponent(email)}`;
 }
 
 export async function signup(
@@ -76,8 +82,8 @@ export async function signup(
   }
 
   if (!data.session) {
-    // Only happens if "Confirm email" is switched on in Supabase.
-    return fail("Account created. Check your email to confirm it, then log in.");
+    // "Confirm email" is on: there is no session until the emailed link is clicked.
+    redirect(checkEmailPath(email));
   }
 
   // Someone joining by invite may be at a head contractor, so ask before choosing a page.
@@ -104,11 +110,49 @@ export async function login(
     if (error.code === "over_request_rate_limit") {
       return fail("Too many attempts. Please wait a moment and try again.");
     }
+    // The password was right, but the address has not been confirmed yet.
+    if (error.code === "email_not_confirmed") {
+      redirect(checkEmailPath(email));
+    }
     // Same message for "no such email" and "wrong password", so the form
     // can't be used to find out which emails have accounts.
     return fail("Incorrect email or password.");
   }
 
+  redirect(homePathFor((await getCurrentOrganisation()).type));
+}
+
+// Sends the sign-up link again. The answer is the same whether or not the address is
+// waiting, so this cannot be used to find out who has an account.
+export async function resendConfirmation(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = readText(formData, "email").trim();
+  if (!email.includes("@")) return { error: "Enter a valid email address." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({ type: "signup", email });
+  if (error) {
+    console.error("resend failed:", error.code, error.message);
+    return { error: "We could not send it just now. Please wait a minute and try again." };
+  }
+  return { error: null };
+}
+
+// The button on the page the emailed link opens. Confirming also signs the person in.
+export async function confirmEmail(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: readText(formData, "tokenHash"),
+    type: "email",
+  });
+  if (error) {
+    return { error: "This link has expired or was already used. Log in, or ask for a new one below." };
+  }
   redirect(homePathFor((await getCurrentOrganisation()).type));
 }
 
