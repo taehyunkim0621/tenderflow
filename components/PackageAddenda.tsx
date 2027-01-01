@@ -5,18 +5,20 @@ import type { Addendum } from "@/types/addendum";
 
 // The addenda affecting one package, folded into a single box. <details> is plain HTML
 // that opens and closes by itself, so this needs no JavaScript of ours.
-export function PackageAddenda({ packageId, addenda, files, currentRevisionIds, sinceQuote }: {
+export function PackageAddenda({ packageId, addenda, files, currentRevisionIds, sinceQuote, settled }: {
   packageId: string;
   addenda: Addendum[]; // the ones affecting this package, newest first
   files: Map<string, AddendumFile[]>; // by addendum id
   currentRevisionIds: Set<string>;
   sinceQuote: Addendum[]; // issued after the company's current quote
+  settled: boolean; // the package already has a final outcome
 }) {
   if (addenda.length === 0) return null;
+  // Red means "act": something was issued after your quote and there is still no outcome.
+  const urgent = sinceQuote.length > 0 && !settled;
   return (
-    // Red only when something was issued after your quote, so that the colour means "act".
-    <details className={`mt-3 rounded-md border ${sinceQuote.length > 0 ? "border-status-closing-fg/40" : "border-border"}`}>
-      <summary className={`cursor-pointer rounded-md px-3 py-2 text-sm font-medium ${sinceQuote.length > 0 ? "bg-status-closing-bg text-status-closing-fg" : "bg-surface-muted"}`}>
+    <details className={`mt-3 rounded-md border ${urgent ? "border-status-closing-fg/40" : "border-border"}`}>
+      <summary className={`cursor-pointer rounded-md px-3 py-2 text-sm font-medium ${urgent ? "bg-status-closing-bg text-status-closing-fg" : "bg-surface-muted"}`}>
         {addenda.length === 1 ? "1 addendum" : `${addenda.length} addenda`} for this package
         <span className="font-normal">
           {" "}·{" "}

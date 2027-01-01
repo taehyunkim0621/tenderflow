@@ -92,6 +92,8 @@ export function TradePackageCard({
         packageId={pkg.id}
         addenda={addendaForPackage(addenda, pkg.id)}
         sinceQuote={sinceQuote}
+        // An offer still waiting for your answer is not settled.
+        settled={Boolean(result) && result?.outcome !== "AWAITING_ACCEPTANCE"}
         files={documents.byAddendumId}
         currentRevisionIds={documents.currentRevisionIds}
       />
