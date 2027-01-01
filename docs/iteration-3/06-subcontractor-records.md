@@ -1,6 +1,6 @@
 # Subcontractor records
 
-Status: **built.** Not yet released.
+Status: **built.** Released on 30 December 2026.
 
 ## The problem
 

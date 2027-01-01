@@ -712,7 +712,7 @@ Settle each one before the feature shown in brackets.
 
 ## 21. Iteration 3: from quotes to outcome
 
-Status: **in progress.** Features 1 to 4 are released.
+Status: **in progress.** Features 1 to 6 are released.
 The head contractor is always bidding to a client. Where this differs from sections 16 and 20.3, this section applies.
 
 ### 21.1 Objective
