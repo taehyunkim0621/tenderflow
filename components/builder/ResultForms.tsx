@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, primaryClass } from "@/components/builder/fields";
 import { notifyUnsuccessful, setTenderResult } from "@/lib/builder/actions";
 import type { TenderResult } from "@/lib/awards";
 import { formatDateTime } from "@/lib/format";
+import { buttonClass, primaryClass } from "@/components/styles";
 
 type Outcome = TenderResult["result"];
 

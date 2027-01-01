@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { GoogleButton } from "@/components/GoogleButton";
 import { login, signup } from "@/lib/auth/actions";
 import type { AuthFormState } from "@/types/auth";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 type AuthFormProps = {
   mode: "login" | "signup";
@@ -13,9 +14,6 @@ type AuthFormProps = {
 };
 
 const initialState: AuthFormState = { error: null, email: "", companyName: "" };
-
-const fieldClass =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
 export function AuthForm({ mode, invite, next }: AuthFormProps) {
   const isSignup = mode === "signup";
@@ -111,7 +109,7 @@ export function AuthForm({ mode, invite, next }: AuthFormProps) {
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+        className={`${primaryClass} disabled:opacity-60`}
       >
         {isPending ? "Please wait…" : isSignup ? "Create account" : "Log in"}
       </button>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { CreatePdfButton } from "@/components/builder/CreatePdfButton";
-import { Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { ProposalChecks } from "@/components/builder/ProposalChecks";
 import { ProposalFiles } from "@/components/builder/ProposalFiles";
 import { TemplatePicker } from "@/components/builder/TemplatePicker";
@@ -26,6 +26,7 @@ import { getProposal, getProposalFiles } from "@/lib/proposals";
 import { getReceivedQuotes } from "@/lib/quotes/received";
 import { getSelections } from "@/lib/selections";
 import { isTenderOpen } from "@/lib/tenders";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Your proposal | TenderFlow",

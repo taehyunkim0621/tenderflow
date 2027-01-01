@@ -1,5 +1,4 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { AttachmentList } from "@/components/quotes/AttachmentList";
 import { addendaAfterQuote } from "@/lib/addenda";
 import { addendaNames } from "@/lib/addenda-names";
@@ -9,6 +8,7 @@ import { currentQuote } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
 import type { QuoteSelection } from "@/lib/selections";
 import type { Addendum } from "@/types/addendum";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 const price = (amount?: number) => (amount === undefined ? "No amount" : formatCurrency(amount));
 

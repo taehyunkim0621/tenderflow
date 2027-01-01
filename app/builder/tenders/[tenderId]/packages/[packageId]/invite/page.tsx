@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge } from "@/components/Badge";
-import { primaryClass } from "@/components/builder/fields";
 import { CompanySummary } from "@/components/directory/CompanySummary";
 import { DirectoryFilterForm } from "@/components/directory/DirectoryFilterForm";
 import { DirectoryPages } from "@/components/directory/DirectoryPages";
@@ -14,6 +13,7 @@ import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { getSentInvitations } from "@/lib/directory/invitations";
 import { parseDirectoryFilters, searchSubcontractors } from "@/lib/directory/queries";
 import { formatDate, formatDateTime, tradeLabels } from "@/lib/format";
+import { primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Invite subcontractors | TenderFlow",

@@ -7,13 +7,12 @@ import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { formatDate } from "@/lib/format";
 import { removeMember, revokeInvitation } from "@/lib/team/actions";
 import { getPendingInvitations, getTeamMembers } from "@/lib/team/queries";
+import { buttonClass } from "@/components/styles";
 
 export const metadata = {
   title: "Team | TenderFlow",
 };
 
-const buttonClass =
-  "rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted";
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6";
 
 export default function TeamPage() {

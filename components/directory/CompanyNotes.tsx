@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { addCompanyNote, deleteCompanyNote } from "@/lib/builder/actions";
 import type { CompanyNote } from "@/lib/company-records";
 import { formatDate } from "@/lib/format";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 export function CompanyNotes({ organisationId, notes }: {
   organisationId: string;

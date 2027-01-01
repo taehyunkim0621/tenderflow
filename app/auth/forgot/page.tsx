@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import { requestPasswordReset } from "@/lib/auth/actions";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Forgot password | TenderFlow",
@@ -28,11 +29,11 @@ export default function ForgotPasswordPage() {
               aria-label="Email"
               placeholder="Your email"
               autoComplete="email"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+              className={fieldClass}
             />
             <button
               type="submit"
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+              className={primaryClass}
             >
               Send reset link
             </button>

@@ -12,14 +12,7 @@ import { PackageCompanies } from "@/components/builder/PackageCompanies";
 import { PackageQuotes } from "@/components/builder/PackageQuotes";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
-import {
-  buttonClass,
-  Field,
-  PackageFields,
-  primaryClass,
-  ProjectFields,
-  TenderTimeFields,
-} from "@/components/builder/fields";
+import { Field, PackageFields, ProjectFields, TenderTimeFields } from "@/components/builder/fields";
 import { ContactDetails } from "@/components/ContactDetails";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
@@ -53,14 +46,13 @@ import {
   tradeLabels,
 } from "@/lib/format";
 import { shownTenderStatus } from "@/lib/tenders";
+import { buttonClass, primaryClass, summaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Tender | TenderFlow",
 };
 
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6";
-const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
-
 export default function BuilderTenderPage({ params }: PageProps<"/builder/tenders/[tenderId]">) {
   return (
     <>

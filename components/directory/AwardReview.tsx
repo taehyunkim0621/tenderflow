@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, fieldClass, primaryClass } from "@/components/builder/fields";
 import { setAwardReview } from "@/lib/builder/actions";
 import type { HistoryEntry } from "@/lib/company-records";
 import { formatDate } from "@/lib/format";
+import { buttonClass, fieldClass, primaryClass } from "@/components/styles";
 
 const STARS = [1, 2, 3, 4, 5];
 

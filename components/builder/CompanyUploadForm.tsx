@@ -2,13 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { CompanyDocumentFields } from "@/components/builder/CompanyDocumentFields";
-import { primaryClass } from "@/components/builder/fields";
 import { FilePicker } from "@/components/builder/FilePicker";
 import { finishCompanyUpload, startCompanyUpload } from "@/lib/builder/company-document-actions";
 import { ACCEPTED_FILES, contentTypeFor, MAX_FILE_BYTES } from "@/lib/builder/upload-types";
 import type { CompanyDocumentType } from "@/lib/company-document-types";
 import type { CompanyDocument } from "@/lib/company-documents";
 import { createClient } from "@/lib/supabase/client";
+import { primaryClass } from "@/components/styles";
 
 // A client component because the file goes from the BROWSER straight to Storage.
 export function CompanyUploadForm({ type, renews }: {

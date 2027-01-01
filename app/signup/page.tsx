@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { firstValue } from "@/lib/search-params";
 import { joinCompany } from "@/lib/team/actions";
 import { getInvitationPreview } from "@/lib/team/queries";
+import { primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Sign up | TenderFlow",
@@ -97,7 +98,7 @@ async function SignupContent({
           <input type="hidden" name="inviteToken" value={token} />
           <button
             type="submit"
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+            className={`w-full ${primaryClass}`}
           >
             Join company
           </button>

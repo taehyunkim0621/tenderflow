@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { buttonClass } from "@/components/builder/fields";
 import { FilePicker } from "@/components/builder/FilePicker";
 import { finishLogoUpload, startLogoUpload } from "@/lib/builder/company-logo-actions";
 import { contentTypeFor } from "@/lib/builder/upload-types";
 import { createClient } from "@/lib/supabase/client";
+import { buttonClass } from "@/components/styles";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024; // the bucket refuses more than this too
 

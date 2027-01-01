@@ -1,12 +1,7 @@
 import type { InputHTMLAttributes } from "react";
 import { categoryLabels, tradeLabels } from "@/lib/format";
 import { AUSTRALIAN_STATES } from "@/types/project";
-
-export const fieldClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
-export const buttonClass =
-  "rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted";
-export const primaryClass =
-  "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover";
+import { fieldClass } from "@/components/styles";
 
 // A labelled input. "...props" collects every other attribute (type, required, ...) and
 // passes it straight to <input>. Wrapping the input in <label> connects them without ids.

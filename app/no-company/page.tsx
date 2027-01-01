@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/ActionForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import { createCompany } from "@/lib/team/actions";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "No company | TenderFlow",
@@ -32,12 +33,12 @@ export default function NoCompanyPage() {
                 required
                 maxLength={200}
                 autoComplete="organization"
-                className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+                className={fieldClass}
               />
             </div>
             <button
               type="submit"
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+              className={primaryClass}
             >
               Create company
             </button>

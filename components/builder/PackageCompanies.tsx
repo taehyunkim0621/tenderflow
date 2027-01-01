@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge } from "@/components/Badge";
-import { buttonClass } from "@/components/builder/fields";
 import { trackingStyles } from "@/components/PackageActivityBadge";
 import { cancelInvitation } from "@/lib/builder/actions";
 import type { SentInvitation } from "@/lib/directory/invitations";
 import type { PackageResponse } from "@/lib/directory/responses";
 import { formatDate, notQuotingReasonLabels } from "@/lib/format";
 import { PACKAGE_TRACKING_STATUSES } from "@/types/package-tracking";
+import { buttonClass } from "@/components/styles";
 
 // One package's companies on the head contractor's tender page: how many are at each stage
 // (the "coverage"), then who they are. Both lists are already limited to this package.

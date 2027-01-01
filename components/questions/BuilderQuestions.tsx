@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, fieldClass, primaryClass } from "@/components/builder/fields";
 import { QuestionThread } from "@/components/questions/QuestionThread";
 import { addQuestionNote, answerQuestion } from "@/lib/questions/actions";
 import type { Question } from "@/lib/questions/queries";
+import { buttonClass, fieldClass, primaryClass } from "@/components/styles";
 
 export function BuilderQuestions({ questions, canAnswer }: {
   questions: Question[]; // unanswered ones come first

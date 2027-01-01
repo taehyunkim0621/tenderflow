@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { CompanyUploadForm } from "@/components/builder/CompanyUploadForm";
-import { buttonClass, fieldClass, primaryClass } from "@/components/builder/fields";
 import { COMPANY_DOCUMENT_TYPES, companyDocumentLabels, type CompanyDocumentType } from "@/lib/company-document-types";
+import { buttonClass, fieldClass, primaryClass } from "@/components/styles";
 
 // The one place to add a document. A client component because the browser has to remember
 // whether the form is open and which type is chosen (the fields depend on it).

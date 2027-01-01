@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, Field, fieldClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { saveContact } from "@/lib/builder/actions";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 // A client component for the same reason as NewTenderForm: the boxes for a new person only
 // appear when "New contact" is chosen, so the browser has to remember that choice.

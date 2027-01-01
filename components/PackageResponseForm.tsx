@@ -10,6 +10,7 @@ import { FORWARD_STEPS } from "@/lib/tracking/steps";
 import { notQuotingReasonLabels } from "@/lib/format";
 import type { ActionState } from "@/types/action-state";
 import { NOT_QUOTING_REASONS, type PackageTrackingStatus } from "@/types/package-tracking";
+import { buttonClass } from "@/components/styles";
 
 type PackageResponseFormProps = {
   tradePackageId: string;
@@ -18,9 +19,6 @@ type PackageResponseFormProps = {
   canRespond: boolean; // tender open AND package not past its quote due time
   hasQuoteHistory: boolean; // any quote at all (draft, submitted or withdrawn) for this package
 };
-
-const buttonClass =
-  "rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted";
 
 type Action = (previousState: ActionState, formData: FormData) => Promise<ActionState>;
 

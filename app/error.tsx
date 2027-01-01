@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { primaryClass } from "@/components/styles";
 
 // Next.js shows this in place of a page that throws an error.
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -18,7 +19,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <button
           type="button"
           onClick={() => retry()} // fetches and renders the page again
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+          className={primaryClass}
         >
           Try again
         </button>

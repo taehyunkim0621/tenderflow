@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { primaryClass } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import { getOwnTenders } from "@/lib/builder/queries";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { formatDateTime } from "@/lib/format";
 import { shownTenderStatus } from "@/lib/tenders";
+import { primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Dashboard | TenderFlow",

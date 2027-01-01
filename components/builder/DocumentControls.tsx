@@ -1,11 +1,9 @@
 import { ActionForm } from "@/components/ActionForm";
 import { DocumentFields, PackageChecks } from "@/components/builder/DocumentFields";
-import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { deleteDocument, editDocument, withdrawDocument } from "@/lib/builder/document-actions";
 import type { DocumentWithRevisions } from "@/types/document";
-
-const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
+import { buttonClass, fieldClass, summaryClass } from "@/components/styles";
 
 // What the head contractor can do with one document. The page decides what to offer from
 // the tender's state and the user's role; the database checks the same rules again.

@@ -1,5 +1,6 @@
-import { Field, fieldClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { documentCategoryLabels } from "@/lib/format";
+import { fieldClass } from "@/components/styles";
 
 // Used by the upload form and the edit form. No "use client": it has no state of its own,
 // so it works inside either a server or a client component.

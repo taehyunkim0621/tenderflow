@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { buttonClass } from "@/components/builder/fields";
 import type { Skipped } from "@/lib/pdf/attachments";
 import type { ProposalContent } from "@/lib/pdf/content";
+import { buttonClass } from "@/components/styles";
 
 // Everything the form would send if saved now, in order, as one string to compare.
 const snapshot = (form: HTMLFormElement) => JSON.stringify([...new FormData(form)]);

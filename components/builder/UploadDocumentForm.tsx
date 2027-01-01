@@ -2,11 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { DocumentFields, PackageChecks } from "@/components/builder/DocumentFields";
-import { Field, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { FilePicker } from "@/components/builder/FilePicker";
 import { finishUpload, startUpload } from "@/lib/builder/document-actions";
 import { ACCEPTED_FILES, contentTypeFor, MAX_FILE_BYTES } from "@/lib/builder/upload-types";
 import { createClient } from "@/lib/supabase/client";
+import { primaryClass } from "@/components/styles";
 
 // A client component because the file goes from the BROWSER straight to Storage.
 // That is three steps in a row, so this cannot be a plain ActionForm.

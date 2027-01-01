@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { buttonClass } from "@/components/builder/fields";
 import { FilePicker } from "@/components/builder/FilePicker";
 import { finishProposalUpload, startProposalUpload } from "@/lib/builder/proposal-file-actions";
 import { ACCEPTED_FILES, contentTypeFor, MAX_FILE_BYTES } from "@/lib/builder/upload-types";
 import { createClient } from "@/lib/supabase/client";
+import { buttonClass } from "@/components/styles";
 
 // A client component because the file goes from the BROWSER straight to Storage.
 // Not a <form>: it sits inside the proposal form, and forms cannot be nested.

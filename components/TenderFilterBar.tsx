@@ -8,6 +8,7 @@ import {
   type TenderFilters,
 } from "@/lib/tenders";
 import { AUSTRALIAN_STATES } from "@/types/project";
+import { fieldClass } from "@/components/styles";
 
 type TenderFilterBarProps = {
   filters: TenderFilters; // the values currently in the URL
@@ -18,9 +19,6 @@ const sortLabels: Record<SortOption, string> = {
   closing: "Closing soonest",
   value: "Highest value",
 };
-
-const fieldClass =
-  "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
 export function TenderFilterBar({ filters }: TenderFilterBarProps) {
   // What each field should show for this URL; "" is the "All ..." option.

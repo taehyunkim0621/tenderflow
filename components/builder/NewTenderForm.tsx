@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { fieldClass, primaryClass, ProjectFields, TenderTimeFields } from "@/components/builder/fields";
+import { ProjectFields, TenderTimeFields } from "@/components/builder/fields";
 import { createTender } from "@/lib/builder/actions";
 import type { ProjectChoice } from "@/lib/builder/queries";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 // A client component because the form changes as you use it: the project fields only
 // appear when "New project" is chosen, so the browser has to remember that choice.

@@ -4,13 +4,11 @@ import { ActionForm } from "@/components/ActionForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import { confirmEmail, resendConfirmation } from "@/lib/auth/actions";
 import { firstValue } from "@/lib/search-params";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Confirm your email | TenderFlow",
 };
-
-const buttonClass =
-  "w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover";
 
 // Where the emailed link lands: /auth/confirm?token_hash=...
 // Opening the page changes nothing, because mail scanners open links. The button confirms.
@@ -40,7 +38,7 @@ export default function ConfirmPage({ searchParams }: PageProps<"/auth/confirm">
               aria-label="Email"
               placeholder="Your email"
               autoComplete="email"
-              className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+              className={fieldClass}
             />
             <button type="submit" className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-muted">
               Send a new link
@@ -71,7 +69,7 @@ async function ConfirmForm({
   return (
     <ActionForm action={confirmEmail}>
       <input type="hidden" name="tokenHash" value={tokenHash} />
-      <button type="submit" className={buttonClass}>
+      <button type="submit" className={`w-full ${primaryClass}`}>
         Confirm my email
       </button>
     </ActionForm>

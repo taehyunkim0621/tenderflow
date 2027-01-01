@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/builder/fields";
 import { PAGE_SIZE, type DirectoryFilters } from "@/lib/directory/queries";
+import { buttonClass } from "@/components/styles";
 
 export function DirectoryPages({ path, filters, total }: {
   path: string;

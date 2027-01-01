@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import { resetPassword } from "@/lib/auth/actions";
 import { firstValue } from "@/lib/search-params";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Choose a new password | TenderFlow",
@@ -55,13 +56,13 @@ async function ResetForm({
           required
           minLength={8}
           autoComplete="new-password"
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+          className={fieldClass}
         />
         <p className="mt-1 text-xs text-muted">At least 8 characters.</p>
       </div>
       <button
         type="submit"
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
+        className={primaryClass}
       >
         Save password
       </button>

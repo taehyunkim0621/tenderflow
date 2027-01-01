@@ -5,6 +5,7 @@ import { FilePicker } from "@/components/builder/FilePicker";
 import { ACCEPTED_FILES, contentTypeFor, MAX_FILE_BYTES } from "@/lib/builder/upload-types";
 import { finishAttachment, startAttachment } from "@/lib/quotes/attachment-actions";
 import { createClient } from "@/lib/supabase/client";
+import { buttonClass } from "@/components/styles";
 
 // Attaches one file to a package's draft quote, creating the draft if there is none. A client component for the same reason as
 // UploadDocumentForm: the file goes from the browser straight to Storage.
@@ -60,7 +61,7 @@ export function AttachmentUpload({ tradePackageId, quoteId }: {
             }}
           />
         </div>
-        <button type="submit" className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted">
+        <button type="submit" className={buttonClass}>
           {busy ? "Uploading…" : "Attach file"}
         </button>
       </fieldset>

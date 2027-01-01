@@ -1,8 +1,8 @@
 import { AutoSubmitForm, ClearFiltersButton } from "@/components/AutoSubmitForm";
-import { fieldClass } from "@/components/builder/fields";
 import type { DirectoryFilters } from "@/lib/directory/queries";
 import { tradeLabels } from "@/lib/format";
 import { AUSTRALIAN_STATES } from "@/types/project";
+import { fieldClass } from "@/components/styles";
 
 // Used by the directory and by "invite to a package". The noticeboard's form puts the
 // filters in the URL as soon as they change (after a short pause while typing). A new search

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
 import { saveProfile } from "@/lib/company/actions";
 import { getProfile } from "@/lib/company/queries";
@@ -9,6 +9,7 @@ import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation"
 import { formatDateTime, tradeLabels } from "@/lib/format";
 import { AUSTRALIAN_STATES } from "@/types/project";
 import { TRADES } from "@/types/trade-package";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Company | TenderFlow",

@@ -1,4 +1,5 @@
 import { setTenderSaved } from "@/lib/watchlist/actions";
+import { buttonClass } from "@/components/styles";
 
 type SaveTenderButtonProps = {
   tenderId: string;
@@ -14,7 +15,7 @@ export function SaveTenderButton({ tenderId, saved }: SaveTenderButtonProps) {
       <input type="hidden" name="save" value={saved ? "false" : "true"} />
       <button
         type="submit"
-        className="rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted"
+        className={buttonClass}
       >
         {saved ? "Unsave" : "Save tender"}
       </button>

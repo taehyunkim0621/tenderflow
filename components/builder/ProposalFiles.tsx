@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { buttonClass, fieldClass } from "@/components/builder/fields";
 import { ProposalUpload } from "@/components/builder/ProposalUpload";
 import { addProposalFile, deleteProposalFile, moveProposalFile } from "@/lib/builder/proposal-file-actions";
 import type { ProposalFile } from "@/lib/proposals";
 import type { ActionState } from "@/types/action-state";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 // What the client asks for that is not kept on the Company page. A line with no file is
 // "missing". Each change saves at once.

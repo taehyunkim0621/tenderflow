@@ -1,10 +1,9 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, Field, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { cancelTender, closeTender, extendTender } from "@/lib/builder/actions";
 import { toMelbourneInput } from "@/lib/format";
 import type { TenderWithDetails } from "@/lib/tenders";
-
-const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
+import { buttonClass, primaryClass, summaryClass } from "@/components/styles";
 
 // Close early, extend (or reopen) and cancel. Shown to admins for a published tender; the
 // database checks the same rules again. A server component: the forms inside it are the

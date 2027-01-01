@@ -2,13 +2,12 @@ import { ActionForm } from "@/components/ActionForm";
 import { AddendumList } from "@/components/AddendumList";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { FileLinks } from "@/components/DocumentList";
-import { buttonClass, Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { discardAddendum, issueAddendum, removeAddendumFile, saveAddendum } from "@/lib/builder/actions";
 import type { AddendumFile } from "@/lib/documents";
 import type { Addendum } from "@/types/addendum";
 import type { TradePackage } from "@/types/trade-package";
-
-const summaryClass = "cursor-pointer text-sm text-muted hover:text-foreground";
+import { buttonClass, fieldClass, primaryClass, summaryClass } from "@/components/styles";
 
 // Draft, issue and list addenda on a published tender. The database checks every rule again;
 // this only decides what to show.

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { createInvitation } from "@/lib/team/actions";
 import type { InviteFormState } from "@/types/team";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 const initialState: InviteFormState = { error: null, email: "", invitePath: null };
 
@@ -24,13 +25,13 @@ export function InviteForm() {
             type="email"
             required
             defaultValue={state.invitePath ? "" : state.email}
-            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm"
+            className={fieldClass}
           />
         </div>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+          className={`${primaryClass} disabled:opacity-60`}
         >
           Create invite link
         </button>

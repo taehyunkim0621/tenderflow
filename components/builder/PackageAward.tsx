@@ -1,5 +1,4 @@
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, fieldClass, primaryClass } from "@/components/builder/fields";
 import { addendaAfterQuote } from "@/lib/addenda";
 import { addendaNames } from "@/lib/addenda-names";
 import { isLiveAward, type Award, type AwardStatus } from "@/lib/awards";
@@ -9,6 +8,7 @@ import { currentQuote } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
 import type { QuoteSelection } from "@/lib/selections";
 import type { Addendum } from "@/types/addendum";
+import { buttonClass, fieldClass, primaryClass } from "@/components/styles";
 
 const statusLabels: Record<AwardStatus, string> = {
   AWAITING_ACCEPTANCE: "Waiting for them to accept",

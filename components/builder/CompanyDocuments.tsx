@@ -2,19 +2,17 @@ import { ActionForm } from "@/components/ActionForm";
 import { AddCompanyDocument } from "@/components/builder/AddCompanyDocument";
 import { CompanyDocumentFields } from "@/components/builder/CompanyDocumentFields";
 import { CompanyUploadForm } from "@/components/builder/CompanyUploadForm";
-import { buttonClass } from "@/components/builder/fields";
 import { deleteCompanyDocument, editCompanyDocument } from "@/lib/builder/company-document-actions";
 import { COMPANY_DOCUMENT_TYPES, companyDocumentLabels, expiryStatus } from "@/lib/company-document-types";
 import type { CompanyDocument } from "@/lib/company-documents";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { buttonClass, summaryClass } from "@/components/styles";
 
 const badges = {
   current: ["Current", "bg-status-quoted-bg text-status-quoted-fg"],
   expiring: ["Expiring soon", "bg-status-quoting-bg text-status-quoting-fg"],
   expired: ["Expired", "bg-status-closing-bg text-status-closing-fg"],
 } as const;
-
-const summaryClass = "cursor-pointer text-muted hover:text-foreground";
 
 // Adding is at the top. Each document is one folded row, the ones needing attention first.
 // "Older versions" are those a newer one replaced.

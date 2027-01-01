@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { buttonClass, Field, fieldClass, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { bidWarnings, type BidTotals } from "@/lib/bid-totals";
 import type { Bid } from "@/lib/bids";
 import { deleteOtherCost, saveBid, saveOtherCost } from "@/lib/builder/actions";
 import { formatCurrency } from "@/lib/format";
+import { buttonClass, fieldClass, primaryClass, summaryClass } from "@/components/styles";
 
-const summaryClass = "cursor-pointer text-muted hover:text-foreground";
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6 text-sm";
 
 // Other costs, the price, and the wording for the client. The database checks every rule.

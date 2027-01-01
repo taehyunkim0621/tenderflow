@@ -8,6 +8,7 @@ import { currentQuote } from "@/lib/quotes/current";
 import type { Addendum } from "@/types/addendum";
 import type { PackageTrackingStatus } from "@/types/package-tracking";
 import type { Quote } from "@/types/quote";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 type QuotePanelProps = {
   tradePackageId: string;
@@ -26,10 +27,6 @@ const quoteBadges = {
 
 const amountText = (quote: Quote) =>
   quote.amount !== undefined ? formatCurrency(quote.amount) : "No amount recorded";
-
-const buttonClass =
-  "rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium hover:bg-surface-muted";
-const fieldClass = "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
 // Everything about quotes for ONE package: the draft form, and the history of
 // submitted / withdrawn quotes. A server component: it only shows data and hands

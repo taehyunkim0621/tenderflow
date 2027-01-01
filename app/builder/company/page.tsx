@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { BrandPreview } from "@/components/builder/BrandPreview";
 import { CompanyDocuments } from "@/components/builder/CompanyDocuments";
-import { buttonClass, Field, fieldClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { LogoUploadForm } from "@/components/builder/LogoUploadForm";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
@@ -19,6 +19,7 @@ import { getCompanyDetails, type KeyPerson, type PastProject } from "@/lib/compa
 import { getCompanyDocuments } from "@/lib/company-documents";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { formatCurrency } from "@/lib/format";
+import { buttonClass, fieldClass } from "@/components/styles";
 
 export const metadata = {
   title: "Company | TenderFlow",

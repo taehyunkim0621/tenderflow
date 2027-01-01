@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/ActionForm";
-import { primaryClass, fieldClass } from "@/components/builder/fields";
 import { QuestionThread } from "@/components/questions/QuestionThread";
 import { askQuestion } from "@/lib/questions/actions";
 import type { Question } from "@/lib/questions/queries";
+import { fieldClass, primaryClass } from "@/components/styles";
 
 export function SubcontractorQuestions({ tenderId, packages, questions, canAsk, builder }: {
   tenderId: string;

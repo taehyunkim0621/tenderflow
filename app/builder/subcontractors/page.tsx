@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AutoSubmitForm, ClearFiltersButton } from "@/components/AutoSubmitForm";
-import { fieldClass } from "@/components/builder/fields";
 import { SubcontractorTabs } from "@/components/directory/SubcontractorTabs";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getMySubcontractors, scoreText } from "@/lib/company-records";
 import { getCurrentHeadContractor } from "@/lib/current-organisation";
 import { tradeLabels } from "@/lib/format";
 import { firstValue } from "@/lib/search-params";
+import { fieldClass } from "@/components/styles";
 
 export const metadata = {
   title: "My subcontractors | TenderFlow",

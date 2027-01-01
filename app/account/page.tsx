@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, primaryClass } from "@/components/builder/fields";
+import { Field } from "@/components/builder/fields";
 import { SiteHeader } from "@/components/SiteHeader";
 import { changePassword } from "@/lib/account/actions";
 import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
+import { primaryClass } from "@/components/styles";
 
 export const metadata = {
   title: "Account | TenderFlow",
