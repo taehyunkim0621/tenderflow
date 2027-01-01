@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { login, signup } from "@/lib/auth/actions";
 import type { AuthFormState } from "@/types/auth";
@@ -77,6 +78,11 @@ export function AuthForm({ mode, invite, next }: AuthFormProps) {
       </div>
 
       <div>
+        {!isSignup && (
+          <Link href="/auth/forgot" className="float-right text-sm text-primary underline">
+            Forgot password?
+          </Link>
+        )}
         <label htmlFor="password" className="mb-1 block text-sm text-muted">
           Password
         </label>

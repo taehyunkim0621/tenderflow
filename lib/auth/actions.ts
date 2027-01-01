@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
@@ -156,6 +157,71 @@ export async function confirmEmail(
   if (error) {
     return { error: "This link has expired or was already used. Log in, or ask for a new one below." };
   }
+  redirect(homePathFor((await getCurrentOrganisation()).type));
+}
+
+// Emails a reset link. The answer is the same for every address, and even if sending
+// fails, so this cannot be used to find out who has an account.
+export async function requestPasswordReset(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = readText(formData, "email").trim();
+  if (!email.includes("@")) return { error: "Enter a valid email address." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) console.error("password reset request failed:", error.code, error.message);
+  return { error: null };
+}
+
+// Remembers which link has been used in this browser, for a second try (see below).
+const RESET_COOKIE = "password-reset";
+
+// The "Save password" button. The emailed token is only used here, never on opening the page.
+export async function resetPassword(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const tokenHash = readText(formData, "tokenHash");
+  const password = readText(formData, "password");
+  // Checked BEFORE the token is used, so a short password does not waste the link.
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return { error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+  }
+
+  const supabase = await createClient();
+  const cookieStore = await cookies();
+  const { data } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+
+  if (data.user) {
+    cookieStore.set(RESET_COOKIE, `${data.user.id}:${tokenHash}`, {
+      httpOnly: true, // page scripts cannot read it
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 10 * 60, // seconds
+    });
+  } else {
+    // The token is spent. Carry on only if THIS link already signed in THIS person,
+    // and saving failed. Never change the password of whoever happens to be logged in.
+    const session = await supabase.auth.getClaims();
+    const used = cookieStore.get(RESET_COOKIE)?.value;
+    if (!session.data || used !== `${session.data.claims.sub}:${tokenHash}`) {
+      return { error: "This link has expired or was already used. Ask for a new one below." };
+    }
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "Choose a password you have not used before." };
+    if (error.code === "weak_password") return { error: error.message };
+    console.error("password reset failed:", error.code, error.message);
+    return { error: "We could not save your password. Please try again." };
+  }
+
+  // Log out everywhere else, in case someone else knew the old password.
+  await supabase.auth.signOut({ scope: "others" });
+  cookieStore.delete(RESET_COOKIE);
   redirect(homePathFor((await getCurrentOrganisation()).type));
 }
 
