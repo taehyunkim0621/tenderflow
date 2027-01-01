@@ -67,7 +67,7 @@ is kept, and the package can be awarded again.
 They never see another company's name or price, the margin, or the private reason. Their
 Quoting / Quoted status is not changed.
 
-On **My Tenders**, a package with a result moves out of its status group into **Offered**
+On **My Tenders**, a package with a result moves out of its status group into **To accept**
 (waiting for their answer), **Awarded** or **Not awarded**.
 
 ## Edge cases

@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
 import { getInvitationPreview } from "@/lib/team/queries";
@@ -119,7 +120,9 @@ export async function login(
     return fail("Incorrect email or password.");
   }
 
-  redirect(homePathFor((await getCurrentOrganisation()).type));
+  // "??" means: use the right-hand side if there is no page to go back to.
+  const next = safeNextPath(readText(formData, "next"));
+  redirect(next ?? homePathFor((await getCurrentOrganisation()).type));
 }
 
 // Sends the sign-up link again. The answer is the same whether or not the address is

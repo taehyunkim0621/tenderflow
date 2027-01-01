@@ -47,6 +47,13 @@ async function Message({
         Confirm your email to finish setting up your account. We sent a link to{" "}
         <strong>{email || "your address"}</strong>. Check your spam folder too.
       </p>
+      <p className="text-muted">
+        Already have an account with this address? No new email is sent.{" "}
+        <Link href="/login" className="font-medium text-primary underline">
+          Log in instead
+        </Link>
+        .
+      </p>
       {email && (
         <ActionForm action={resendConfirmation} success="Sent, if that address is waiting">
           <input type="hidden" name="email" value={email} />

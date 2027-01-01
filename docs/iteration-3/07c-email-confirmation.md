@@ -1,6 +1,6 @@
 # Feature 7, step 3: confirm your email at sign-up
 
-Status: **app released on 2 January 2027.** Confirmation is not yet switched on in Supabase.
+Status: **released and switched on** (2 January 2027).
 
 ## The problem
 
@@ -43,7 +43,9 @@ The link also works on a different device from the one used to sign up.
 
 ## Behaviour to know
 
-- Signing up with an address that already has an account says so, as it does today.
+- Signing up with an address that already has an account: the live site shows "Check your email" but
+  sends nothing, so nobody can find out who has an account. The page offers **Log in instead**.
+  (The local setup says the account exists.)
 - The company is created at sign-up, before confirmation, as now. Nobody can log in to it until
   confirmed. A mistyped address leaves an unused company behind.
 - An invited member appears on the team page before they confirm.

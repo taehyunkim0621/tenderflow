@@ -7,6 +7,7 @@ import type { AuthFormState } from "@/types/auth";
 type AuthFormProps = {
   mode: "login" | "signup";
   invite?: { token: string; email: string }; // set when joining through an invite link
+  next?: string; // the page to return to after logging in
 };
 
 const initialState: AuthFormState = { error: null, email: "", companyName: "" };
@@ -14,7 +15,7 @@ const initialState: AuthFormState = { error: null, email: "", companyName: "" };
 const fieldClass =
   "w-full rounded-md border border-border bg-surface px-3 py-2 text-sm";
 
-export function AuthForm({ mode, invite }: AuthFormProps) {
+export function AuthForm({ mode, invite, next }: AuthFormProps) {
   const isSignup = mode === "signup";
 
   // useActionState connects a form to a Server Action:
@@ -38,6 +39,7 @@ export function AuthForm({ mode, invite }: AuthFormProps) {
       )}
 
       {invite && <input type="hidden" name="inviteToken" value={invite.token} />}
+      {next && <input type="hidden" name="next" value={next} />}
 
       {isSignup && !invite && (
         <div>

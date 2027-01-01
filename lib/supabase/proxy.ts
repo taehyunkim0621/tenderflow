@@ -52,10 +52,12 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Sends the visitor to another page, keeping anything Supabase set on the way.
-  function redirectTo(path: string) {
+  function redirectTo(path: string, next?: string) {
     const url = request.nextUrl.clone();
     url.pathname = path;
     url.search = "";
+    // Remembered, so that logging in can return the visitor to the page they asked for.
+    if (next) url.searchParams.set("next", next);
 
     const redirect = NextResponse.redirect(url);
     // If Supabase just refreshed or cleared a session, the browser must still hear about it.
@@ -66,7 +68,7 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   }
 
-  if (!data && isProtectedPath(pathname)) return redirectTo("/login");
+  if (!data && isProtectedPath(pathname)) return redirectTo("/login", pathname + request.nextUrl.search);
 
   // GET only (opening a page). The login and signup forms POST to these same
   // addresses, and redirecting that would interrupt the Server Action.
