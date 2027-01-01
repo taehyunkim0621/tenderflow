@@ -15,7 +15,7 @@ export default function TendersPage({ searchParams }: PageProps<"/tenders">) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
         <h1 className="text-3xl font-bold">Tender Noticeboard</h1>
         <p className="mt-2 text-muted">Find tenders to quote on.</p>
 
@@ -51,12 +51,8 @@ async function TenderList({
   return (
     <>
       <div className="mt-6">
-        <TenderFilterBar filters={filters} />
+        <TenderFilterBar filters={filters} count={tenders.length} />
       </div>
-
-      <p className="mt-6 text-sm text-muted">
-        {tenders.length === 1 ? "1 tender" : `${tenders.length} tenders`}
-      </p>
 
       {tenders.length === 0 ? (
         <p className="mt-3 rounded-card border border-border bg-surface p-6 text-center text-muted">

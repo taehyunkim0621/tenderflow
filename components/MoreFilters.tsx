@@ -2,8 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 
-// On a phone, folds the filter fields behind a button. On wider screens they always show.
-// The fields stay on the page while folded, so the form still sends their values.
+// The less used filters, folded behind a button. The fields stay on the page while
+// folded, so the form still sends their values.
 export function MoreFilters({ count, children }: { count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
 
@@ -13,14 +13,16 @@ export function MoreFilters({ count, children }: { count: number; children: Reac
         type="button" // not a submit button
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="rounded-md border border-border px-3 py-2 text-sm font-medium sm:hidden"
+        className="rounded-md border border-border bg-surface px-3 py-2 text-sm font-medium"
       >
-        {open ? "Hide filters" : "Filters"}
+        More filters
         {/* So a folded-away filter is never a surprise. */}
-        {!open && count > 0 && ` (${count})`}
+        {count > 0 && ` (${count})`} {open ? "▴" : "▾"}
       </button>
-      {/* "contents": the wrapper takes no part in the layout, so the grid is unchanged. */}
-      <div className={`${open ? "contents" : "hidden"} sm:contents`}>{children}</div>
+      {/* "order-last w-full": the panel drops onto its own line under the row. */}
+      <div className={`${open ? "grid" : "hidden"} order-last w-full gap-4 rounded-card border border-border bg-surface p-4 sm:grid-cols-4`}>
+        {children}
+      </div>
     </>
   );
 }

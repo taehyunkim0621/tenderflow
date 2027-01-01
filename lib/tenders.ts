@@ -44,7 +44,7 @@ export type TenderFilters = {
   trade?: Trade;
   closingWithin?: (typeof CLOSING_WITHIN_DAYS)[number];
   minValue?: (typeof MIN_VALUE_MILLIONS)[number];
-  sort?: SortOption; // missing means "newest"
+  sort?: SortOption; // missing means "closing"
 };
 
 // URL values are just text that anyone can type, so check them before use.
@@ -258,7 +258,7 @@ export async function getNoticeboardTenders(
   return data
     .map(toTenderWithDetails)
     .filter((tender) => matchesFilters(tender, filters, now))
-    .sort((a, b) => compareTenders(a, b, filters.sort ?? "newest", now));
+    .sort((a, b) => compareTenders(a, b, filters.sort ?? "closing", now));
 }
 
 // A real id looks like 30000000-0000-4000-8000-000000000001. Anything else (a typo in
