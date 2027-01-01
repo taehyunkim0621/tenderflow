@@ -7,9 +7,7 @@ import { BuilderQuestions } from "@/components/questions/BuilderQuestions";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
-import { PackageDocuments } from "@/components/builder/PackageDocuments";
-import { PackageCompanies } from "@/components/builder/PackageCompanies";
-import { PackageQuotes } from "@/components/builder/PackageQuotes";
+import { PackageCard } from "@/components/builder/PackageCard";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
 import { Field, PackageFields, ProjectFields, TenderTimeFields } from "@/components/builder/fields";
@@ -17,9 +15,7 @@ import { ContactDetails } from "@/components/ContactDetails";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import {
-  deletePackage,
   deleteTender,
-  editPublishedPackage,
   publishTender,
   savePackage,
   updateBudget,
@@ -43,7 +39,6 @@ import {
   formatDateTime,
   formatValueRange,
   toMelbourneInput,
-  tradeLabels,
 } from "@/lib/format";
 import { shownTenderStatus } from "@/lib/tenders";
 import { buttonClass, primaryClass, summaryClass } from "@/components/styles";
@@ -191,80 +186,21 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         <h2 className="text-lg font-semibold">Trade packages ({tradePackages.length})</h2>
         <ul className="mt-3 flex flex-col gap-3">
           {tradePackages.map((pkg) => (
-            <li key={pkg.id} className="rounded-card border border-border bg-surface p-5">
-              <div className="flex items-start justify-between gap-4">
-                <h3 className="font-semibold">{pkg.name}</h3>
-                <span className="rounded-md bg-surface-muted px-2.5 py-1 text-xs font-medium">
-                  {tradeLabels[pkg.trade]}
-                </span>
-              </div>
-              {pkg.description && <p className="mt-2 text-sm text-muted">{pkg.description}</p>}
-              <p className="mt-2 text-sm">
-                <span className="text-muted">Quotes due: </span>
-                <span className="font-medium">{formatDateTime(pkg.quoteDueAt)}</span>
-              </p>
-              <PackageDocuments
-                own={documents.byPackageId.get(pkg.id) ?? []}
-                tenderWide={documents.tenderWide}
-                waiting={
-                  documents.pending.filter(
-                    (file) => file.packageIds.length === 0 || file.packageIds.includes(pkg.id),
-                  ).length
-                }
-              />
-              {!isDraft && <PackageQuotes addenda={addenda.issued} selection={selections.find((s) => s.packageId === pkg.id)} canSelect={tender.status !== "CANCELLED"} quotes={quotes.filter((q) => q.packageId === pkg.id)} />}
-              {!isDraft && (
-                <PackageCompanies
-                  tenderId={tender.id}
-                  packageId={pkg.id}
-                  responses={responses.filter((r) => r.packageId === pkg.id)}
-                  cancelled={tender.status === "CANCELLED"}
-                  invitations={invitations.filter((i) => i.packageId === pkg.id)}
-                  canInvite={isLive && Date.parse(pkg.quoteDueAt) > now}
-                  canCancel={isLive}
-                />
-              )}
-              {pkg.contentUpdatedAt && (
-                <p className="mt-1 text-xs text-muted">Updated {formatDateTime(pkg.contentUpdatedAt)}</p>
-              )}
-              {isLive && Date.parse(pkg.quoteDueAt) > now && (
-                <details className="mt-3">
-                  <summary className={summaryClass}>Edit name and scope</summary>
-                  <p className="mt-2 text-sm text-muted">
-                    Subcontractors may already be pricing this. They will see it marked as updated.
-                  </p>
-                  <ActionForm resetKey={versions.packages.get(pkg.id)} success="Package saved." action={editPublishedPackage} className="mt-3 flex flex-col gap-3">
-                    <input type="hidden" name="updatedAt" value={versions.packages.get(pkg.id)} />
-                    <input type="hidden" name="tenderId" value={tender.id} />
-                    <input type="hidden" name="packageId" value={pkg.id} />
-                    <PackageFields pkg={pkg} wordingOnly />
-                    <div><button type="submit" className={buttonClass}>Save wording</button></div>
-                  </ActionForm>
-                </details>
-              )}
-              {isDraft && (
-                <div className="mt-3 flex flex-col gap-2">
-                  <details>
-                    <summary className={summaryClass}>Edit package</summary>
-                    <ActionForm resetKey={versions.packages.get(pkg.id)} success="Package saved." action={savePackage} className="mt-3 flex flex-col gap-3">
-                      <input type="hidden" name="updatedAt" value={versions.packages.get(pkg.id)} />
-                      <input type="hidden" name="tenderId" value={tender.id} />
-                      <input type="hidden" name="packageId" value={pkg.id} />
-                      <PackageFields pkg={{ ...pkg, quoteDue: toMelbourneInput(pkg.quoteDueAt) }} />
-                      <div><button type="submit" className={buttonClass}>Save package</button></div>
-                    </ActionForm>
-                  </details>
-                  <details>
-                    <summary className={summaryClass}>Remove package</summary>
-                    <ActionForm action={deletePackage} className="mt-2">
-                      <input type="hidden" name="tenderId" value={tender.id} />
-                      <input type="hidden" name="packageId" value={pkg.id} />
-                      <button type="submit" className={buttonClass}>Confirm remove</button>
-                    </ActionForm>
-                  </details>
-                </div>
-              )}
-            </li>
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              tender={tender}
+              version={versions.packages.get(pkg.id)}
+              isDraft={isDraft}
+              isLive={isLive}
+              now={now}
+              documents={documents}
+              addenda={addenda.issued}
+              selection={selections.find((s) => s.packageId === pkg.id)}
+              quotes={quotes.filter((q) => q.packageId === pkg.id)}
+              responses={responses.filter((r) => r.packageId === pkg.id)}
+              invitations={invitations.filter((i) => i.packageId === pkg.id)}
+            />
           ))}
         </ul>
 
