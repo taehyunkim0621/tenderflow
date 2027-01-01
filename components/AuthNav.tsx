@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NavLink } from "@/components/NavLink";
 import { logout } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,9 +16,7 @@ export async function AuthNav() {
   if (!data) {
     return (
       <>
-        <Link href="/login" className={linkClass}>
-          Log in
-        </Link>
+        <NavLink href="/login">Log in</NavLink>
         <Link
           href="/signup"
           className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover"
@@ -30,9 +29,9 @@ export async function AuthNav() {
 
   return (
     <>
-      <Link href="/account" title={email} className={linkClass}>
-        Account
-      </Link>
+      <NavLink href="/account">
+        <span title={email}>Account</span>
+      </NavLink>
       <form action={logout}>
         <button type="submit" className={linkClass}>
           Log out

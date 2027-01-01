@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink } from "@/components/NavLink";
 import { findCurrentOrganisation } from "@/lib/current-organisation";
 import { getUnreadCount } from "@/lib/notifications/queries";
 
@@ -30,11 +30,7 @@ export async function NavLinks() {
   const unread = await getUnreadCount();
 
   return (isHeadContractor ? headContractorLinks : subcontractorLinks).map((link) => (
-    <Link
-      key={link.href}
-      href={link.href}
-      className="rounded-md px-2 py-2 text-foreground hover:bg-surface-muted sm:px-4"
-    >
+    <NavLink key={link.href} href={link.href}>
       {link.label}
       {link.href === "/notifications" && unread > 0 && (
         <span className="ml-1.5 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
@@ -42,6 +38,6 @@ export async function NavLinks() {
           <span className="sr-only"> unread</span>
         </span>
       )}
-    </Link>
+    </NavLink>
   ));
 }
