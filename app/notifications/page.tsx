@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -35,7 +36,13 @@ async function NotificationList() {
       </p>
       {notifications.length === 0 ? (
         <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
-          No notifications yet.
+          No notifications yet.{" "}
+          <Link
+            href={organisation.type === "HEAD_CONTRACTOR" ? "/builder" : "/tenders"}
+            className="font-medium text-primary underline"
+          >
+            {organisation.type === "HEAD_CONTRACTOR" ? "Go to your dashboard" : "Browse the noticeboard"}
+          </Link>
         </p>
       ) : (
         // Newest first already, so grouping keeps the days in order.

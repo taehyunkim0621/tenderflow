@@ -64,7 +64,10 @@ async function BuilderContent() {
 
       {tenders.length === 0 ? (
         <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
-          You have no tenders yet.
+          You have no tenders yet.{" "}
+          <Link href="/builder/tenders/new" className="font-medium text-primary underline">
+            Create your first tender
+          </Link>
         </p>
       ) : (
         <>

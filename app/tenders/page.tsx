@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
+import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderCard } from "@/components/TenderCard";
 import { TenderFilterBar } from "@/components/TenderFilterBar";
@@ -56,7 +57,10 @@ async function TenderList({
 
       {tenders.length === 0 ? (
         <p className="mt-3 rounded-card border border-border bg-surface p-6 text-center text-muted">
-          No tenders match your search. Try removing a filter.
+          No tenders match your search.{" "}
+          <Link href="/tenders" className="font-medium text-primary underline">
+            Show all open tenders
+          </Link>
         </p>
       ) : (
         <div className="mt-3 flex flex-col gap-4">
