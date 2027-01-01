@@ -14,7 +14,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <>
       <SiteHeader />
       <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-16 px-6 py-16 lg:max-w-5xl lg:grid-cols-[1fr_28rem]">
-        <div className="hidden self-start rounded-card bg-primary p-10 text-primary-foreground lg:block">
+        <div className="hidden self-start rounded-card bg-[light-dark(#1b3a5c,#182c45)] p-10 text-white lg:block">
           <p className="text-2xl font-bold">Construction tenders, from invitation to award.</p>
           <ul className="mt-8 flex flex-col gap-4">
             {points.map((point) => (
