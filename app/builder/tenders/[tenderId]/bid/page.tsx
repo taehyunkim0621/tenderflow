@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { formatCurrency } from "@/lib/format";
 import { notFound } from "next/navigation";
 import { BidSections } from "@/components/builder/BidSections";
 import { SelectionSummary } from "@/components/builder/SelectionSummary";
@@ -53,6 +54,17 @@ async function BidContent({ params }: { params: PageProps<"/builder/tenders/[ten
       </Link>
       <h1 className="mt-4 text-3xl font-bold">Your bid</h1>
       <p className="mt-1 text-muted">{own.tender.project.name}. Private to your company.</p>
+      {/* Stays at the top while you work down the page, so you see each change to the price. */}
+      <dl className="sticky top-0 z-10 mt-4 flex flex-wrap items-baseline justify-between gap-x-6 border-b border-border bg-background py-3 text-sm">
+        <div className="flex items-baseline gap-2">
+          <dt className="text-muted">Bid price (excl. GST)</dt>
+          <dd className="text-2xl font-bold">{totals.price === undefined ? "Set a margin" : formatCurrency(totals.price)}</dd>
+        </div>
+        <div className="flex gap-2 text-muted">
+          <dt>Total cost</dt>
+          <dd className="font-medium text-foreground">{formatCurrency(totals.costTotal)}</dd>
+        </div>
+      </dl>
       <SelectionSummary totals={totals} />
       <BidSections tenderId={tenderId} bid={bid} totals={totals} />
     </>
