@@ -97,10 +97,16 @@ export function QuotePanel({
         </div>
       )}
       {canPrepare && (
-        <div>
-          <h4 className="text-sm font-semibold">
-            {hasSubmitted ? "Revised quote" : "Your quote"}
-          </h4>
+        // Once you have submitted, the form folds behind a "Revise quote" button. It stays
+        // open while there is something to finish: a draft, or an addendum to answer.
+        // The key: a newly submitted quote gives a new id, so React starts the fold
+        // again from closed, even if you had opened it by hand.
+        <details key={current?.id ?? "first"} open={!hasSubmitted || Boolean(draft) || sinceQuote.length > 0}>
+          {/* Before the first quote there is nothing to fold, so no button. */}
+          <summary className={hasSubmitted ? `w-fit cursor-pointer list-none ${buttonClass}` : "hidden"}>
+            Revise quote
+          </summary>
+          {!hasSubmitted && <h4 className="text-sm font-semibold">Your quote</h4>}
 
           {draft && (
             <p className="mt-1 text-sm font-medium text-status-closing-fg">
@@ -179,12 +185,14 @@ export function QuotePanel({
               </button>
             </ActionForm>
           )}
-        </div>
+        </details>
       )}
 
-      {current?.confirmedAt && sinceQuote.length === 0 && (
+      {/* Also the confirmation you see after submitting, once the form has folded away. */}
+      {current && sinceQuote.length === 0 && (
         <p className="mt-2 text-sm font-medium text-status-quoted-fg">
-          ✓ You confirmed this price on {formatDateTime(current.confirmedAt)}
+          ✓ You {current.confirmedAt ? "confirmed this price" : "submitted this quote"} on{" "}
+          {formatDateTime((current.confirmedAt ?? current.submittedAt)!)}
         </p>
       )}
 
