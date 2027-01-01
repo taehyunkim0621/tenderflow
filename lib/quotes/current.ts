@@ -12,3 +12,11 @@ export function currentQuote<T extends { status: QuoteStatus; submittedAt?: stri
     .filter((quote) => quote.status === "SUBMITTED")
     .sort((a, b) => Date.parse(b.submittedAt!) - Date.parse(a.submittedAt!))[0];
 }
+
+// The current quote of every company for every package, from a mixed list.
+export function currentQuotes<
+  T extends { status: QuoteStatus; submittedAt?: string; packageId: string; organisationId: string },
+>(quotes: T[]): T[] {
+  const groups = Map.groupBy(quotes, (quote) => `${quote.packageId} ${quote.organisationId}`);
+  return [...groups.values()].flatMap((group) => currentQuote(group) ?? []);
+}

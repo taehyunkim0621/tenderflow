@@ -21,9 +21,15 @@ export function LifecycleSection({ tender, versions, isLive }: {
   );
 
   return (
-    <section className="mt-6 rounded-card border border-border bg-surface p-6">
-      <h2 className="text-lg font-semibold">{isLive ? "Close, extend or cancel" : "Reopen or cancel"}</h2>
-      <div className="mt-3 flex flex-col gap-3">
+    // Rarely needed, and hard to undo, so it stays folded until asked for.
+    <details className="mt-6 rounded-card border border-border bg-surface p-6 text-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+        <span className="text-muted">
+          {isLive ? "Close early, extend or cancel this tender" : "Reopen or cancel this tender"}
+        </span>
+        <span className="rounded-md border border-border px-3 py-1 font-medium">Manage ▾</span>
+      </summary>
+      <div className="mt-4 flex flex-col gap-3">
         <details>
           <summary className={summaryClass}>{isLive ? "Extend the times" : "Reopen with new times"}</summary>
           <p className="mt-2 text-sm text-muted">
@@ -77,6 +83,6 @@ export function LifecycleSection({ tender, versions, isLive }: {
           </ActionForm>
         </details>
       </div>
-    </section>
+    </details>
   );
 }

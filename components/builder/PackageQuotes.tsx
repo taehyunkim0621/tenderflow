@@ -12,6 +12,9 @@ import { buttonClass, fieldClass } from "@/components/styles";
 
 const price = (amount?: number) => (amount === undefined ? "No amount" : formatCurrency(amount));
 
+// The same column widths for the headings and every row.
+const columns = "sm:grid-cols-[minmax(0,1fr)_7rem_12rem_8rem] sm:gap-4 sm:[display:grid]";
+
 // One package's quotes, one line per company, lowest current price first.
 export function PackageQuotes({ quotes, addenda, selection, canSelect }: {
   quotes: ReceivedQuote[];
@@ -65,18 +68,21 @@ export function PackageQuotes({ quotes, addenda, selection, canSelect }: {
           {canSelect && <ClearForm selection={selection} />}
         </div>
       )}
-      <ul className="mt-1 divide-y divide-border">
+      {/* Column headings, on screens wide enough for columns. */}
+      <div className={`mt-2 hidden border-b border-border pb-1 text-xs text-muted ${columns}`}>
+        <span>Company</span>
+        <span>Quote</span>
+        <span>Submitted</span>
+        <span>Your bid</span>
+      </div>
+      <ul className="divide-y divide-border">
         {companies.map(({ id, name, all, current, laterWithdrawn, missed, confirmed }) => {
           const others = all.filter((quote) => quote !== current);
           return (
-            <li key={id} className="py-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium">{name}</span>
-                <span className={current ? "font-semibold" : "text-muted"}>
-                  {current ? price(current.amount) : "No current quote"}
-                </span>
-              </div>
-              {current && <p className="text-muted">Submitted {formatDateTime(current.submittedAt)}</p>}
+            // A grid: four columns on wide screens, one under the other on a phone.
+            <li key={id} className={`grid gap-1 py-2 ${columns}`}>
+              <div>
+                <p className="font-medium">{name}</p>
               {current && confirmed.length > 0 && (
                 <p className="text-xs font-medium text-status-quoted-fg">
                   ✓ Price confirmed after {addendaNames(confirmed)}, {formatDateTime(current.confirmedAt!)}
@@ -88,18 +94,58 @@ export function PackageQuotes({ quotes, addenda, selection, canSelect }: {
                 </p>
               )}
               {current && <AttachmentList attachments={current.attachments} />}
-              {current && selection?.quoteId === current.id ? (
-                <div className="mt-1">
-                  <p className="font-medium text-status-quoted-fg">
-                    ✓ In your bid
-                    {current.amount === undefined && ` at ${price(selection.amount)}`}
-                  </p>
-                  {selection.reason && <p className="text-muted">{selection.reason}</p>}
-                  {canSelect && <ClearForm selection={selection} />}
-                </div>
-              ) : (
-                current &&
-                canSelect && (
+              {laterWithdrawn && (
+                <p className="font-medium text-status-closing-fg">
+                  A later quote was withdrawn
+                  {laterWithdrawn.withdrawnAt && ` on ${formatDate(laterWithdrawn.withdrawnAt)}`}.
+                  Check this price still stands.
+                </p>
+              )}
+              {others.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer text-muted hover:text-foreground">
+                    History ({others.length})
+                  </summary>
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {others.map((quote) => (
+                      <li key={quote.id} className="text-muted">
+                        {price(quote.amount)} · submitted {formatDateTime(quote.submittedAt)} ·{" "}
+                        {quote.status === "WITHDRAWN"
+                          ? `Withdrawn${quote.withdrawnAt ? ` ${formatDate(quote.withdrawnAt)}` : ""}`
+                          : "Replaced"}
+                        <AttachmentList attachments={quote.attachments} />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              </div>
+              <div className={current ? "font-semibold" : "text-muted"}>
+                {current ? price(current.amount) : "No current quote"}
+              </div>
+              <div className="text-muted">
+                {current && (
+                  <>
+                    <span className="sm:hidden">Submitted </span>
+                    {formatDateTime(current.submittedAt)}
+                  </>
+                )}
+              </div>
+              <div>
+                {current && selection?.quoteId === current.id && (
+                  <>
+                    <p className="font-medium text-status-quoted-fg">
+                      ✓ In your bid
+                      {current.amount === undefined && ` at ${price(selection.amount)}`}
+                    </p>
+                    {selection.reason && <p className="text-muted">{selection.reason}</p>}
+                    {canSelect && <ClearForm selection={selection} />}
+                  </>
+                )}
+              </div>
+              {current && selection?.quoteId !== current.id && canSelect && (
+                // A row of its own, so the form has room.
+                <div className="sm:col-span-4">
                   <details className="mt-1">
                     <summary className={`inline-block cursor-pointer ${buttonClass}`}>
                       Use in bid
@@ -125,32 +171,7 @@ export function PackageQuotes({ quotes, addenda, selection, canSelect }: {
                       </div>
                     </ActionForm>
                   </details>
-                )
-              )}
-              {laterWithdrawn && (
-                <p className="font-medium text-status-closing-fg">
-                  A later quote was withdrawn
-                  {laterWithdrawn.withdrawnAt && ` on ${formatDate(laterWithdrawn.withdrawnAt)}`}.
-                  Check this price still stands.
-                </p>
-              )}
-              {others.length > 0 && (
-                <details>
-                  <summary className="cursor-pointer text-muted hover:text-foreground">
-                    History ({others.length})
-                  </summary>
-                  <ul className="mt-1 flex flex-col gap-1">
-                    {others.map((quote) => (
-                      <li key={quote.id} className="text-muted">
-                        {price(quote.amount)} · submitted {formatDateTime(quote.submittedAt)} ·{" "}
-                        {quote.status === "WITHDRAWN"
-                          ? `Withdrawn${quote.withdrawnAt ? ` ${formatDate(quote.withdrawnAt)}` : ""}`
-                          : "Replaced"}
-                        <AttachmentList attachments={quote.attachments} />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+                                </div>
               )}
             </li>
           );

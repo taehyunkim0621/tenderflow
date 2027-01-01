@@ -5,6 +5,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { AddendaSection } from "@/components/builder/AddendaSection";
 import { BuilderQuestions } from "@/components/questions/BuilderQuestions";
 import { ContactForm } from "@/components/builder/ContactForm";
+import { DetailRow } from "@/components/builder/DetailRow";
+import { NeedsAttention } from "@/components/builder/NeedsAttention";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import { TenderSummary } from "@/components/builder/TenderSummary";
@@ -13,7 +15,6 @@ import { PackageCard } from "@/components/builder/PackageCard";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
 import { Field, PackageFields, ProjectFields, TenderTimeFields } from "@/components/builder/fields";
-import { ContactDetails } from "@/components/ContactDetails";
 import { SiteHeader } from "@/components/SiteHeader";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
 import {
@@ -147,13 +148,27 @@ async function TenderContent({ params, searchParams }: PageProps<"/builder/tende
 
       {tab === "overview" && (
         <>
-      {project.description && <p className="mt-4 text-muted">{project.description}</p>}
-      {createdBy && <p className="mt-2 text-sm text-muted">Created by {createdBy}</p>}
+      {!isDraft && tender.status !== "CANCELLED" && (
+        <NeedsAttention
+          tender={tender}
+          now={now}
+          quotes={quotes}
+          selections={selections}
+          waitingQuestions={waitingQuestions}
+          isLive={isLive}
+          hasDraftAddendum={!!addenda.draft}
+          proposalStarted={!!proposal.updatedAt}
+          hasResult={!!result}
+        />
+      )}
 
-      {canEditProject && (
-        <details className="mt-3">
-          <summary className={summaryClass}>Edit project details</summary>
-          <div className={cardClass}>
+      <section className={`${cardClass} text-sm`}>
+        <h2 className="text-lg font-semibold">Details</h2>
+        {project.description && <p className="mt-2 text-muted">{project.description}</p>}
+        {createdBy && <p className="mt-1 text-xs text-muted">Created by {createdBy}</p>}
+        <div className="mt-3 divide-y divide-border border-t border-border">
+          {canEditProject && (
+            <DetailRow label="Project" value={`${project.name}, ${project.suburb}`}>
             {/* key: new fields when the record changes, so they match "updatedAt". */}
             <ActionForm resetKey={versions.project} success="Project saved." action={updateProject} className="flex flex-col gap-3">
               <input type="hidden" name="updatedAt" value={versions.project} />
@@ -161,13 +176,10 @@ async function TenderContent({ params, searchParams }: PageProps<"/builder/tende
               <ProjectFields project={project} />
               <div><button type="submit" className={buttonClass}>Save project</button></div>
             </ActionForm>
-          </div>
-        </details>
-      )}
-
-      <section className={cardClass}>
-        <h2 className="text-lg font-semibold">Dates and budget</h2>
-        {isDraft ? (
+            </DetailRow>
+          )}
+          {isDraft ? (
+            <DetailRow label="Dates and budget" value={`${formatDate(tender.opensAt)} to ${formatDate(tender.closesAt)}`}>
           <ActionForm resetKey={versions.tender} success="Tender saved." action={updateTender} className="mt-3 flex flex-col gap-3">
             <input type="hidden" name="updatedAt" value={versions.tender} />
             <input type="hidden" name="tenderId" value={tender.id} />
@@ -178,50 +190,73 @@ async function TenderContent({ params, searchParams }: PageProps<"/builder/tende
             />
             <div><button type="submit" className={buttonClass}>Save changes</button></div>
           </ActionForm>
-        ) : (
-          <>
-            <p className="mt-3 text-sm">
-              {Date.parse(tender.opensAt) > now ? "Opens" : "Opened"} {formatDateTime(tender.opensAt)}.{" "}
-              {tender.status === "CANCELLED"
-                ? "This tender was cancelled."
-                : isLive
-                  ? `Closes ${formatDateTime(tender.closesAt)}.`
-                  : Date.parse(tender.closesAt) > now
-                    ? "Closed early by your company."
-                    : `Closed ${formatDateTime(tender.closesAt)}.`}
-              {!isLive && estimatedBudget !== undefined && ` Your budget: $${estimatedBudget.toLocaleString("en-AU")}.`}
-            </p>
-            {isLive && (
-              <ActionForm resetKey={versions.tender} success="Budget saved." action={updateBudget} className="mt-3 flex flex-col gap-3">
-                <input type="hidden" name="updatedAt" value={versions.tender} />
-                <input type="hidden" name="tenderId" value={tender.id} />
-                <Field label="Your budget, $ (private, optional)" name="budget" inputMode="numeric" defaultValue={estimatedBudget} />
-                <div><button type="submit" className={buttonClass}>Save budget</button></div>
-              </ActionForm>
+            </DetailRow>
+          ) : (
+            <>
+              <DetailRow
+                label="Dates"
+                value={`${Date.parse(tender.opensAt) > now ? "Opens" : "Opened"} ${formatDateTime(tender.opensAt)}. ${
+                  tender.status === "CANCELLED"
+                    ? "This tender was cancelled."
+                    : isLive
+                      ? `Closes ${formatDateTime(tender.closesAt)}.`
+                      : Date.parse(tender.closesAt) > now
+                        ? "Closed early by your company."
+                        : `Closed ${formatDateTime(tender.closesAt)}.`
+                }`}
+              />
+              <DetailRow
+                label="Your budget (private)"
+                value={estimatedBudget === undefined ? "Not set" : `$${estimatedBudget.toLocaleString("en-AU")}`}
+              >
+                {isLive && (
+                  <ActionForm resetKey={versions.tender} success="Budget saved." action={updateBudget} className="flex flex-col gap-3">
+                    <input type="hidden" name="updatedAt" value={versions.tender} />
+                    <input type="hidden" name="tenderId" value={tender.id} />
+                    <Field label="Your budget, $ (private, optional)" name="budget" inputMode="numeric" defaultValue={estimatedBudget} />
+                    <div><button type="submit" className={buttonClass}>Save budget</button></div>
+                  </ActionForm>
+                )}
+              </DetailRow>
+            </>
+          )}
+          <DetailRow
+            label="Contact"
+            value={tender.contact
+              ? [tender.contact.name, tender.contact.email, tender.contact.phone].filter(Boolean).join(" · ")
+              : "Not chosen"}
+          >
+            {canEdit && (
+              <ContactForm
+                tenderId={tender.id}
+                version={versions.tender}
+                contacts={contacts}
+                currentId={tender.contact?.id}
+              />
             )}
-          </>
-        )}
+          </DetailRow>
+        </div>
       </section>
-
-      <section className={cardClass}>
-        <h2 className="text-lg font-semibold">Contact</h2>
-        {tender.contact && <div className="mt-3"><ContactDetails contact={tender.contact} /></div>}
-        {canEdit && (
-          <ContactForm
-            tenderId={tender.id}
-            version={versions.tender}
-            contacts={contacts}
-            currentId={tender.contact?.id}
-          />
-        )}
-      </section>
-
         </>
       )}
 
       {tab === "packages" && (
-      <section className="mt-6">
+      <section className="relative mt-6">
         <h2 className="text-lg font-semibold">Trade packages ({tradePackages.length})</h2>
+        {canEdit && (
+          // Open to begin with only when there is nothing yet. The button sits beside the heading.
+          <details open={tradePackages.length === 0}>
+            <summary className={`absolute top-0 right-0 cursor-pointer list-none ${buttonClass}`}>+ Add package</summary>
+            <div className="mt-3 rounded-card border border-border bg-surface p-5">
+              {/* key: a new, empty form after a package has been added. */}
+              <ActionForm resetKey={tradePackages.length} success="Package added." action={savePackage} className="flex flex-col gap-3">
+                <input type="hidden" name="tenderId" value={tender.id} />
+                <PackageFields />
+                <div><button type="submit" className={primaryClass}>Add package</button></div>
+              </ActionForm>
+            </div>
+          </details>
+        )}
         <ul className="mt-3 flex flex-col gap-3">
           {tradePackages.map((pkg) => (
             <PackageCard
@@ -242,20 +277,6 @@ async function TenderContent({ params, searchParams }: PageProps<"/builder/tende
           ))}
         </ul>
 
-        {canEdit && (
-          <div className={cardClass}>
-            {/* Open to begin with only when there is nothing yet. */}
-            <details open={tradePackages.length === 0}>
-              <summary className={`inline-block cursor-pointer list-none ${buttonClass}`}>+ Add package</summary>
-            {/* key: a new, empty form after a package has been added. */}
-            <ActionForm resetKey={tradePackages.length} success="Package added." action={savePackage} className="mt-3 flex flex-col gap-3">
-              <input type="hidden" name="tenderId" value={tender.id} />
-              <PackageFields />
-              <div><button type="submit" className={primaryClass}>Add package</button></div>
-            </ActionForm>
-            </details>
-          </div>
-        )}
       </section>
       )}
 

@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { currentQuotes } from "@/lib/quotes/current";
 import type { ReceivedQuote } from "@/lib/quotes/received";
 import type { TenderWithDetails } from "@/lib/tenders";
 
@@ -8,17 +9,11 @@ const DAY = 24 * 60 * 60 * 1000; // in milliseconds
 export function TenderSummary({ tender, now, quotes, chosenCount, waitingQuestions }: {
   tender: TenderWithDetails;
   now: number;
-  quotes: ReceivedQuote[]; // every version, newest first
+  quotes: ReceivedQuote[]; // every version
   chosenCount: number;
   waitingQuestions: number;
 }) {
-  // A company may have several versions for a package. Only the newest one counts.
-  const newest = new Map<string, ReceivedQuote>();
-  for (const quote of quotes) {
-    const key = `${quote.packageId} ${quote.organisationId}`;
-    if (!newest.has(key)) newest.set(key, quote);
-  }
-  const current = [...newest.values()].filter((quote) => quote.status === "SUBMITTED");
+  const current = currentQuotes(quotes);
   const companies = new Set(current.map((quote) => quote.organisationId)).size;
 
   const days = Math.floor((Date.parse(tender.closesAt) - now) / DAY);
