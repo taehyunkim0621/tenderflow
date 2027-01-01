@@ -10,7 +10,7 @@ import { NeedsAttention } from "@/components/builder/NeedsAttention";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
 import { TenderSummary } from "@/components/builder/TenderSummary";
-import { TENDER_TABS, TenderTabs, type TenderTab } from "@/components/builder/TenderTabs";
+import { TenderTabs } from "@/components/TenderTabs";
 import { PackageCard } from "@/components/builder/PackageCard";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
@@ -52,6 +52,8 @@ export const metadata = {
 };
 
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6";
+const TENDER_TABS = ["overview", "packages", "documents", "questions", "addenda", "bid"] as const;
+type TenderTab = (typeof TENDER_TABS)[number];
 export default function BuilderTenderPage({ params, searchParams }: PageProps<"/builder/tenders/[tenderId]">) {
   return (
     <>
@@ -144,7 +146,7 @@ async function TenderContent({ params, searchParams }: PageProps<"/builder/tende
       {!isDraft && (
         <TenderSummary tender={tender} now={now} quotes={quotes} chosenCount={chosenCount} waitingQuestions={waitingQuestions} />
       )}
-      <TenderTabs tenderId={tender.id} current={tab} tabs={tabs} />
+      <TenderTabs path={`/builder/tenders/${tender.id}`} current={tab} tabs={tabs} />
 
       {tab === "overview" && (
         <>

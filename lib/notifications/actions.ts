@@ -13,7 +13,7 @@ export async function openNotification(formData: FormData) {
   if (!isUuid(id)) throw new Error("Invalid notificationId.");
 
   const supabase = await createClient();
-  // A new question is answered on the tender page; award answers are on the result page.
+  // The kind decides which tab of the tender page (or the result page) to open.
   const { data: note } = await supabase.from("notifications").select("kind").eq("id", id).maybeSingle();
   const { data, error } = await supabase.rpc("open_notification", { p_notification_id: id });
   if (error) throw new Error(`Could not open the notification: ${error.message}`);
@@ -21,6 +21,7 @@ export async function openNotification(formData: FormData) {
   redirect(
     organisation.type === "HEAD_CONTRACTOR"
       ? `/builder/tenders/${data}${note?.kind === "QUESTION_ASKED" ? "?tab=questions" : "/result"}`
-      : `/tenders/${data}`,
+      // Addenda and answers have their own tab; everything else is about a package.
+      : `/tenders/${data}${note?.kind === "ADDENDUM" ? "?tab=addenda" : note?.kind === "QUESTION_ANSWERED" ? "?tab=questions" : ""}`,
   );
 }

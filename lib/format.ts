@@ -130,3 +130,9 @@ export function toMelbourneInput(isoDate: string): string {
     .slice(0, 16)
     .replace(" ", "T");
 }
+
+// "332 days", "1 day" or "Under a day": how long until a time that is still to come.
+export function timeLeft(isoTime: string, now: number): string {
+  const days = Math.floor((Date.parse(isoTime) - now) / (24 * 60 * 60 * 1000));
+  return days < 1 ? "Under a day" : `${days} ${days === 1 ? "day" : "days"}`;
+}

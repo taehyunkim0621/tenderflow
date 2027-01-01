@@ -9,12 +9,15 @@ import { TradePackageCard } from "@/components/TradePackageCard";
 import { SubcontractorQuestions } from "@/components/questions/SubcontractorQuestions";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SubcontractorSummary } from "@/components/SubcontractorSummary";
 import { TenderStatusBadge } from "@/components/TenderStatusBadge";
+import { TenderTabs } from "@/components/TenderTabs";
 import {
   categoryLabels,
   formatDateTime,
   formatValueRange,
 } from "@/lib/format";
+import { firstValue } from "@/lib/search-params";
 import { addendaForPackage, getAddenda } from "@/lib/addenda";
 import { getCurrentSubcontractorId } from "@/lib/current-organisation";
 import {
@@ -38,6 +41,7 @@ export const metadata = {
 
 export default function TenderDetailPage({
   params,
+  searchParams,
 }: PageProps<"/tenders/[tenderId]">) {
   return (
     <>
@@ -52,18 +56,14 @@ export default function TenderDetailPage({
 
         {/* The URL's [tenderId] is only known per request, so it is read inside Suspense. */}
         <Suspense fallback={<p className="mt-8 text-muted">Loading tender…</p>}>
-          <TenderDetail params={params} />
+          <TenderDetail params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function TenderDetail({
-  params,
-}: {
-  params: PageProps<"/tenders/[tenderId]">["params"];
-}) {
+async function TenderDetail({ params, searchParams }: PageProps<"/tenders/[tenderId]">) {
   const { tenderId } = await params; // e.g. "30000000-0000-4000-8000-000000000001"
   const tender = await getTenderById(tenderId);
 
@@ -102,25 +102,42 @@ async function TenderDetail({
   const changed = tradePackages.filter(changedOutsideAddenda);
   const lastChange = changed.map((pkg) => pkg.documentsChangedAt!).sort().at(-1);
 
+  // Questions only has a tab while there is something to read or ask.
+  const canAsk = tender.status === "OPEN" && Date.parse(tender.closesAt) > now;
+  const tabs = [
+    { tab: "packages", label: `Packages (${tradePackages.length})` },
+    { tab: "about", label: "About" },
+    { tab: "documents", label: `Documents (${documents.tenderWide.length})` },
+    { tab: "addenda", label: `Addenda (${addenda.length})` },
+    ...(canAsk || questions.length > 0 ? [{ tab: "questions", label: `Questions (${questions.length})` }] : []),
+  ];
+  // The address can be typed by anyone, so anything unknown shows the first tab.
+  const wanted = firstValue((await searchParams).tab);
+  const tab = tabs.find((item) => item.tab === wanted)?.tab ?? "packages";
+
   return (
     <>
-      <div className="mt-6 flex items-start justify-between gap-4">
+      {/* Phones stack the badges under the name. */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
           <h1 className="text-3xl font-bold">{project.name}</h1>
-          <p className="mt-1 text-muted">Tendered by {headContractor.name}</p>
+          <p className="mt-1 text-muted">
+            {headContractor.name} · {project.suburb}, {project.state} · {categoryLabels[project.category]} ·{" "}
+            {formatValueRange(project.estimatedValueMin, project.estimatedValueMax)}
+          </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
-          {invited && (
-            <Badge className="bg-status-invited-bg text-status-invited-fg">
-              Invited by {headContractor.name}
-            </Badge>
-          )}
-          {saved && <Badge className="bg-status-saved-bg text-status-saved-fg">Saved</Badge>}
-          <TenderStatusBadge status={shownStatus} />
+        <div className="flex shrink-0 flex-col gap-3 sm:items-end">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            {invited && (
+              <Badge className="bg-status-invited-bg text-status-invited-fg">
+                Invited by {headContractor.name}
+              </Badge>
+            )}
+            {saved && <Badge className="bg-status-saved-bg text-status-saved-fg">Saved</Badge>}
+            <TenderStatusBadge status={shownStatus} />
+          </div>
+          <div><SaveTenderButton tenderId={tender.id} saved={saved} /></div>
         </div>
-      </div>
-      <div className="mt-4">
-        <SaveTenderButton tenderId={tender.id} saved={saved} />
       </div>
 
       {tender.status === "CANCELLED" && (
@@ -138,7 +155,12 @@ async function TenderDetail({
         </p>
       )}
 
-      <section className="mt-8 rounded-card border border-border bg-surface p-6">
+      <SubcontractorSummary tender={tender} now={now} activity={activity} addenda={addenda} />
+      <TenderTabs path={`/tenders/${tender.id}`} current={tab} tabs={tabs} />
+
+      {tab === "about" && (
+      <>
+      <section className="mt-6 rounded-card border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">About the project</h2>
         <p className="mt-2 text-muted">{project.description}</p>
 
@@ -199,15 +221,23 @@ async function TenderDetail({
         </section>
       )}
 
-      {addenda.length > 0 && (
+      </>
+      )}
+
+      {tab === "addenda" && (
         <section className="mt-6">
           <h2 className="text-lg font-semibold">Addenda ({addenda.length})</h2>
           <div className="mt-3">
-            <AddendumList addenda={addenda} packages={tradePackages} files={documents.byAddendumId} currentRevisionIds={documents.currentRevisionIds} />
+            {addenda.length > 0 ? (
+              <AddendumList addenda={addenda} packages={tradePackages} files={documents.byAddendumId} currentRevisionIds={documents.currentRevisionIds} />
+            ) : (
+              <p className="text-sm text-muted">No addenda have been issued.</p>
+            )}
           </div>
         </section>
       )}
 
+      {tab === "documents" && (
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
           Tender documents ({documents.tenderWide.length})
@@ -221,8 +251,13 @@ async function TenderDetail({
             </p>
           )}
         </div>
+        <p className="mt-2 text-sm text-muted">
+          Documents for one trade are inside its package, on the Packages tab.
+        </p>
       </section>
+      )}
 
+      {tab === "packages" && (
       <section className="mt-6">
         <h2 className="text-lg font-semibold">
           Trade packages ({tradePackages.length})
@@ -248,14 +283,17 @@ async function TenderDetail({
           ))}
         </ul>
       </section>
+      )}
 
-      <SubcontractorQuestions
-        tenderId={tender.id}
-        packages={tradePackages}
-        questions={questions}
-        canAsk={tender.status === "OPEN" && Date.parse(tender.closesAt) > now}
-        builder={headContractor.name}
-      />
+      {tab === "questions" && (
+        <SubcontractorQuestions
+          tenderId={tender.id}
+          packages={tradePackages}
+          questions={questions}
+          canAsk={canAsk}
+          builder={headContractor.name}
+        />
+      )}
     </>
   );
 }
