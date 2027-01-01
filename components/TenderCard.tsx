@@ -30,7 +30,8 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
 
   return (
     <article className="rounded-card border border-border bg-surface p-6">
-      <div className="flex items-start justify-between gap-4">
+      {/* Phones stack the badges under the name; wider screens put them beside it. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
           <h2 className="text-lg font-semibold">
             <Link href={`/tenders/${tender.id}`} className="hover:underline">
@@ -39,7 +40,7 @@ export function TenderCard({ tender, now, activity }: TenderCardProps) {
           </h2>
           <p className="text-sm text-muted">{headContractor.name}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
           {invited && (
             <Badge className="bg-status-invited-bg text-status-invited-fg">
               Invited by {headContractor.name}

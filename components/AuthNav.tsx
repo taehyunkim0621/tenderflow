@@ -10,7 +10,7 @@ export async function AuthNav() {
   const supabase = await createClient();
   // getClaims() checks the token's signature. (getSession() would just trust the cookie.)
   const { data } = await supabase.auth.getClaims();
-  const email = data?.claims.email;
+  const email = data?.claims.email as string | undefined;
 
   if (!data) {
     return (
@@ -30,7 +30,9 @@ export async function AuthNav() {
 
   return (
     <>
-      <span className="hidden text-muted sm:inline">{email}</span>
+      <Link href="/account" title={email} className={linkClass}>
+        Account
+      </Link>
       <form action={logout}>
         <button type="submit" className={linkClass}>
           Log out

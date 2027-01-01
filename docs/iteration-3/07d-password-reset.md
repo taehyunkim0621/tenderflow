@@ -58,4 +58,9 @@ No change.
 
 ## Not in this feature
 
-Changing your password or email while signed in, and an admin resetting someone else's password.
+Changing your email address, and an admin resetting someone else's password.
+
+## Added later: change password while signed in
+
+On `/account`, reached from **Account** in the header. It asks for the current password, so
+someone at an unlocked computer cannot take over the account, then logs out other devices.
