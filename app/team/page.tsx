@@ -1,8 +1,7 @@
-import { Suspense } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge } from "@/components/Badge";
 import { InviteForm } from "@/components/InviteForm";
-import { SiteHeader } from "@/components/SiteHeader";
+import { PageShell } from "@/components/PageShell";
 import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { formatDate } from "@/lib/format";
 import { removeMember, revokeInvitation } from "@/lib/team/actions";
@@ -17,15 +16,9 @@ const cardClass = "mt-6 rounded-card border border-border bg-surface p-6";
 
 export default function TeamPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
-        <h1 className="text-3xl font-bold">Team</h1>
-        <Suspense fallback={<p className="mt-8 text-muted">Loading your team…</p>}>
-          <TeamContent />
-        </Suspense>
-      </main>
-    </>
+    <PageShell title="Team" loading="Loading your team…">
+      <TeamContent />
+    </PageShell>
   );
 }
 

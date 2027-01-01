@@ -1,8 +1,7 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { Field } from "@/components/builder/fields";
-import { SiteHeader } from "@/components/SiteHeader";
+import { PageShell } from "@/components/PageShell";
 import { changePassword } from "@/lib/account/actions";
 import { getCurrentOrganisation } from "@/lib/current-organisation";
 import { createClient } from "@/lib/supabase/server";
@@ -14,15 +13,9 @@ export const metadata = {
 
 export default function AccountPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-10">
-        <h1 className="text-3xl font-bold">Account</h1>
-        <Suspense fallback={<p className="mt-8 text-muted">Loading…</p>}>
-          <AccountContent />
-        </Suspense>
-      </main>
-    </>
+    <PageShell title="Account">
+      <AccountContent />
+    </PageShell>
   );
 }
 

@@ -1,8 +1,7 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Field } from "@/components/builder/fields";
-import { SiteHeader } from "@/components/SiteHeader";
+import { PageShell } from "@/components/PageShell";
 import { saveProfile } from "@/lib/company/actions";
 import { getProfile } from "@/lib/company/queries";
 import { getCurrentOrganisation, homePathFor } from "@/lib/current-organisation";
@@ -17,15 +16,9 @@ export const metadata = {
 
 export default function CompanyPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
-        <h1 className="text-3xl font-bold">Company</h1>
-        <Suspense fallback={<p className="mt-8 text-muted">Loading…</p>}>
-          <CompanyContent />
-        </Suspense>
-      </main>
-    </>
+    <PageShell title="Company">
+      <CompanyContent />
+    </PageShell>
   );
 }
 
