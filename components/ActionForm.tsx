@@ -51,7 +51,8 @@ export function ActionForm({ action, className, success, resetKey, children }: A
     >
       {/* A disabled <fieldset> disables every button and select inside it,
           which also stops accidental double clicks. */}
-      <fieldset key={resetKey} disabled={isPending} className={className}>
+      {/* min-w-0: a fieldset otherwise refuses to be narrower than its widest content. */}
+      <fieldset key={resetKey} disabled={isPending} className={`min-w-0 ${className ?? ""}`}>
         {children}
       </fieldset>
       {/* role="status" is read out by screen readers when the text changes. */}

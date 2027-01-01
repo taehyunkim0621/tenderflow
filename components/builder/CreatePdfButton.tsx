@@ -62,7 +62,7 @@ export function CreatePdfButton({ content, fileName }: { content: ProposalConten
         {busy ? "Creating…" : "Create PDF"}
       </button>
       <span className={unsaved ? "font-semibold text-status-closing-fg" : "text-muted"}>
-        {unsaved ? "Save your changes first (button at the bottom)." : "Uses what you have saved."}
+        {unsaved ? "Save your changes first." : "Uses what you have saved."}
       </span>
       {error && <p role="alert" className="w-full text-xs text-status-closing-fg">{error}</p>}
       {skipped.length > 0 && (
