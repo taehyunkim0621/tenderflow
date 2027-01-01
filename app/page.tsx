@@ -6,20 +6,22 @@ import { SiteHeader } from "@/components/SiteHeader";
 const audiences = [
   {
     title: "For subcontractors",
-    steps: [
-      { title: "Discover", description: "Browse the noticeboard and filter by trade, location and value." },
-      { title: "Review", description: "Open a tender, check its trade packages and download documents." },
-      { title: "Quote", description: "Show interest or answer an invitation, then send your quote." },
-      { title: "Track", description: "Follow every package from interested to quoting to quoted." },
+    intro: "Find work and keep on top of every quote.",
+    features: [
+      { title: "Find tenders", description: "Search by trade, location and value, then open the documents." },
+      { title: "Send quotes", description: "Answer invitations, upload your price and revise it before closing." },
+      { title: "Track your work", description: "See every package as interested, quoting or quoted, and the result." },
+      { title: "Ask questions", description: "Ask the builder about a tender. Other companies never see who asked." },
     ],
   },
   {
     title: "For head contractors",
-    steps: [
-      { title: "Publish", description: "Split a project into trade packages and share its documents." },
-      { title: "Invite", description: "Find subcontractors and keep them up to date with addenda." },
-      { title: "Compare", description: "See the quotes for each package and choose the ones to use." },
-      { title: "Bid", description: "Add your costs and margin, and keep your company documents ready." },
+    intro: "Collect quotes and put your own bid together.",
+    features: [
+      { title: "Publish tenders", description: "Split a project into trade packages and share its documents." },
+      { title: "Invite subcontractors", description: "Send invitations, addenda and answers, by email and in the app." },
+      { title: "Compare quotes", description: "See the quotes for each package side by side and choose." },
+      { title: "Build your bid", description: "Add costs and margin, then create a proposal as a PDF." },
     ],
   },
 ];
@@ -48,28 +50,27 @@ export default function Home() {
           </div>
         </section>
 
-        {/* How it works */}
+        {/* Features */}
         <section className="border-y border-border bg-surface">
           <div className="mx-auto max-w-6xl px-6 py-16">
-            <h2 className="text-center text-2xl font-bold">How it works</h2>
             {audiences.map((audience) => (
-              <div key={audience.title} className="mt-10">
-                <h3 className="text-lg font-semibold">{audience.title}</h3>
-                <ol className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                  {audience.steps.map((step, index) => (
-                    <li key={step.title} className="rounded-card border border-border bg-background p-6">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                        {index + 1}
-                      </span>
-                      <h4 className="mt-4 text-lg font-semibold">{step.title}</h4>
-                      <p className="mt-2 text-sm text-muted">{step.description}</p>
+              <div key={audience.title} className="mb-12 last:mb-0">
+                <h2 className="text-2xl font-bold">{audience.title}</h2>
+                <p className="mt-1 text-muted">{audience.intro}</p>
+                {/* One column on phones, two on tablets, four on wide screens. */}
+                <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {audience.features.map((feature) => (
+                    <li key={feature.title} className="rounded-card border border-border border-t-4 border-t-primary bg-background p-5">
+                      <h3 className="font-semibold">{feature.title}</h3>
+                      <p className="mt-2 text-sm text-muted">{feature.description}</p>
                     </li>
                   ))}
-                </ol>
+                </ul>
               </div>
             ))}
-            <p className="mt-6 text-sm text-muted">
-              Signing up creates a subcontractor account. Head contractor accounts are set up for you.
+            <p className="mt-10 rounded-card border border-border bg-background p-5 text-sm">
+              <span className="font-semibold">Are you a head contractor?</span> Signing up creates a
+              subcontractor account. Head contractor accounts are set up for you on request.
             </p>
           </div>
         </section>
