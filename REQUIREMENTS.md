@@ -712,7 +712,7 @@ Settle each one before the feature shown in brackets.
 
 ## 21. Iteration 3: from quotes to outcome
 
-Status: **in progress.** Features 1 to 6 are released.
+Status: **released.** Features 1 to 8 are live, as are questions and answers.
 The head contractor is always bidding to a client. Where this differs from sections 16 and 20.3, this section applies.
 
 ### 21.1 Objective
@@ -772,8 +772,8 @@ winning.
   Business Register, and suggest addresses as they are typed. Both rely on an outside service.
 - **Virus scanning** of uploaded files, before real companies share files.
   Detail: `docs/iteration-3/10-virus-scanning.md`.
-- **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
-  Detail: `docs/iteration-3/09-questions-and-answers.md`.
+- **Questions and answers** (released): subcontractors ask about a tender; answers can go to
+  everyone. Detail: `docs/iteration-3/09-questions-and-answers.md`.
 
 ### 21.5 Still out of scope
 
