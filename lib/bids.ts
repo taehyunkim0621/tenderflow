@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 
-export type OtherCost = { id: string; description: string; amount: number; updatedAt: string };
+type OtherCost = { id: string; description: string; amount: number; updatedAt: string };
 
 export type Bid = {
   marginPercent?: number; // added to the total cost; missing = not decided

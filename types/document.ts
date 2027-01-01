@@ -30,7 +30,7 @@ export type DocumentRevision = {
 };
 
 // The stable thing, e.g. "Architectural Drawing, A101". Its versions are its revisions.
-export type Document = {
+type Document = {
   id: string;
 
   tenderId: string; // -> Tender.id

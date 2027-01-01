@@ -16,7 +16,6 @@ export const FORWARD_STEPS = {
   Record<PackageTrackingStatus, { to: PackageTrackingStatus; label: string }>
 >;
 
-export type StepTarget = (typeof FORWARD_STEPS)[keyof typeof FORWARD_STEPS]["to"];
 
 // Which status must the package be in, to move to `target`?
 // Returns undefined when `target` is not a status you can step to.

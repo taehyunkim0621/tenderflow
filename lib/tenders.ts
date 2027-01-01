@@ -28,9 +28,9 @@ export const CLOSING_WITHIN_DAYS = ["7", "14", "30"] as const;
 export const MIN_VALUE_MILLIONS = ["10", "50", "100"] as const;
 
 // The noticeboard's Status dropdown. Missing means "open".
-export const STATUS_FILTERS = ["open", "closed", "all"] as const;
+const STATUS_FILTERS = ["open", "closed", "all"] as const;
 
-export const SORT_OPTIONS = ["newest", "closing", "value"] as const;
+const SORT_OPTIONS = ["newest", "closing", "value"] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
 
 const DAY_MS = 24 * 60 * 60 * 1000;

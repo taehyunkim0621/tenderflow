@@ -1,16 +1,14 @@
-export const QUOTE_STATUSES = ["DRAFT", "SUBMITTED", "WITHDRAWN"] as const;
+export type QuoteStatus = "DRAFT" | "SUBMITTED" | "WITHDRAWN";
 
-export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
-
-// One price submission (or draft of one) from an organisation for a trade package.
-// PackageTracking says where the organisation is with the package;
-// Quote says what it actually sent. There can be many Quotes per package (revisions).
 export type QuoteAttachment = {
   id: string;
   fileName: string;
   sizeBytes: number;
 };
 
+// One price submission (or draft of one) from an organisation for a trade package.
+// PackageTracking says where the organisation is with the package;
+// Quote says what it actually sent. There can be many Quotes per package (revisions).
 export type Quote = {
   id: string;
 

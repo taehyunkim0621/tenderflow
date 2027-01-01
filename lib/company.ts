@@ -31,7 +31,7 @@ export type PastProject = {
   updatedAt: string;
 };
 
-export type Branding = {
+type Branding = {
   colour?: string; // missing = the template's own colour
   logo?: { fileName: string; url?: string }; // url is a short-lived link to the private file
 };
