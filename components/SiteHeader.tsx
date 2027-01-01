@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { HeaderNav } from "@/components/HeaderNav";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function SiteHeader() {
   return (
@@ -15,6 +16,7 @@ export function SiteHeader() {
           <Suspense fallback={null}>
             <HeaderNav />
           </Suspense>
+          <ThemeToggle />
         </nav>
       </div>
     </header>

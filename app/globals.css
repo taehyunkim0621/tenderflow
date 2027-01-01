@@ -3,8 +3,8 @@
 /*
   TenderFlow design tokens
   ------------------------
-  1. The :root block holds the real colour values (light theme).
-  2. The dark-mode block overrides ONLY those values.
+  1. The :root block holds the real colours, each as light-dark(light value, dark value).
+  2. "color-scheme" decides which of the two is used.
   3. The @theme block tells Tailwind about them, so we can write
      classes like `bg-surface`, `text-muted`, `border-border`.
 
@@ -12,76 +12,52 @@
 */
 
 :root {
+  /* Follow the computer's setting, unless the theme button has chosen one (below). */
+  color-scheme: light dark;
+
   /* Page and surfaces */
-  --background: #f5f7fa; /* page behind everything */
-  --surface: #ffffff; /* cards, tables, panels */
-  --surface-muted: #eef1f5; /* table headers, subtle fills */
-  --border: #dbe1e8;
+  --background: light-dark(#f5f7fa, #0b121a); /* page behind everything */
+  --surface: light-dark(#ffffff, #121c27); /* cards, tables, panels */
+  --surface-muted: light-dark(#eef1f5, #1a2634); /* table headers, subtle fills */
+  --border: light-dark(#dbe1e8, #263546);
 
   /* Text */
-  --foreground: #14202e;
-  --muted: #566679; /* secondary text, labels */
+  --foreground: light-dark(#14202e, #e8edf3);
+  --muted: light-dark(#566679, #94a5b8); /* secondary text, labels */
 
   /* Brand: navy for main actions, amber as the "construction" accent */
-  --primary: #1b3a5c;
-  --primary-hover: #142d48;
-  --primary-foreground: #ffffff; /* text sitting on top of primary */
-  --accent: #f5a623;
-  --accent-foreground: #1c1300;
+  --primary: light-dark(#1b3a5c, #7fb2e5);
+  --primary-hover: light-dark(#142d48, #9cc4ee);
+  --primary-foreground: light-dark(#ffffff, #0b121a); /* text sitting on top of primary */
+  --accent: light-dark(#f5a623, #f5b13d);
+  --accent-foreground: light-dark(#1c1300, #1c1300);
 
   /* Keyboard focus ring */
-  --ring: #2f6fb3;
+  --ring: light-dark(#2f6fb3, #7fb2e5);
 
   /* Tender status badges: each has a background and a text colour */
-  --status-invited-bg: #ede7f9;
-  --status-invited-fg: #4b2e8f;
-  --status-saved-bg: #e3edf8;
-  --status-saved-fg: #1f4f86;
-  --status-interested-bg: #dff3f1;
-  --status-interested-fg: #0f6b63;
-  --status-quoting-bg: #fdf0d3;
-  --status-quoting-fg: #7a4f00;
-  --status-quoted-bg: #dcf3e1;
-  --status-quoted-fg: #1d6a33;
-  --status-not-quoting-bg: #e8ebef;
-  --status-not-quoting-fg: #4a5766;
-  --status-closing-bg: #fde4e1;
-  --status-closing-fg: #a02a1c;
+  --status-invited-bg: light-dark(#ede7f9, #2a2142);
+  --status-invited-fg: light-dark(#4b2e8f, #c9b8f2);
+  --status-saved-bg: light-dark(#e3edf8, #1a2c42);
+  --status-saved-fg: light-dark(#1f4f86, #a9cbf0);
+  --status-interested-bg: light-dark(#dff3f1, #123532);
+  --status-interested-fg: light-dark(#0f6b63, #8fdcd3);
+  --status-quoting-bg: light-dark(#fdf0d3, #3b2c0c);
+  --status-quoting-fg: light-dark(#7a4f00, #f6cf80);
+  --status-quoted-bg: light-dark(#dcf3e1, #15341f);
+  --status-quoted-fg: light-dark(#1d6a33, #96dca9);
+  --status-not-quoting-bg: light-dark(#e8ebef, #232d39);
+  --status-not-quoting-fg: light-dark(#4a5766, #a9b6c5);
+  --status-closing-bg: light-dark(#fde4e1, #3f1b17);
+  --status-closing-fg: light-dark(#a02a1c, #f4aca3);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b121a;
-    --surface: #121c27;
-    --surface-muted: #1a2634;
-    --border: #263546;
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 
-    --foreground: #e8edf3;
-    --muted: #94a5b8;
-
-    --primary: #7fb2e5;
-    --primary-hover: #9cc4ee;
-    --primary-foreground: #0b121a;
-    --accent: #f5b13d;
-    --accent-foreground: #1c1300;
-
-    --ring: #7fb2e5;
-
-    --status-invited-bg: #2a2142;
-    --status-invited-fg: #c9b8f2;
-    --status-saved-bg: #1a2c42;
-    --status-saved-fg: #a9cbf0;
-    --status-interested-bg: #123532;
-    --status-interested-fg: #8fdcd3;
-    --status-quoting-bg: #3b2c0c;
-    --status-quoting-fg: #f6cf80;
-    --status-quoted-bg: #15341f;
-    --status-quoted-fg: #96dca9;
-    --status-not-quoting-bg: #232d39;
-    --status-not-quoting-fg: #a9b6c5;
-    --status-closing-bg: #3f1b17;
-    --status-closing-fg: #f4aca3;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /*
