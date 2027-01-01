@@ -26,6 +26,14 @@ const audiences = [
   },
 ];
 
+// The life of a tender in four steps, shown under the buttons.
+const steps = [
+  { title: "Publish", text: "A builder splits a project into trade packages." },
+  { title: "Quote", text: "Subcontractors read the documents and send a price." },
+  { title: "Choose", text: "The builder compares quotes and prices the bid." },
+  { title: "Award", text: "Packages are awarded, and everyone is told." },
+];
+
 export default function Home() {
   return (
     <>
@@ -33,7 +41,7 @@ export default function Home() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-6 py-24 text-center">
+        <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 text-center">
           <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
             Find construction tenders. Track every quote.
           </h1>
@@ -48,6 +56,17 @@ export default function Home() {
               <HeroActions />
             </Suspense>
           </div>
+          {/* <ol>: a list where the order matters. */}
+          <ol className="mt-16 grid gap-4 text-left sm:grid-cols-4">
+            {steps.map((step, index) => (
+              <li key={step.title} className="border-t-2 border-primary pt-3">
+                <p className="font-semibold">
+                  {index + 1}. {step.title}
+                </p>
+                <p className="mt-1 text-sm text-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* Features */}

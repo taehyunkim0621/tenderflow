@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AuthLayout } from "@/components/AuthLayout";
 import { requestPasswordReset } from "@/lib/auth/actions";
 import { fieldClass, primaryClass } from "@/components/styles";
 
@@ -10,9 +10,7 @@ export const metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
+    <AuthLayout>
         <h1 className="text-3xl font-bold">Forgot your password?</h1>
         <p className="mt-2 text-muted">We will email you a link to choose a new one.</p>
 
@@ -45,7 +43,6 @@ export default function ForgotPasswordPage() {
             Back to log in
           </Link>
         </p>
-      </main>
-    </>
+    </AuthLayout>
   );
 }

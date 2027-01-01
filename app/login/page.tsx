@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AuthLayout } from "@/components/AuthLayout";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { firstValue } from "@/lib/search-params";
 
@@ -11,9 +11,7 @@ export const metadata = {
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
+    <AuthLayout>
         <h1 className="text-3xl font-bold">Log in</h1>
         <p className="mt-2 text-muted">Welcome back to TenderFlow.</p>
 
@@ -30,8 +28,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             Create an account
           </Link>
         </p>
-      </main>
-    </>
+    </AuthLayout>
   );
 }
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { AuthForm } from "@/components/AuthForm";
-import { SiteHeader } from "@/components/SiteHeader";
+import { AuthLayout } from "@/components/AuthLayout";
 import { createClient } from "@/lib/supabase/server";
 import { firstValue } from "@/lib/search-params";
 import { joinCompany } from "@/lib/team/actions";
@@ -15,9 +15,7 @@ export const metadata = {
 
 export default function SignupPage({ searchParams }: PageProps<"/signup">) {
   return (
-    <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-md flex-1 px-6 py-16">
+    <AuthLayout>
         {/* ?invite=... is only known per request, so it is read inside Suspense. */}
         <Suspense fallback={<p className="text-muted">Loading…</p>}>
           <SignupContent searchParams={searchParams} />
@@ -29,8 +27,7 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
             Log in
           </Link>
         </p>
-      </main>
-    </>
+    </AuthLayout>
   );
 }
 
