@@ -15,6 +15,7 @@ export async function getUnreadCount(): Promise<number> {
 
 export type NotificationKind =
   | "ADDENDUM"
+  | "INVITED"
   | "AWARDED"
   | "PLEASE_ACCEPT"
   | "NOT_SELECTED"
@@ -30,7 +31,7 @@ export type Notification = {
   isRead: boolean;
   addendumNumber?: number; // addenda only
   addendumTitle?: string; // addenda only
-  packageName?: string; // awards only
+  packageName?: string; // invitations and awards
   projectName: string;
   headContractorName: string;
   companyName?: string; // accept and decline only: the subcontractor who answered

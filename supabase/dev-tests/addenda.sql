@@ -196,7 +196,7 @@ begin
   select id into n from public.notifications where addendum_id = a;
 
   perform pg_temp.as_user(ivy);
-  perform pg_temp.rec(7, 'others cannot read it', '0', pg_temp.val('select count(*) from public.notifications'));
+  perform pg_temp.rec(7, 'others cannot read it', '0', pg_temp.val(format('select count(*) from public.notifications where id = %L', n)));
   perform pg_temp.rec(7, 'or open it', 'Notification not found%', pg_temp.try(format('select public.open_notification(%L)', n)));
   perform pg_temp.as_user(sam);
   perform pg_temp.rec(7, 'no direct writes', 'permission denied%', pg_temp.try('update public.notifications set read_at = now()'));

@@ -1,6 +1,6 @@
 import "server-only"; // the build fails if browser code ever imports this
 
-import { sendEmail } from "@/lib/email";
+import { openMailer } from "@/lib/email";
 import { headline } from "@/lib/notifications/headline";
 import type { NotificationKind } from "@/lib/notifications/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,8 +34,12 @@ export async function sendNotificationEmails() {
     const { data, error } = await createAdminClient().rpc("claim_notification_emails");
     if (error) throw new Error(error.message);
 
-    // One at a time, which is gentle on Gmail and enough for our numbers.
-    for (const row of data as WaitingEmail[]) {
+    const waiting = data as WaitingEmail[];
+    if (waiting.length === 0) return;
+
+    // One connection for the whole batch. One at a time, which is gentle on Gmail.
+    const mailer = openMailer();
+    for (const row of waiting) {
       if (skip.includes(row.email.toLowerCase())) continue;
       const sentence = headline({
         kind: row.kind,
@@ -47,7 +51,7 @@ export async function sendNotificationEmails() {
       });
       // A try inside the loop: one bad address does not stop the others.
       try {
-        await sendEmail({
+        await mailer.send({
           to: row.email,
           subject: sentence,
           text: `${sentence}\n\nSee it in TenderFlow: ${new URL("/notifications", appUrl)}\n`,
@@ -56,6 +60,7 @@ export async function sendNotificationEmails() {
         console.error("A notification email could not be sent:", error);
       }
     }
+    mailer.close();
   } catch (error) {
     console.error("Notification emails could not be sent:", error);
   }

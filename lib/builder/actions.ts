@@ -203,6 +203,7 @@ export async function inviteToPackage(_previous: ActionState, formData: FormData
     p_package_id: id(formData, "packageId"),
     p_organisation_ids: companies,
   }));
+  if (!error) after(sendNotificationEmails);
   return { error };
 }
 
