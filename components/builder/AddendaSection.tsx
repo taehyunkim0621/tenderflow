@@ -116,7 +116,7 @@ export function AddendaSection({ tenderId, issued, draft, packages, files, curre
                 <UploadDocumentForm tenderId={tenderId} packages={packages} />
               </details>
               <p className="mt-2 text-sm text-muted">
-                For a new revision of an existing file, use that document under Documents above.
+                For a new revision of an existing file, use that document in the Documents tab.
               </p>
             </div>
           ) : (

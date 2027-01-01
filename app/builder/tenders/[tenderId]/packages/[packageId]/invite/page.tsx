@@ -66,7 +66,7 @@ async function InviteContent({ params, searchParams }: Props) {
 
   return (
     <>
-      <Link href={`/builder/tenders/${tender.id}`} className="text-sm text-muted hover:text-foreground">
+      <Link href={`/builder/tenders/${tender.id}?tab=packages`} className="text-sm text-muted hover:text-foreground">
         ← Back to {tender.project.name}
       </Link>
       <h1 className="mt-4 text-3xl font-bold">Invite subcontractors</h1>

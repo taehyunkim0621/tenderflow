@@ -20,7 +20,7 @@ export function PackageDocuments({ own, tenderWide, waiting }: {
       </summary>
       {forPackage.length + forAll.length === 0 ? (
         <p className="mt-2 text-muted">
-          No documents yet. Add them in the Documents section below.
+          No documents yet. Add them in the Documents tab.
         </p>
       ) : (
         <ul className="mt-2 flex flex-col gap-2">

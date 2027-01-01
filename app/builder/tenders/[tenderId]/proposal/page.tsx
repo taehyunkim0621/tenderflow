@@ -114,7 +114,7 @@ async function ProposalContent({ params }: { params: PageProps<"/builder/tenders
 
   return (
     <>
-      <Link href={`/builder/tenders/${tenderId}`} className="text-sm text-muted hover:text-foreground">
+      <Link href={`/builder/tenders/${tenderId}?tab=bid`} className="text-sm text-muted hover:text-foreground">
         ← Back to tender
       </Link>
       <h1 className="mt-4 text-3xl font-bold">Your proposal</h1>

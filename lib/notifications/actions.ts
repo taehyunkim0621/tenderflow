@@ -20,7 +20,7 @@ export async function openNotification(formData: FormData) {
   // The database has already checked that the notification is this person's own.
   redirect(
     organisation.type === "HEAD_CONTRACTOR"
-      ? `/builder/tenders/${data}${note?.kind === "QUESTION_ASKED" ? "" : "/result"}`
+      ? `/builder/tenders/${data}${note?.kind === "QUESTION_ASKED" ? "?tab=questions" : "/result"}`
       : `/tenders/${data}`,
   );
 }

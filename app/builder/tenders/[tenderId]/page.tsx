@@ -7,6 +7,8 @@ import { BuilderQuestions } from "@/components/questions/BuilderQuestions";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
+import { TenderSummary } from "@/components/builder/TenderSummary";
+import { TENDER_TABS, TenderTabs, type TenderTab } from "@/components/builder/TenderTabs";
 import { PackageCard } from "@/components/builder/PackageCard";
 import { UploadDocumentForm } from "@/components/builder/UploadDocumentForm";
 import { DocumentList } from "@/components/DocumentList";
@@ -40,6 +42,7 @@ import {
   formatValueRange,
   toMelbourneInput,
 } from "@/lib/format";
+import { firstValue } from "@/lib/search-params";
 import { shownTenderStatus } from "@/lib/tenders";
 import { buttonClass, primaryClass, summaryClass } from "@/components/styles";
 
@@ -48,21 +51,21 @@ export const metadata = {
 };
 
 const cardClass = "mt-6 rounded-card border border-border bg-surface p-6";
-export default function BuilderTenderPage({ params }: PageProps<"/builder/tenders/[tenderId]">) {
+export default function BuilderTenderPage({ params, searchParams }: PageProps<"/builder/tenders/[tenderId]">) {
   return (
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
         <Link href="/builder" className="text-sm text-muted hover:text-foreground">← Back to dashboard</Link>
         <Suspense fallback={<p className="mt-8 text-muted">Loading tender…</p>}>
-          <TenderContent params={params} />
+          <TenderContent params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[tenderId]">["params"] }) {
+async function TenderContent({ params, searchParams }: PageProps<"/builder/tenders/[tenderId]">) {
   const { tenderId } = await params;
   const company = await getCurrentHeadContractor();
   const own = await getOwnTender(company.id, tenderId);
@@ -101,9 +104,26 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       "move every quote due time into the future",
   ].filter(Boolean);
 
+  const hasBid = !isDraft && tender.status !== "CANCELLED";
+  const waitingQuestions = questions.filter((question) => !question.answer).length;
+  // A draft has no questions, addenda or bid yet.
+  const labels: Record<TenderTab, string | false> = {
+    overview: "Overview",
+    packages: `Packages (${tradePackages.length})`,
+    documents: `Documents (${documents.all.length})`,
+    questions: !isDraft && `Questions (${questions.length})`,
+    addenda: !isDraft && `Addenda (${addenda.issued.length})`,
+    bid: hasBid && "Bid and proposal",
+  };
+  const tabs = TENDER_TABS.flatMap((tab) => (labels[tab] ? [{ tab, label: labels[tab] }] : []));
+  // The address can be typed by anyone, so anything unknown shows the first tab.
+  const wanted = firstValue((await searchParams).tab);
+  const tab = tabs.find((item) => item.tab === wanted)?.tab ?? "overview";
+
   return (
     <>
-      <div className="mt-6 flex items-start justify-between gap-4">
+      {/* Phones stack the status and button under the name. */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
           <h1 className="text-3xl font-bold">{project.name}</h1>
           <p className="mt-1 text-muted">
@@ -111,9 +131,23 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
             {formatValueRange(project.estimatedValueMin, project.estimatedValueMax)}
           </p>
         </div>
-        <TenderStatusBadge status={shownTenderStatus(tender, now)} />
+        <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end">
+          <TenderStatusBadge status={shownTenderStatus(tender, now)} />
+          {hasBid && (
+            <Link href={`/builder/tenders/${tender.id}/bid`} className={primaryClass}>
+              Prepare your bid →
+            </Link>
+          )}
+        </div>
       </div>
-      {project.description && <p className="mt-3 text-muted">{project.description}</p>}
+      {!isDraft && (
+        <TenderSummary tender={tender} now={now} quotes={quotes} chosenCount={chosenCount} waitingQuestions={waitingQuestions} />
+      )}
+      <TenderTabs tenderId={tender.id} current={tab} tabs={tabs} />
+
+      {tab === "overview" && (
+        <>
+      {project.description && <p className="mt-4 text-muted">{project.description}</p>}
       {createdBy && <p className="mt-2 text-sm text-muted">Created by {createdBy}</p>}
 
       {canEditProject && (
@@ -182,6 +216,10 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         )}
       </section>
 
+        </>
+      )}
+
+      {tab === "packages" && (
       <section className="mt-6">
         <h2 className="text-lg font-semibold">Trade packages ({tradePackages.length})</h2>
         <ul className="mt-3 flex flex-col gap-3">
@@ -219,7 +257,9 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           </div>
         )}
       </section>
+      )}
 
+      {tab === "documents" && (
       <section className={cardClass}>
         <h2 className="text-lg font-semibold">Documents ({documents.all.length})</h2>
         {documents.all.length > 0 && (
@@ -250,16 +290,16 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         ) : (
           <p className="mt-2 text-sm text-muted">
             {isLive
-              ? "New files and revisions are added through a draft addendum, below."
+              ? "New files and revisions are added through a draft addendum, in the Addenda tab."
               : "Documents cannot be added to a closed or cancelled tender."}
           </p>
         )}
       </section>
+      )}
 
-      {/* Before addenda, because an answer can lead to one. */}
-      {!isDraft && <BuilderQuestions questions={questions} canAnswer={isLive} />}
+      {tab === "questions" && <BuilderQuestions questions={questions} canAnswer={isLive} />}
 
-      {!isDraft && (
+      {tab === "addenda" && (
         <AddendaSection
           tenderId={tender.id}
           issued={addenda.issued}
@@ -274,7 +314,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         />
       )}
 
-      {!isDraft && tender.status !== "CANCELLED" && (
+      {tab === "bid" && (
         <>
           <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
             <div>
@@ -303,7 +343,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         </>
       )}
 
-      {!isDraft && !isLive && tender.status !== "CANCELLED" && (
+      {tab === "bid" && !isLive && (
         <section className={`${cardClass} flex flex-wrap items-center justify-between gap-4`}>
           <div>
             <h2 className="text-lg font-semibold">Outcome</h2>
@@ -321,7 +361,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         </section>
       )}
 
-      {isDraft && (
+      {tab === "overview" && isDraft && (
         <section className={cardClass}>
           <h2 className="text-lg font-semibold">Publish</h2>
           {missing.length > 0 ? (
@@ -351,7 +391,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
         </section>
       )}
 
-      {(tender.status === "OPEN" || tender.status === "CLOSED") && company.role === "ADMIN" && (
+      {tab === "overview" && (tender.status === "OPEN" || tender.status === "CLOSED") && company.role === "ADMIN" && (
         result ? (
           <p className="mt-6 text-sm text-muted">
             This tender has a recorded outcome, so it cannot be reopened or cancelled.
@@ -362,7 +402,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
       )}
 
       {/* Hidden from members; the database refuses them whatever the page shows. */}
-      {isDraft && company.role === "ADMIN" && (
+      {tab === "overview" && isDraft && company.role === "ADMIN" && (
         <details className="mt-8">
           <summary className={summaryClass}>Delete this draft tender</summary>
           <p className="mt-2 text-sm text-muted">This removes its packages and documents too. It cannot be undone.</p>
