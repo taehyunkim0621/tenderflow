@@ -47,7 +47,7 @@ export function PackageResult({ packageId, result, builder, contact, sinceQuote 
             <span className="font-medium">Decline</span>
           </label>
           <div className="mt-1 flex items-center gap-3">
-            <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white">
+            <button type="submit" className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
               Send answer
             </button>
             <span className="text-muted">Your answer can&apos;t be changed.</span>

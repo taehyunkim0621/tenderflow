@@ -15,7 +15,7 @@ export const metadata = {
 };
 
 const resultBadges: Record<HistoryResult, { label: string; className: string }> = {
-  AWARDED: { label: "Awarded", className: "bg-primary text-white" },
+  AWARDED: { label: "Awarded", className: "bg-primary text-primary-foreground" },
   AWAITING_ACCEPTANCE: { label: "Waiting for them", className: "bg-status-closing-bg text-status-closing-fg" },
   DECLINED: { label: "Declined", className: "bg-status-not-quoting-bg text-status-not-quoting-fg" },
   WITHDRAWN: { label: "Withdrawn", className: "bg-status-not-quoting-bg text-status-not-quoting-fg" },

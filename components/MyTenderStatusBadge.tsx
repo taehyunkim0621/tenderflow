@@ -9,7 +9,7 @@ const otherClassNames = {
   INVITED: "bg-status-invited-bg text-status-invited-fg",
   CLOSED: "bg-status-not-quoting-bg text-status-not-quoting-fg",
   OFFERED: "bg-status-closing-bg text-status-closing-fg",
-  AWARDED: "bg-primary text-white",
+  AWARDED: "bg-primary text-primary-foreground",
   NOT_AWARDED: "bg-status-not-quoting-bg text-status-not-quoting-fg",
 };
 
