@@ -770,6 +770,7 @@ winning.
 - **Outside lookups, after email:** confirm an ABN and business name against the Australian
   Business Register, and suggest addresses as they are typed. Both rely on an outside service.
 - **Virus scanning** of uploaded files, before real companies share files.
+  Detail: `docs/iteration-3/10-virus-scanning.md`.
 - **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
   Detail: `docs/iteration-3/09-questions-and-answers.md`.
 
