@@ -13,6 +13,10 @@ export function headline(item: HeadlineFields): string {
   switch (item.kind) {
     case "ADDENDUM":
       return `${builder} issued Addendum ${item.addendumNumber} on ${project}`;
+    case "QUESTION_ASKED":
+      return `You have a new question on ${project}`;
+    case "QUESTION_ANSWERED":
+      return `${builder} answered a question on ${project}`;
     case "INVITED":
       return `${builder} invited you to quote ${packageName} on ${project}`;
     case "AWARDED":

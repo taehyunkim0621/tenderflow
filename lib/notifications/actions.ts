@@ -13,12 +13,14 @@ export async function openNotification(formData: FormData) {
   if (!isUuid(id)) throw new Error("Invalid notificationId.");
 
   const supabase = await createClient();
+  // A new question is answered on the tender page; award answers are on the result page.
+  const { data: note } = await supabase.from("notifications").select("kind").eq("id", id).maybeSingle();
   const { data, error } = await supabase.rpc("open_notification", { p_notification_id: id });
   if (error) throw new Error(`Could not open the notification: ${error.message}`);
   // The database has already checked that the notification is this person's own.
   redirect(
     organisation.type === "HEAD_CONTRACTOR"
-      ? `/builder/tenders/${data}/result`
+      ? `/builder/tenders/${data}${note?.kind === "QUESTION_ASKED" ? "" : "/result"}`
       : `/tenders/${data}`,
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { AddendaSection } from "@/components/builder/AddendaSection";
+import { BuilderQuestions } from "@/components/questions/BuilderQuestions";
 import { ContactForm } from "@/components/builder/ContactForm";
 import { DocumentControls } from "@/components/builder/DocumentControls";
 import { LifecycleSection } from "@/components/builder/LifecycleSection";
@@ -34,6 +35,7 @@ import {
 } from "@/lib/builder/actions";
 import { getAddenda } from "@/lib/addenda";
 import { getTenderResult } from "@/lib/awards";
+import { getQuestions } from "@/lib/questions/queries";
 import { getProposal } from "@/lib/proposals";
 import { getSelections } from "@/lib/selections";
 import { getOwnTender } from "@/lib/builder/queries";
@@ -82,6 +84,7 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
   const { tender, estimatedBudget, canEditProject, createdBy, contacts, versions } = own;
   const { project, tradePackages } = tender;
   const documents = await getDocumentsForTender(tender.id);
+  const questions = await getQuestions(tender.id);
   const [invitations, responses, quotes, addenda, selections, proposal, result] = await Promise.all([
     getSentInvitations(tender.id),
     getPackageResponses(tender.id),
@@ -324,6 +327,9 @@ async function TenderContent({ params }: { params: PageProps<"/builder/tenders/[
           </p>
         )}
       </section>
+
+      {/* Before addenda, because an answer can lead to one. */}
+      {!isDraft && <BuilderQuestions questions={questions} canAnswer={isLive} />}
 
       {!isDraft && (
         <AddendaSection

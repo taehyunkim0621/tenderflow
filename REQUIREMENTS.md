@@ -771,6 +771,7 @@ winning.
   Business Register, and suggest addresses as they are typed. Both rely on an outside service.
 - **Virus scanning** of uploaded files, before real companies share files.
 - **Questions and answers:** subcontractors ask about a tender; answers can go to everyone.
+  Detail: `docs/iteration-3/09-questions-and-answers.md`.
 
 ### 21.5 Still out of scope
 

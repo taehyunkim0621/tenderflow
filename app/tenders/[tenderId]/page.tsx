@@ -9,6 +9,7 @@ import { PackageActivityBadge } from "@/components/PackageActivityBadge";
 import { PackageAddenda } from "@/components/PackageAddenda";
 import { PackageResponseForm } from "@/components/PackageResponseForm";
 import { PackageResult } from "@/components/PackageResult";
+import { SubcontractorQuestions } from "@/components/questions/SubcontractorQuestions";
 import { QuotePanel } from "@/components/QuotePanel";
 import { SaveTenderButton } from "@/components/SaveTenderButton";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -28,6 +29,7 @@ import {
   isInvitedToAnyPackage,
 } from "@/lib/subcontractor-activity";
 import { getDocumentsForTender } from "@/lib/documents";
+import { getQuestions } from "@/lib/questions/queries";
 import { getQuotesByPackage } from "@/lib/quotes/queries";
 import { getMyResults } from "@/lib/results";
 import {
@@ -91,6 +93,7 @@ async function TenderDetail({
   const documents = await getDocumentsForTender(tender.id);
   // Only the issued ones: this page never shows a draft, even to its owner.
   const { issued: addenda } = await getAddenda(tender.id);
+  const questions = await getQuestions(tender.id);
   const saved = activity.savedTenderIds.has(tender.id);
   const invited = isInvitedToAnyPackage(tradePackages, activity);
 
@@ -342,6 +345,14 @@ async function TenderDetail({
           })}
         </ul>
       </section>
+
+      <SubcontractorQuestions
+        tenderId={tender.id}
+        packages={tradePackages}
+        questions={questions}
+        canAsk={tender.status === "OPEN" && Date.parse(tender.closesAt) > now}
+        builder={headContractor.name}
+      />
     </>
   );
 }

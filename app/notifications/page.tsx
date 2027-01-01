@@ -32,8 +32,8 @@ async function NotificationList() {
     <>
       <p className="mt-2 text-muted">
         {organisation.type === "HEAD_CONTRACTOR"
-          ? "Answers from subcontractors to your awards."
-          : "Invitations, addenda, awards and outcomes for your company."}
+          ? "Questions and award answers from subcontractors."
+          : "Invitations, addenda, answers, awards and outcomes for your company."}
       </p>
       {notifications.length === 0 ? (
         <p className="mt-8 rounded-card border border-border bg-surface p-6 text-center text-muted">
