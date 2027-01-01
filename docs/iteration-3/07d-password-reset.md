@@ -1,6 +1,6 @@
 # Password reset
 
-Status: **app released on 2 January 2027.** The email template still needs adding in Supabase.
+Status: **released** (2 January 2027). The reset email works on the live site.
 
 ## The problem
 

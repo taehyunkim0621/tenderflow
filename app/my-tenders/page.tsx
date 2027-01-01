@@ -88,52 +88,84 @@ async function MyTendersContent({
           No packages with this status.
         </p>
       ) : (
-        <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
-          <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="bg-surface-muted text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Project</th>
-                <th className="px-4 py-3 font-medium">Head contractor</th>
-                <th className="px-4 py-3 font-medium">Package</th>
-                <th className="px-4 py-3 font-medium">Quote due</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.map((row) => (
-                <tr key={row.tradePackage.id} className="border-t border-border">
-                  <td className="px-4 py-3 font-medium">
-                    <Link href={`/tenders/${row.tender.id}`} className="hover:underline">
-                      {row.tender.project.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">{row.tender.headContractor.name}</td>
-                  <td className="px-4 py-3">
-                    {row.tradePackage.name}
-                    <span className="block text-xs text-muted">
-                      {tradeLabels[row.tradePackage.trade]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">{formatDate(row.tradePackage.quoteDueAt)}</td>
-                  <td className="px-4 py-3">
-                    <MyTenderStatusBadge bucket={row.bucket} outcome={row.outcome} />
-                    {/* The status records how far you got; this says what became of the tender. */}
-                    {showsDocumentChange(row.tender, row.tradePackage) && (
-                      <span className="mt-1 block text-xs font-medium text-status-closing-fg">
-                        Documents changed {formatDate(row.tradePackage.documentsChangedAt!)}
-                      </span>
-                    )}
-                    {row.tender.status === "CANCELLED" && (
-                      <span className="mt-1 block text-xs font-medium text-status-closing-fg">
-                        Tender cancelled
-                      </span>
-                    )}
-                  </td>
+        <>
+          {/* Phones get one card per package; "md:hidden" removes them on wider screens. */}
+          <ul className="mt-8 flex flex-col gap-3 md:hidden">
+            {visibleRows.map((row) => (
+              <li
+                key={row.tradePackage.id}
+                className="rounded-card border border-border bg-surface p-4 text-sm"
+              >
+                <Link href={`/tenders/${row.tender.id}`} className="text-base font-semibold underline">
+                  {row.tender.project.name}
+                </Link>
+                <p className="text-muted">{row.tender.headContractor.name}</p>
+                <p className="mt-2">
+                  {row.tradePackage.name} · {tradeLabels[row.tradePackage.trade]}
+                </p>
+                <p className="text-muted">Quote due {formatDate(row.tradePackage.quoteDueAt)}</p>
+                <div className="mt-2">
+                  <RowStatus row={row} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 hidden overflow-x-auto md:block rounded-card border border-border bg-surface">
+            <table className="w-full whitespace-nowrap text-left text-sm">
+              <thead className="bg-surface-muted text-muted">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Project</th>
+                  <th className="px-4 py-3 font-medium">Head contractor</th>
+                  <th className="px-4 py-3 font-medium">Package</th>
+                  <th className="px-4 py-3 font-medium">Quote due</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {visibleRows.map((row) => (
+                  <tr key={row.tradePackage.id} className="border-t border-border">
+                    <td className="px-4 py-3 font-medium">
+                      <Link href={`/tenders/${row.tender.id}`} className="hover:underline">
+                        {row.tender.project.name}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">{row.tender.headContractor.name}</td>
+                    <td className="px-4 py-3">
+                      {row.tradePackage.name}
+                      <span className="block text-xs text-muted">
+                        {tradeLabels[row.tradePackage.trade]}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{formatDate(row.tradePackage.quoteDueAt)}</td>
+                    <td className="px-4 py-3">
+                      <RowStatus row={row} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+// The status badge and any warnings, shared by the card and the table row.
+function RowStatus({ row }: { row: Awaited<ReturnType<typeof getMyTenders>>[number] }) {
+  return (
+    <>
+      <MyTenderStatusBadge bucket={row.bucket} outcome={row.outcome} />
+      {/* The status records how far you got; this says what became of the tender. */}
+      {showsDocumentChange(row.tender, row.tradePackage) && (
+        <span className="mt-1 block text-xs font-medium text-status-closing-fg">
+          Documents changed {formatDate(row.tradePackage.documentsChangedAt!)}
+        </span>
+      )}
+      {row.tender.status === "CANCELLED" && (
+        <span className="mt-1 block text-xs font-medium text-status-closing-fg">
+          Tender cancelled
+        </span>
       )}
     </>
   );
